@@ -38,3 +38,5 @@
 #club-auth-gate .club-auth-brand{display:flex;align-items:center;gap:12px;margin:0 0 22px;font-weight:800;letter-spacing:.2em;font-size:15px;color:#0b2e8a}
 #club-auth-gate .club-auth-logo{width:44px;height:44px;border-radius:10px}
 #club-auth-gate>p.hint{display:none}
+/* Couloirs : petit bouton discret en haut à droite du terrain. */
+.pitch-lanes-toggle{position:absolute;top:6px;right:6px;z-index:9;padding:3px 7px;font-size:13px;line-height:1;opacity:.7;border-radius:6px}.pitch-lanes-toggle:hover,.pitch-lanes-toggle:focus-visible{opacity:1}@media print{.pitch-lanes-toggle{display:none!important}}
