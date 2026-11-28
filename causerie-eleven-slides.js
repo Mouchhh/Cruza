@@ -260,58 +260,82 @@
       const single = lines[0] || "", parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
       return single.length > 90 && parts.length >= 3 ? parts.map(l => l[0].toUpperCase() + l.slice(1)) : lines;
     }
-    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = null, merge = true } = {}) {
+    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = false, merge = true, list = false, highlight = false } = {}) {
       value = String(value || "");
       if (!value.trim()) return;
       let items = ideaItems(value), n = items.length;
-      const gap = 0.16, ctx = document.createElement("canvas").getContext("2d");
-      // Grandes zones : pastille numérotée ; petites colonnes : simple barre de couleur.
-      const chips = () => (numbered ?? w >= 6) && n > 1, left = () => (chips() ? 1.15 : 0.38), innerW = () => w - left() - 0.28;
-      const countLines = (item, fs) => {
+      const gap = 0.18, ctx = document.createElement("canvas").getContext("2d");
+      const SHADOW = { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 };
+      const card = (cx, cy, cw, ch) => slide.addShape(S.rect, { x: cx, y: cy, w: cw, h: ch, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: SHADOW });
+      // Marqueur de la charte du club : trois chevrons (comme dans l'en-tête).
+      const chevrons = (cx, cy, count = 3, k = 1) => { for (let c = 0; c < count; c++) slide.addShape(S.chevron, { x: cx + c * 0.2 * k, y: cy, w: 0.17 * k, h: 0.2 * k, fill: { color: accent }, line: { transparency: 100 } }); };
+      const chip = (cx, cy, d, num) => {
+        slide.addShape(S.ellipse, { x: cx, y: cy, w: d, h: d, fill: { color: accent }, line: { transparency: 100 } });
+        slide.addText(String(num), { x: cx, y: cy, w: d, h: d, fontFace: "Montserrat", bold: true, fontSize: Math.round(d * 30), color: WHITE, align: "center", valign: "middle", margin: 0, fit: "none" });
+      };
+      // « Corner : schéma… » → début en gras et en couleur ; chiffres (3e, 5 V 3 N…) mis en avant.
+      const runsFor = (item, lead) => {
+        const m = /^([^:]{2,28}):\s+(.+)$/s.exec(item), out = [], body = m ? m[2] : item;
+        if (m) out.push({ text: m[1] + (lead ? "" : " : "), options: { bold: true, color: accent, breakLine: lead } });
+        for (const part of body.split(/(\S*\d\S*)/)) if (part) out.push({ text: part, options: highlight && /\d/.test(part) ? { bold: true, color: accent } : { color: NAVY } });
+        return out;
+      };
+      const wrap = (item, fs, room) => {
         ctx.font = fs + "pt Calistoga";
-        const room = innerW() * 72 * 0.9;
         let lines = 1, row = "";
         for (const word of item.split(/\s+/)) {
           const next = row ? row + " " + word : word;
-          if (row && ctx.measureText(next).width > room) { lines++; row = word; } else row = next;
+          if (row && ctx.measureText(next).width > room * 72 * 0.9) { lines++; row = word; } else row = next;
         }
         return lines;
       };
-      const heights = fs => items.map(item => countLines(item, fs) * fs * 1.25 / 72 + 0.34);
+      const longest = Math.max(...items.map(t => t.length)), avg = items.reduce((a, t) => a + t.length, 0) / n;
+      // 1) Idées courtes : des tuiles côte à côte (grille), grandes et lisibles.
+      const grid = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 5: [3, 2], 6: [3, 2] }[n];
+      if (!list && grid && w >= 6 && avg <= 60 && longest <= 90) {
+        const [cols, rows] = grid, tw = (w - gap * (cols - 1)) / cols, th = Math.min((h - gap * (rows - 1)) / rows, rows === 1 ? 2.8 : 2.5);
+        const innerW = tw - 0.6, innerH = th - 0.95, hasLead = items.map(t => /^[^:]{2,28}:\s+/.test(t));
+        let fs = n <= 3 ? 34 : 30;
+        const need = f => Math.max(...items.map((t, k) => (wrap(t.replace(/^[^:]{2,28}:\s+/, ""), f, innerW) + (hasLead[k] ? 1 : 0)) * f * 1.25 / 72));
+        while (fs > minSize + 4 && need(fs) > innerH) fs--;
+        if (need(fs) <= innerH) {
+          const top = y + (rows === 1 ? Math.max(0, Math.min(0.4, (h - th) / 2)) : 0);
+          items.forEach((item, k) => {
+            const cx = x + (k % cols) * (tw + gap), cy = top + Math.floor(k / cols) * (th + gap);
+            card(cx, cy, tw, th);
+            slide.addShape(S.rect, { x: cx, y: cy, w: tw, h: 0.1, fill: { color: accent }, line: { transparency: 100 } });
+            if (numbered) chip(cx + 0.3, cy + 0.26, 0.5, k + 1); else chevrons(cx + 0.3, cy + 0.34);
+            slide.addText(runsFor(item, hasLead[k]), { x: cx + 0.3, y: cy + 0.9, w: innerW, h: th - 1.05, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+          });
+          return;
+        }
+      }
+      // 2) Sinon : lignes empilées (une carte par idée), avec le même marqueur à gauche.
+      const wide = w >= 6, left = numbered && n > 1 ? 1.15 : wide ? 1.1 : 0.38, innerW = w - left - 0.28;
+      const heights = fs => items.map(item => wrap(item, fs, innerW) * fs * 1.25 / 72 + 0.34);
       const fit = () => {
-        const top = n <= 2 ? Math.max(size, 36) : n <= 4 ? Math.max(size, 30) : size;
-        let f = top, hh = heights(f);
+        let f = n <= 2 ? Math.max(size, 34) : n <= 4 ? Math.max(size, 28) : size, hh = heights(f);
         while (f > minSize && hh.reduce((a, b) => a + b, 0) + gap * (n - 1) > h) { f--; hh = heights(f); }
         return [f, hh, hh.reduce((a, b) => a + b, 0) + gap * (n - 1)];
       };
       let [fs, hs, total] = fit();
-      // Trop d'idées pour la place : un seul encadré avec tout le texte, plutôt que du texte brut.
+      // Trop d'idées pour la place : un seul encadré avec tout le texte.
       if (merge && n > 1 && (n > 7 || total > h)) { items = [items.join(" ")]; n = 1; [fs, hs, total] = fit(); }
       if (n > 7 || total > h) {
         // Vraiment trop long : un grand encadré avec le texte brut paginé (aucun caractère perdu).
-        slide.addShape(S.rect, { x, y, w, h, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 } });
+        card(x, y, w, h);
         slide.addShape(S.rect, { x, y, w: 0.1, h, fill: { color: accent }, line: { transparency: 100 } });
         return flowText(slide, value, x + 0.35, y + 0.14, w - 0.6, h - 0.28, { size: Math.min(size, 20), minSize, label, color: NAVY });
       }
-      // Les cartes remplissent la hauteur disponible (plafonnée) : plus d'espace vide sous le texte.
-      const cap = n === 1 ? Math.min(h, 2.6) : 1.35;
-      const each = Math.min(cap, (h - gap * (n - 1)) / n);
+      const each = Math.min(n === 1 ? Math.min(h, 2.6) : 1.35, (h - gap * (n - 1)) / n);
       let cy = y;
-      items.forEach((item, i) => {
-        const ch = Math.max(hs[i], each), lx = left();
-        slide.addShape(S.rect, { x, y: cy, w, h: ch, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 } });
+      items.forEach((item, k) => {
+        const ch = Math.max(hs[k], each);
+        card(x, cy, w, ch);
         slide.addShape(S.rect, { x, y: cy, w: 0.1, h: ch, fill: { color: accent }, line: { transparency: 100 } });
-        if (chips()) {
-          const d = Math.min(0.66, ch - 0.2);
-          slide.addShape(S.ellipse, { x: x + 0.28, y: cy + (ch - d) / 2, w: d, h: d, fill: { color: accent }, line: { transparency: 100 } });
-          slide.addText(String(i + 1), { x: x + 0.28, y: cy + (ch - d) / 2, w: d, h: d, fontFace: "Montserrat", bold: true, fontSize: Math.round(d * 30), color: WHITE, align: "center", valign: "middle", margin: 0, fit: "none" });
-        }
-        // « Corner : schéma… » → le début avant les deux-points ressort en gras et en couleur.
-        const m = /^([^:]{2,28}):\s+(.+)$/s.exec(item);
-        const runs = m
-          ? [{ text: m[1] + " : ", options: { bold: true, color: accent } }, { text: m[2], options: { color: NAVY } }]
-          : [{ text: item, options: { color: NAVY } }];
-        slide.addText(runs, { x: x + lx, y: cy, w: innerW(), h: ch, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+        if (numbered && n > 1) chip(x + 0.28, cy + (ch - Math.min(0.66, ch - 0.2)) / 2, Math.min(0.66, ch - 0.2), k + 1);
+        else if (wide) chevrons(x + 0.32, cy + ch / 2 - 0.1);
+        slide.addText(runsFor(item, false), { x: x + left, y: cy, w: innerW, h: ch, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
         cy += ch + gap;
       });
     }
@@ -453,7 +477,7 @@
       slide = base("Contexte",3,{kicker:"CONTEXTE POUR CE MATCH",photo:true});
       const frame = bodyFrame(3);
       const secondary = [["Dynamique du groupe",p.contextDynamics],["Objectifs du contexte",p.contextObjective]].filter(([,value])=>String(value||"").trim());
-      richText(slide,contextLines.join("\n"),frame.x,1.95,frame.w,secondary.length?3.3:4.95,{accent:BLUE,numbered:true,merge:false,size:26,label:"Contexte"});
+      richText(slide,contextLines.join("\n"),frame.x,1.95,frame.w,secondary.length?3.3:4.95,{accent:BLUE,merge:false,highlight:true,size:26,label:"Contexte"});
       const extraWidth=(frame.w-.3*(secondary.length-1))/Math.max(1,secondary.length);
       secondary.forEach(([label,value],i)=>block(slide,label,value,frame.x+i*(extraWidth+.3),5.4,extraWidth,1.9));
       notes(slide,[p.context,p.contextDynamics,p.contextObjective]);
@@ -472,7 +496,7 @@
     ]);
     slide = base("Nos idées fortes", 5, { kicker: "NOS INGRÉDIENTS POUR CE MATCH", photo: true });
     const goalsFrame = bodyFrame(5), goals = (p.objectives || []).filter(value => String(value).trim());
-    richText(slide,goals.join("\n"),goalsFrame.x,1.95,goalsFrame.w,4.95,{accent:BLUE,numbered:true,merge:false,size:28,label:"Nos idées fortes"});
+    richText(slide,goals.join("\n"),goalsFrame.x,1.95,goalsFrame.w,4.95,{accent:BLUE,numbered:true,merge:false,list:true,size:28,label:"Nos idées fortes"});
     notes(slide, goals);
     for (const [key, phase] of Object.entries(phases)) {
       const assigned = board.causerieSlideAnimations,
