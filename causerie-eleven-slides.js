@@ -251,15 +251,23 @@
     // chacune dans un encadré avec une barre de couleur. Si ça ne tient pas lisiblement,
     // on retombe sur le texte brut paginé (flowText), qui ne perd aucun caractère.
     const tint = (hex, k) => { const n = parseInt(hex, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * k).toString(16).padStart(2, "0")).join("").toUpperCase(); };
+    // Une idée = { text, subs } : les lignes qui commencent par « - » (ou sont décalées) sont ses détails.
     function ideaItems(value) {
-      const lines = String(value || "").replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean)
-        .map(l => l.replace(/^(?:[-–—•·▪►>*]+|\d+[.)])\s+/, "").trim()).filter(Boolean);
-      if (lines.length > 1) return lines;
-      const sentences = (lines[0] || "").split(/(?<=[.!?;])\s+(?=[A-ZÀ-ÖØ-Ý0-9«"])/).map(l => l.trim()).filter(Boolean);
-      if (sentences.length > 1) return sentences;
+      const ideas = [];
+      for (const raw of String(value || "").replace(/\r/g, "").split("\n")) {
+        if (!raw.trim()) continue;
+        const isSub = /^\s*[-–•]\s+|^\s{2,}\S/.test(raw) && ideas.length;
+        const text = raw.replace(/^\s*(?:[-–—•·▪►>*]+|\d+[.)])\s+/, "").trim();
+        if (!text) continue;
+        if (isSub) ideas[ideas.length - 1].subs.push(text); else ideas.push({ text, subs: [] });
+      }
+      if (ideas.length !== 1 || ideas[0].subs.length) return ideas;
+      const single = ideas[0].text;
+      const sentences = single.split(/(?<=[.!?;])\s+(?=[A-ZÀ-ÖØ-Ý0-9«"])/).map(l => l.trim()).filter(Boolean);
+      if (sentences.length > 1) return sentences.map(text => ({ text, subs: [] }));
       // Une seule longue phrase avec plusieurs idées séparées par des virgules : une idée par ligne.
-      const single = lines[0] || "", parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
-      return single.length > 90 && parts.length >= 3 ? parts.map(l => l[0].toUpperCase() + l.slice(1)) : lines;
+      const parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
+      return single.length > 90 && parts.length >= 3 ? parts.map(l => ({ text: l[0].toUpperCase() + l.slice(1), subs: [] })) : ideas;
     }
     function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = false, merge = true, list = false, style = "cards" } = {}) {
       value = String(value || "");
@@ -281,9 +289,14 @@
       // Un paragraphe = un seul bloc de texte : pptxgenjs écrit un en-tête de paragraphe par morceau
       // et PowerPoint signale alors un fichier à réparer.
       const LEAD = /^([^:]{2,28}):\s+(.+)$/s;
-      const runsFor = item => {
-        const m = LEAD.exec(item);
-        return m ? [{ text: m[1], options: { color: accent, breakLine: true } }, { text: m[2], options: { color: NAVY } }] : [{ text: item, options: { color: accent } }];
+      const subSize = fs => Math.max(14, Math.round(fs * 0.68));
+      const runsFor = (item, fs) => {
+        const m = LEAD.exec(item.text), more = item.subs.length > 0, out = [];
+        if (m) out.push({ text: m[1], options: { color: accent, breakLine: true } }, { text: m[2], options: { color: NAVY, breakLine: more } });
+        else out.push({ text: item.text, options: { color: accent, breakLine: more } });
+        // Les détails : texte plus petit, normal, sur leurs propres lignes sous l'idée.
+        item.subs.forEach((t, k) => out.push({ text: "– " + t, options: { color: NAVY, bold: false, italic: false, fontSize: subSize(fs), breakLine: k < item.subs.length - 1 } }));
+        return out;
       };
       const wrap = (item, fs, room) => {
         ctx.font = "italic bold " + fs + "pt Montserrat";
@@ -295,14 +308,18 @@
         }
         return lines;
       };
-      const linesFor = (item, fs, room) => { const m = LEAD.exec(item); return m ? 1 + wrap(m[2], fs, room) : wrap(item, fs, room); };
+      const heightOf = (item, fs, room) => {
+        const m = LEAD.exec(item.text), main = m ? 1 + wrap(m[2], fs, room) : wrap(item.text, fs, room), sf = subSize(fs);
+        const subs = item.subs.reduce((a, t) => a + wrap("– " + t, sf, room), 0);
+        return (main * fs + subs * sf) * 1.25 / 72 + (item.subs.length ? 0.08 : 0);
+      };
       // Style « liste » (sans encadré par idée) : texte large, chevron de la phase, filets fins.
       // Une seule idée courte (ex. le nom de l'adversaire) : grande bannière centrée, jamais un petit coin vide.
       if (style === "bullets") {
         const room = w - 0.62, lineH = f => f * 1.25 / 72;
-        const hero = n === 1 && items[0].length <= 70;
+        const hero = n === 1 && items[0].text.length <= 70 && !items[0].subs.length;
         let f = hero ? 46 : n <= 2 ? 32 : n <= 4 ? 30 : Math.min(size, 26);
-        const hs2 = fz => items.map(t => linesFor(t, fz, room) * lineH(fz) + 0.34);
+        const hs2 = fz => items.map(t => heightOf(t, fz, room) + 0.34);
         let hh = hs2(f);
         while (f > minSize && hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) > h) { f--; hh = hs2(f); }
         if (hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) <= h && n <= 8) {
@@ -319,20 +336,20 @@
               chevrons(x, top + ch / 2 - 0.14, 1, 1.4);
               if (k < n - 1) slide.addShape(S.rect, { x, y: top + ch + 0.05, w, h: 0.012, fill: { color: "DCE5EF" }, line: { transparency: 100 } });
             }
-            slide.addText(runsFor(item), { x: x + (hero ? 0.4 : 0.5), y: top, w: w - (hero ? 0.5 : 0.5), h: ch, fontFace: "Montserrat", bold: true, italic: true, fontSize: f, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+            slide.addText(runsFor(item, f), { x: x + (hero ? 0.4 : 0.5), y: top, w: w - (hero ? 0.5 : 0.5), h: ch, fontFace: "Montserrat", bold: true, italic: true, fontSize: f, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
             cy += ch + 0.1;
           });
           return;
         }
       }
-      const longest = Math.max(...items.map(t => t.length)), avg = items.reduce((a, t) => a + t.length, 0) / n;
+      const longest = Math.max(...items.map(t => t.text.length)), avg = items.reduce((a, t) => a + t.text.length, 0) / n, hasSubs = items.some(t => t.subs.length);
       // 1) Idées courtes : des tuiles côte à côte (grille), grandes et lisibles.
       const grid = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 5: [3, 2], 6: [3, 2] }[n];
-      if (!list && grid && w >= 6 && avg <= 60 && longest <= 90) {
+      if (!list && !hasSubs && grid && w >= 6 && avg <= 60 && longest <= 90) {
         const [cols, rows] = grid, tw = (w - gap * (cols - 1)) / cols, th = Math.min((h - gap * (rows - 1)) / rows, rows === 1 ? 3.6 : 2.5);
         const innerW = tw - 0.6, innerH = th - 0.95;
         let fs = n === 1 ? 44 : n <= 3 ? 34 : 28;
-        const need = f => Math.max(...items.map(t => linesFor(t, f, innerW) * f * 1.25 / 72));
+        const need = f => Math.max(...items.map(t => heightOf(t, f, innerW)));
         while (fs > minSize + 4 && need(fs) > innerH) fs--;
         if (need(fs) <= innerH) {
           const top = y + (rows === 1 ? Math.max(0, (h - th) / 2) : 0);
@@ -341,14 +358,14 @@
             card(cx, cy, tw, th);
             slide.addShape(S.rect, { x: cx, y: cy, w: tw, h: 0.1, fill: { color: accent }, line: { transparency: 100 } });
             if (numbered) chip(cx + 0.3, cy + 0.26, 0.5, k + 1); else chevrons(cx + 0.3, cy + 0.34);
-            slide.addText(runsFor(item), { x: cx + 0.3, y: cy + 0.9, w: innerW, h: th - 1.05, fontFace: "Montserrat", bold: true, italic: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+            slide.addText(runsFor(item, fs), { x: cx + 0.3, y: cy + 0.9, w: innerW, h: th - 1.05, fontFace: "Montserrat", bold: true, italic: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
           });
           return;
         }
       }
       // 2) Sinon : lignes empilées (une carte par idée), avec le même marqueur à gauche.
       const wide = w >= 6, left = numbered && n > 1 ? 1.15 : wide ? 1.1 : 0.38, innerW = w - left - 0.28;
-      const heights = fs => items.map(item => linesFor(item, fs, innerW) * fs * 1.25 / 72 + 0.34);
+      const heights = fs => items.map(item => heightOf(item, fs, innerW) + 0.34);
       const fit = () => {
         let f = n <= 2 ? Math.max(size, 34) : n <= 4 ? Math.max(size, 28) : size, hh = heights(f);
         while (f > minSize && hh.reduce((a, b) => a + b, 0) + gap * (n - 1) > h) { f--; hh = heights(f); }
@@ -356,7 +373,7 @@
       };
       let [fs, hs, total] = fit();
       // Trop d'idées pour la place : un seul encadré avec tout le texte.
-      if (merge && n > 1 && (n > 7 || total > h)) { items = [items.join(" ")]; n = 1; [fs, hs, total] = fit(); }
+      if (merge && n > 1 && (n > 7 || total > h)) { items = [{ text: items.map(i => [i.text, ...i.subs].join(" ")).join(" "), subs: [] }]; n = 1; [fs, hs, total] = fit(); }
       if (n > 7 || total > h) {
         // Vraiment trop long : un grand encadré avec le texte brut paginé (aucun caractère perdu).
         card(x, y, w, h);
@@ -371,7 +388,7 @@
         slide.addShape(S.rect, { x, y: cy, w: 0.1, h: ch, fill: { color: accent }, line: { transparency: 100 } });
         if (numbered && n > 1) chip(x + 0.28, cy + (ch - Math.min(0.66, ch - 0.2)) / 2, Math.min(0.66, ch - 0.2), k + 1);
         else if (wide) chevrons(x + 0.32, cy + ch / 2 - 0.1);
-        slide.addText(runsFor(item), { x: x + left, y: cy, w: innerW, h: ch, fontFace: "Montserrat", bold: true, italic: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+        slide.addText(runsFor(item, fs), { x: x + left, y: cy, w: innerW, h: ch, fontFace: "Montserrat", bold: true, italic: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
         cy += ch + gap;
       });
     }

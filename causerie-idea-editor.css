@@ -1,0 +1,17 @@
+/* Causerie : cases « idée » avec sous-cases « détail ». */
+.idea-editor{display:grid;gap:10px;margin-top:6px}
+.idea-card{background:#fff;border:1px solid #d9e2f0;border-left:4px solid var(--phase-color,#2855a2);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.idea-row{display:flex;gap:8px;align-items:center}
+.idea-main{flex:1 1 auto;min-width:0;font-size:15px;font-weight:700;padding:9px 11px;border:1px solid #d9e2f0;border-radius:8px;background:#fff;color:#18345b}
+.idea-main:focus,.idea-sub-input:focus{outline:2px solid #9bb7e8;outline-offset:1px}
+.idea-sub{display:flex;gap:8px;align-items:center;margin-left:14px}
+.idea-sub-mark{color:var(--phase-color,#2855a2);font-weight:700}
+.idea-sub-input{flex:1 1 auto;min-width:0;font-size:13.5px;padding:7px 10px;border:1px dashed #b9c8e0;border-radius:8px;background:#f7f9fd;color:#334a6b}
+.idea-detail-add,.idea-add{border:1px dashed #9bb0d3;background:#f3f7fe;color:#2855a2;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.idea-add{justify-self:start}
+.idea-detail-add:hover,.idea-add:hover{background:#e6eefc}
+.idea-remove{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#8a98b0;font-size:18px;line-height:1;cursor:pointer}
+.idea-remove:hover{background:#fde8e8;color:#c0342c}
+.idea-editor-status{margin:0;color:#c0342c}
+.idea-editor-status:empty{display:none}
+@media(max-width:600px){.idea-row{flex-wrap:wrap}.idea-main{flex-basis:100%}.idea-sub{margin-left:6px}}
