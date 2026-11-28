@@ -11,6 +11,22 @@
   "rows": [
     {
       "rank": 1,
+      "points": 18,
+      "games_played": 8,
+      "difference": 11,
+      "team": "US Changeenne 2",
+      "team_id": 436598,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-change-us-522949.jpg",
+      "form": [
+        "V",
+        "V",
+        "V",
+        "V",
+        "V"
+      ]
+    },
+    {
+      "rank": 2,
       "points": 16,
       "games_played": 7,
       "difference": 13,
@@ -26,7 +42,7 @@
       ]
     },
     {
-      "rank": 2,
+      "rank": 3,
       "points": 16,
       "games_played": 7,
       "difference": 28,
@@ -42,51 +58,35 @@
       ]
     },
     {
-      "rank": 3,
-      "points": 15,
-      "games_played": 7,
-      "difference": 9,
-      "team": "US Changeenne 2",
-      "team_id": 436598,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-change-us-522949.jpg",
-      "form": [
-        "D",
-        "V",
-        "V",
-        "V",
-        "V"
-      ]
-    },
-    {
       "rank": 4,
       "points": 13,
-      "games_played": 7,
-      "difference": 22,
+      "games_played": 8,
+      "difference": 20,
       "team": "US Meral Cosse le Vivien 1",
       "team_id": 436980,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-meral-cosse-us-547612.jpg",
       "form": [
-        "D",
         "V",
         "N",
         "V",
+        "D",
         "D"
       ]
     },
     {
       "rank": 5,
       "points": 12,
-      "games_played": 7,
-      "difference": 9,
+      "games_played": 8,
+      "difference": 8,
       "team": "US St Berthevin les Laval 1",
       "team_id": 437048,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-st-berthevin-us-502235.jpg",
       "form": [
         "D",
         "D",
-        "D",
         "V",
-        "V"
+        "V",
+        "D"
       ]
     },
     {
@@ -123,6 +123,22 @@
     },
     {
       "rank": 8,
+      "points": 6,
+      "games_played": 8,
+      "difference": -32,
+      "team": "US Lavalloise 1",
+      "team_id": 436823,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-laval-us-500040.jpg",
+      "form": [
+        "D",
+        "D",
+        "D",
+        "D",
+        "V"
+      ]
+    },
+    {
+      "rank": 9,
       "points": 4,
       "games_played": 7,
       "difference": -30,
@@ -135,22 +151,6 @@
         "N",
         "D",
         "V"
-      ]
-    },
-    {
-      "rank": 9,
-      "points": 3,
-      "games_played": 7,
-      "difference": -33,
-      "team": "US Lavalloise 1",
-      "team_id": 436823,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-laval-us-500040.jpg",
-      "form": [
-        "V",
-        "D",
-        "D",
-        "D",
-        "D"
       ]
     },
     {
@@ -170,5 +170,5 @@
       ]
     }
   ],
-  "fetchedAt": "2026-11-28T04:54:57.847571+00:00"
+  "fetchedAt": "2026-11-28T14:28:32.314421+00:00"
 }
