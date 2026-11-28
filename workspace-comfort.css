@@ -24,7 +24,7 @@
   .task-navigation .task-section-tab,.task-navigation .workspace-tools-trigger{padding:8px 12px!important;min-height:38px}
   .task-navigation .flow-footer,.task-navigation .training-step-footer{padding-block:6px;min-height:46px;flex-shrink:0}
   .terrain-flow #terrain-page-0>.terrain-team-section,.terrain-flow #terrain-page-0 .workspace{height:100%;min-height:0}
-  .terrain-flow .board{height:100%;min-height:0;display:grid;grid-template-columns:166px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+  .terrain-flow .board{min-height:100%;display:grid;grid-template-columns:166px minmax(0,1fr);grid-template-rows:auto auto}
   .terrain-flow .comfort-board-controls{grid-column:1;grid-row:1;overflow:auto;max-height:100%;scrollbar-width:thin;overscroll-behavior:contain}
   .terrain-flow .comfort-board-controls .board-toolbar{display:block;padding:10px}
   .terrain-flow .comfort-board-controls .board-toolbar>div:first-child{display:block}
