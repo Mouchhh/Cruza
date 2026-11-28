@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const panel = el("details", "causerie-eleven-options");
   panel.id = "causerie-eleven-options";
   panel.append(el("summary", "", "Présentation · 11 rubriques"));
+  const writingTip = el("p", "hint", "Astuce : une idée par ligne. Appuyez sur Entrée à chaque nouvelle idée, elle devient un point séparé dans le PowerPoint.");
   const fields = el("div", "causerie-eleven-fields");
   const inputs = new Map();
   const status = el("p", "hint");
@@ -73,6 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
     save((board) => (board.causerieAnimationVariant = format.value));
   const assignments = el("div", "causerie-eleven-phases");
   panel.append(
+    writingTip,
     fields,
     formatLabel,
     el(

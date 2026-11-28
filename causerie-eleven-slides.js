@@ -250,6 +250,7 @@
     // Texte du coach mis en valeur : une idée par ligne (ou par phrase si tout est écrit d'un bloc),
     // chacune dans un encadré avec une barre de couleur. Si ça ne tient pas lisiblement,
     // on retombe sur le texte brut paginé (flowText), qui ne perd aucun caractère.
+    const tint = (hex, k) => { const n = parseInt(hex, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * k).toString(16).padStart(2, "0")).join("").toUpperCase(); };
     function ideaItems(value) {
       const lines = String(value || "").replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean)
         .map(l => l.replace(/^(?:[-–—•·▪►>*]+|\d+[.)])\s+/, "").trim()).filter(Boolean);
@@ -260,7 +261,7 @@
       const single = lines[0] || "", parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
       return single.length > 90 && parts.length >= 3 ? parts.map(l => l[0].toUpperCase() + l.slice(1)) : lines;
     }
-    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = false, merge = true, list = false } = {}) {
+    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = false, merge = true, list = false, style = "cards" } = {}) {
       value = String(value || "");
       if (!value.trim()) return;
       let items = ideaItems(value), n = items.length;
@@ -294,17 +295,46 @@
         return lines;
       };
       const linesFor = (item, fs, room) => { const m = LEAD.exec(item); return m ? 1 + wrap(m[2], fs, room) : wrap(item, fs, room); };
+      // Style « liste » (sans encadré par idée) : texte large, chevron de la phase, filets fins.
+      // Une seule idée courte (ex. le nom de l'adversaire) : grande bannière centrée, jamais un petit coin vide.
+      if (style === "bullets") {
+        const room = w - 0.62, lineH = f => f * 1.25 / 72;
+        const hero = n === 1 && items[0].length <= 70;
+        let f = hero ? 52 : n <= 2 ? 36 : n <= 4 ? 30 : Math.min(size, 26);
+        const hs2 = fz => items.map(t => linesFor(t, fz, room) * lineH(fz) + 0.34);
+        let hh = hs2(f);
+        while (f > minSize && hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) > h) { f--; hh = hs2(f); }
+        if (hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) <= h && n <= 8) {
+          const cap = hero ? Math.min(h, 3.0) : n === 1 ? Math.min(h, 2.2) : n === 2 ? 1.8 : 1.2;
+          const slot = Math.min(cap, (h - 0.1 * (n - 1)) / n);
+          let cy = y + (n * slot + 0.1 * (n - 1) < h && (hero || n === 1) ? (h - slot) / 2 : 0);
+          if (hero) {
+            slide.addShape(S.rect, { x, y: cy, w, h: slot, fill: { color: tint(accent, 0.9) }, line: { transparency: 100 } });
+            slide.addShape(S.rect, { x, y: cy, w: 0.12, h: slot, fill: { color: accent }, line: { transparency: 100 } });
+          }
+          items.forEach((item, k) => {
+            const ch = Math.max(hh[k], slot), top = cy;
+            if (!hero) {
+              chevrons(x, top + ch / 2 - 0.14, 1, 1.4);
+              if (k < n - 1) slide.addShape(S.rect, { x, y: top + ch + 0.05, w, h: 0.012, fill: { color: "DCE5EF" }, line: { transparency: 100 } });
+            }
+            slide.addText(runsFor(item), { x: x + (hero ? 0.4 : 0.5), y: top, w: w - (hero ? 0.5 : 0.5), h: ch, fontFace: "Calistoga", fontSize: f, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+            cy += ch + 0.1;
+          });
+          return;
+        }
+      }
       const longest = Math.max(...items.map(t => t.length)), avg = items.reduce((a, t) => a + t.length, 0) / n;
       // 1) Idées courtes : des tuiles côte à côte (grille), grandes et lisibles.
       const grid = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 5: [3, 2], 6: [3, 2] }[n];
       if (!list && grid && w >= 6 && avg <= 60 && longest <= 90) {
-        const [cols, rows] = grid, tw = (w - gap * (cols - 1)) / cols, th = Math.min((h - gap * (rows - 1)) / rows, rows === 1 ? 2.8 : 2.5);
+        const [cols, rows] = grid, tw = (w - gap * (cols - 1)) / cols, th = Math.min((h - gap * (rows - 1)) / rows, rows === 1 ? 3.6 : 2.5);
         const innerW = tw - 0.6, innerH = th - 0.95;
-        let fs = n <= 3 ? 34 : 30;
+        let fs = n === 1 ? 48 : n <= 3 ? 40 : 30;
         const need = f => Math.max(...items.map(t => linesFor(t, f, innerW) * f * 1.25 / 72));
         while (fs > minSize + 4 && need(fs) > innerH) fs--;
         if (need(fs) <= innerH) {
-          const top = y + (rows === 1 ? Math.max(0, Math.min(0.4, (h - th) / 2)) : 0);
+          const top = y + (rows === 1 ? Math.max(0, (h - th) / 2) : 0);
           items.forEach((item, k) => {
             const cx = x + (k % cols) * (tw + gap), cy = top + Math.floor(k / cols) * (th + gap);
             card(cx, cy, tw, th);
@@ -332,7 +362,7 @@
         slide.addShape(S.rect, { x, y, w: 0.1, h, fill: { color: accent }, line: { transparency: 100 } });
         return flowText(slide, value, x + 0.35, y + 0.14, w - 0.6, h - 0.28, { size: Math.min(size, 20), minSize, label, color: NAVY });
       }
-      const each = Math.min(n === 1 ? Math.min(h, 2.6) : 1.35, (h - gap * (n - 1)) / n);
+      const each = Math.min(n === 1 ? Math.min(h, 2.6) : n === 2 ? 2.0 : n === 3 ? 1.6 : 1.35, (h - gap * (n - 1)) / n);
       let cy = y;
       items.forEach((item, k) => {
         const ch = Math.max(hs[k], each);
@@ -345,11 +375,12 @@
       });
     }
     function block(slide, label, value, x, y, w, h, { accent = BLUE } = {}) {
-      text(slide, label.toUpperCase(), x, y, w, 0.3, 12, {
-        fontFace: "Montserrat", bold: true, italic: true, charSpacing: 1.1, color: accent,
+      // Bandeau coloré avec le titre de la rubrique, puis le texte en liste (sans encadré par idée).
+      rect(slide, x, y, w, 0.44, accent);
+      text(slide, label.toUpperCase(), x + 0.2, y, w - 0.3, 0.44, 12, {
+        fontFace: "Montserrat", bold: true, italic: true, charSpacing: 1.1, color: WHITE, valign: "middle", fit: "none",
       });
-      line(slide, x, y + 0.45, w, accent);
-      richText(slide,value,x,y+.58,w,h-.58,{size:21,label,accent});
+      richText(slide,value,x,y+.62,w,h-.62,{size:22,label,accent,style:"bullets"});
     }
     function bodyFrame(n, photo = !!photos[n]) {
       return photo ? { x: 3.35, w: 9.33 } : { x: 0.65, w: 12.03 };
@@ -465,7 +496,13 @@
       const primary = filled.find(section => section.primary);
       const secondary = filled.filter(section => section !== primary);
       const panel = (section, x, y, w, h) => block(page, section.label, section.value, x, y, w, h, { accent: section.accent || BLUE });
-      if (primary && secondary.length) {
+      const shortPrimary = primary && !/\n/.test(String(primary.value).trim()) && String(primary.value).trim().length <= 70;
+      if (shortPrimary && secondary.length) {
+        // Peu de texte principal (ex. le nom de l'adversaire) : grande bannière, puis les autres rubriques en colonnes.
+        panel(primary, frame.x, 1.85, width, 1.75);
+        const gap = 0.3, cw = (width - gap * (secondary.length - 1)) / secondary.length;
+        secondary.forEach((section, index) => panel(section, frame.x + index * (cw + gap), 3.85, cw, 3.0));
+      } else if (primary && secondary.length) {
         const primaryWidth = width * 0.6 - 0.2;
         panel(primary, frame.x, 1.85, primaryWidth, 4.95);
         const slot = (4.95 - (secondary.length - 1) * 0.22) / secondary.length;
@@ -538,7 +575,7 @@
         const x=drawings.length?7.26:.65, w=drawings.length?5.42:12.03;
         text(slide,"NOS PRINCIPES",x,1.86,w,.24,11,{fontFace:"Montserrat",bold:true,italic:true,color});
         line(slide,x,2.18,w,color);
-        richText(slide,body,x,2.36,w,4.62,{size:22,minSize:16,label:phase.title,accent:color});
+        richText(slide,body,x,2.36,w,4.62,{size:30,minSize:16,label:phase.title,accent:color,style:"bullets"});
       }
       const cols = drawings.length <= 1 ? 1 : 2, rows = Math.max(1, Math.ceil(drawings.length / cols));
       const gap = 0.12, tileW = (stage.w - gap * (cols - 1)) / cols, tileH = (stage.h - gap * (rows - 1)) / rows;
