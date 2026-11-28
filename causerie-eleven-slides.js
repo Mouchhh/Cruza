@@ -31,6 +31,8 @@
     venue: "Lieu du match",
     contextObjective: "Objectifs du contexte",
     contextDynamics: "Dynamique du groupe",
+    lastMatch: "Dernier match",
+    trainingWeek: "Semaine d’entraînement",
     opponentStrengths: "Forces adverses",
     opponentWeaknesses: "Faiblesses adverses",
     opponentAnimation: "Animation adverse",
@@ -547,6 +549,17 @@
         {label:"Dynamique du groupe",value:p.contextDynamics},
         {label:"Objectifs du contexte",value:p.contextObjective},
       ]);
+    }
+    // Dernier match + semaine d'entraînement : une seule slide à deux colonnes (suite du Contexte),
+    // la dynamique du groupe restant sur la slide Contexte.
+    {
+      const parts = [["Dernier match", p.lastMatch, BLUE], ["Semaine d’entraînement", p.trainingWeek, "247342"]].filter(([, value]) => String(value || "").trim());
+      if (parts.length) {
+        const sheet = base("Dernier match & semaine d’entraînement", 3, { continuation: true, kicker: "OÙ EN EST LE GROUPE" });
+        const gap = 0.35, cw = (12.03 - gap * (parts.length - 1)) / parts.length;
+        parts.forEach(([label, value, accent], index) => block(sheet, label, value, 0.65 + index * (cw + gap), 1.85, cw, 4.95, { accent }));
+        notes(sheet, parts.map(([label, value]) => label + " : " + value));
+      }
     }
     slide = informationPage("Informations adversaire", 4, "LES INFORMATIONS DU COACH", [
       { label: "Informations", value: p.opponent, primary: true, accent: "B92635" },

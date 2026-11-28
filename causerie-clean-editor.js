@@ -92,6 +92,17 @@ document.addEventListener("DOMContentLoaded", () => {
   contextInput.setAttribute("aria-label", "Contexte du match");
   contextInput.placeholder = "Enjeu du match, situation du groupe, éléments à prendre en compte…";
   context.append(contextLabel);
+  // Le groupe en ce moment : dernier match, semaine d'entraînement, dynamique du groupe.
+  const group = el("section", "causerie-clean-context causerie-clean-group");
+  group.append(el("h3", "", "Le groupe en ce moment"));
+  for (const title of ["Dernier match", "Semaine d’entraînement", "Dynamique du groupe"]) {
+    const field = options.querySelector('[aria-label="' + title + '"]');
+    if (!field) continue;
+    const fieldLabel = field.closest("label");
+    fieldLabel.firstChild.textContent = title;
+    field.rows = 4;
+    group.append(fieldLabel);
+  }
   const grid = el("div", "causerie-clean-grid"),
     cards = new Map();
   const definitions = [
@@ -162,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const objectives = form.querySelector(".match-plan-objectives");
   objectives.classList.add("causerie-clean-objectives");
   objectives.querySelector("legend").textContent = "Nos idées fortes";
-  body.append(info, context, opponent, objectives, grid, actions);
+  body.append(info, context, group, opponent, objectives, grid, actions);
   header.after(body);
   form.append(legacy);
   const status = $("causerie-ppt-status");

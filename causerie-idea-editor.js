@@ -135,6 +135,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   enhance(document.getElementById("match-plan-context"), plans.context);
   enhance(document.getElementById("match-plan-opponent"), plans.opponent);
+  const groupPlans = {
+    "Dernier match": { idea: "Victoire 2-1 à l'extérieur", detail: "Bonne réaction en seconde période", label: "Dernier match" },
+    "Semaine d’entraînement": { idea: "Séances sur la sortie de balle", detail: "Jeudi : jeu de position", label: "Semaine d’entraînement" },
+    "Dynamique du groupe": { idea: "Groupe soudé, bonne ambiance", detail: "Deux blessés de retour cette semaine", label: "Dynamique du groupe" },
+  };
+  for (const [title, config] of Object.entries(groupPlans)) enhance(clean.querySelector('[aria-label="' + title + '"]'), config);
   const phases = () => {
     for (const card of clean.querySelectorAll(".causerie-clean-card")) {
       const area = card.querySelector("textarea"), key = card.dataset.phase;
