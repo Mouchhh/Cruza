@@ -421,7 +421,7 @@
     });
     const sidebarY = photos[2] ? 3.15 : 1.9;
     if (photos[2]) slide.addImage({data:photos[2].landscape,x:10.05,y:1.75,w:2.62,h:1.24});
-    const system = board.formation || "";
+    const system = board.formation ? "1-" + board.formation : "";
     text(slide,"SYSTÈME DE JEU",10.05,sidebarY,2.62,.25,10,{fontFace:"Montserrat",bold:true,color:MUTED,charSpacing:1});
     heading(slide,system,10.05,sidebarY+.32,2.62,.57,32,{color:BLUE});
     line(slide,10.05,sidebarY+1.02,2.62,BLUE);

@@ -8,7 +8,7 @@ for(const name of formationNames){
  lines.forEach((count,row)=>{const y=18+row*(54/(lines.length-1));for(let i=0;i<count;i++)points.push([count===1?50:16+i*68/(count-1),y]);});
  layouts[name]=[...points,[50,88]];
 }
-$('formation').replaceChildren(...Object.keys(layouts).map(name=>{const o=document.createElement('option');o.value=o.textContent=name;return o;}));
+$('formation').replaceChildren(...Object.keys(layouts).map(name=>{const o=document.createElement('option');o.value=name;o.textContent='1-'+name;return o;}));
 const names=Array.from({length:11},(_,i)=>'Joueur '+(i+1));
 let state={teamContext:{...activeCoachTeam},team:activeCoachTeam.team||clubDisplayName(),category:activeCoachTeam.category,section:'Masculine',squad:'',matchDuration:'',formation:'4-3-3',color:'#2855a2',lanes:true,benchVisible:true,clubLogo:'',notes:'',arrows:[],players:names.map((name,i)=>({id:crypto.randomUUID(),name,number:[7,9,11,8,6,10,3,4,5,2,1][i],photo:'',x:layouts['4-3-3'][i][0],y:layouts['4-3-3'][i][1]}))};
 let saves=[],mode='move',editing=null,photo='',photoPending=false,playerPhotoJob=0,toastTimer;
@@ -116,7 +116,7 @@ $('cancel-sub').onclick=()=>$('substitution').close();
 function preparePrint(){
  if(document.body.classList.contains('simple-mode')||document.body.classList.contains('reports-mode')||document.body.classList.contains('training-mode')||document.body.classList.contains('coach-agenda-mode'))return;
  $('print-team').textContent=state.title||state.team||'Stade Mayennais';
- $('print-formation').textContent=(state.category?state.category+' · ':'')+'Formation '+state.formation+' · '+state.players.filter(p=>p.role!=='sub').length+' titulaires'+(state.opponents?.visible?' · '+state.opponents.name+' : '+state.opponents.formation+(document.body.classList.contains('landscape-mode')?' ←':' ↓'):'');
+ $('print-formation').textContent=(state.category?state.category+' · ':'')+'Formation 1-'+state.formation+' · '+state.players.filter(p=>p.role!=='sub').length+' titulaires'+(state.opponents?.visible?' · '+state.opponents.name+' : '+state.opponents.formation+(document.body.classList.contains('landscape-mode')?' ←':' ↓'):'');
  $('print-notes').textContent=state.notes;
  document.querySelector('.print-notes').hidden=!state.notes.trim();
  document.title=(state.team||'Composition')+' — '+state.formation;
