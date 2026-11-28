@@ -286,11 +286,11 @@
         return m ? [{ text: m[1], options: { bold: true, color: accent, breakLine: true } }, { text: m[2], options: { color: NAVY } }] : [{ text: item, options: { color: NAVY } }];
       };
       const wrap = (item, fs, room) => {
-        ctx.font = fs + "pt Calistoga";
+        ctx.font = "italic bold " + fs + "pt Montserrat";
         let lines = 1, row = "";
         for (const word of item.split(/\s+/)) {
           const next = row ? row + " " + word : word;
-          if (row && ctx.measureText(next).width > room * 72 * 0.9) { lines++; row = word; } else row = next;
+          if (row && ctx.measureText(next).width > room * 72 * 0.86) { lines++; row = word; } else row = next;
         }
         return lines;
       };
@@ -318,7 +318,7 @@
               chevrons(x, top + ch / 2 - 0.14, 1, 1.4);
               if (k < n - 1) slide.addShape(S.rect, { x, y: top + ch + 0.05, w, h: 0.012, fill: { color: "DCE5EF" }, line: { transparency: 100 } });
             }
-            slide.addText(runsFor(item), { x: x + (hero ? 0.4 : 0.5), y: top, w: w - (hero ? 0.5 : 0.5), h: ch, fontFace: "Calistoga", fontSize: f, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+            slide.addText(runsFor(item), { x: x + (hero ? 0.4 : 0.5), y: top, w: w - (hero ? 0.5 : 0.5), h: ch, fontFace: "Montserrat", bold: true, fontSize: f, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
             cy += ch + 0.1;
           });
           return;
@@ -340,7 +340,7 @@
             card(cx, cy, tw, th);
             slide.addShape(S.rect, { x: cx, y: cy, w: tw, h: 0.1, fill: { color: accent }, line: { transparency: 100 } });
             if (numbered) chip(cx + 0.3, cy + 0.26, 0.5, k + 1); else chevrons(cx + 0.3, cy + 0.34);
-            slide.addText(runsFor(item), { x: cx + 0.3, y: cy + 0.9, w: innerW, h: th - 1.05, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+            slide.addText(runsFor(item), { x: cx + 0.3, y: cy + 0.9, w: innerW, h: th - 1.05, fontFace: "Montserrat", bold: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
           });
           return;
         }
@@ -360,7 +360,7 @@
         // Vraiment trop long : un grand encadré avec le texte brut paginé (aucun caractère perdu).
         card(x, y, w, h);
         slide.addShape(S.rect, { x, y, w: 0.1, h, fill: { color: accent }, line: { transparency: 100 } });
-        return flowText(slide, value, x + 0.35, y + 0.14, w - 0.6, h - 0.28, { size: Math.min(size, 20), minSize, label, color: NAVY });
+        return flowText(slide, value, x + 0.35, y + 0.14, w - 0.6, h - 0.28, { size: Math.min(size, 20), minSize, label, color: NAVY, fontFace: "Montserrat", bold: true });
       }
       const each = Math.min(n === 1 ? Math.min(h, 2.6) : n === 2 ? 2.0 : n === 3 ? 1.6 : 1.35, (h - gap * (n - 1)) / n);
       let cy = y;
@@ -370,7 +370,7 @@
         slide.addShape(S.rect, { x, y: cy, w: 0.1, h: ch, fill: { color: accent }, line: { transparency: 100 } });
         if (numbered && n > 1) chip(x + 0.28, cy + (ch - Math.min(0.66, ch - 0.2)) / 2, Math.min(0.66, ch - 0.2), k + 1);
         else if (wide) chevrons(x + 0.32, cy + ch / 2 - 0.1);
-        slide.addText(runsFor(item), { x: x + left, y: cy, w: innerW, h: ch, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
+        slide.addText(runsFor(item), { x: x + left, y: cy, w: innerW, h: ch, fontFace: "Montserrat", bold: true, fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
         cy += ch + gap;
       });
     }
