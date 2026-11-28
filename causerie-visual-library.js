@@ -88,8 +88,8 @@
     (window.clubPhotoLibrary?.cached() || []).map((p) => ({ id: "library:" + p.id, name: p.name, data: p.data, personal: false }));
   function clubDefaults() {
     const library = libraryPhotos();
-    if (!library.length)
-      return { 1: club[0].id, 3: "club:echange-joueurs", 5: "club:entree-terrain", 10: "club:encadrement", 11: "club:cercle-equipe" };
+    // Sans photo dans la bibliothèque du coach : aucune photo (jamais celles du club).
+    if (!library.length) return {};
     return Object.fromEntries([1, 11, 3, 5, 10].map((slide, i) => [slide, library[i % library.length].id]));
   }
   function assign(items) {
@@ -267,7 +267,7 @@
             el(
               "p",
               "hint",
-              "Aucun visuel personnel. Les photos du club seront utilisées pour la couverture et la conclusion.",
+              "Aucun visuel personnel. La causerie sera créée sans photo.",
             ),
           );
       } catch (error) {
