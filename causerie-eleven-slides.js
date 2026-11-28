@@ -116,6 +116,9 @@
       exerciseHosts = [],
       primarySlides = new Map(), continuationSlides = new Map(), contentNumbers = new WeakMap(), darkSlides = new WeakSet(), overflowJobs = [];
     let authoredFieldId=0;
+    // Parties que le coach a décidé de ne pas afficher dans la causerie (clés séparées par des virgules).
+    const hiddenKeys = new Set(String(p.hiddenSlides || "").split(",").map(t => t.trim()).filter(Boolean));
+    let groupSlide = null;
     const text = (slide, value, x, y, w, h, size = 20, extra = {}) => {
       if (!String(value || "").trim()) return;
       slide.addText(String(value), {
@@ -554,8 +557,9 @@
     // la dynamique du groupe restant sur la slide Contexte.
     {
       const parts = [["Dernier match", p.lastMatch, BLUE], ["Semaine d’entraînement", p.trainingWeek, "247342"]].filter(([, value]) => String(value || "").trim());
-      if (parts.length) {
+      if (parts.length && !hiddenKeys.has("group")) {
         const sheet = base("Dernier match & semaine d’entraînement", 3, { continuation: true, kicker: "OÙ EN EST LE GROUPE" });
+        groupSlide = sheet;
         const gap = 0.35, cw = (12.03 - gap * (parts.length - 1)) / parts.length;
         parts.forEach(([label, value, accent], index) => block(sheet, label, value, 0.65 + index * (cw + gap), 1.85, cw, 4.95, { accent }));
         notes(sheet, parts.map(([label, value]) => label + " : " + value));
@@ -572,6 +576,7 @@
     richText(slide,goals.join("\n"),goalsFrame.x,1.95,goalsFrame.w,4.95,{accent:BLUE,numbered:true,merge:false,list:true,size:28,label:"Nos idées fortes"});
     notes(slide, goals);
     for (const [key, phase] of Object.entries(phases)) {
+      if (hiddenKeys.has(key)) continue;
       const assigned = board.causerieSlideAnimations,
         sequences = assigned
           ? assigned[key] || []
@@ -634,13 +639,9 @@
       photo: true,
     });
     const cpaFrame = bodyFrame(10), sw = cpaFrame.w,
-      sc = (sw - 0.6) / 2;
-    block(slide, "Offensifs", p.setPiecesFor, cpaFrame.x, 2, sc, 3.9, {
-      accent: clubGamePhaseColors.ball,
-    });
-    block(slide, "Défensifs", p.setPiecesAgainst, cpaFrame.x + 0.6 + sc, 2, sc, 3.9, {
-      accent: clubGamePhaseColors.off,
-    });
+      cpaShown = [["Offensifs", p.setPiecesFor, clubGamePhaseColors.ball, "setPiecesFor"], ["Défensifs", p.setPiecesAgainst, clubGamePhaseColors.off, "setPiecesAgainst"]].filter(c => !hiddenKeys.has(c[3])),
+      sc = (sw - 0.6 * (cpaShown.length - 1)) / Math.max(1, cpaShown.length);
+    cpaShown.forEach(([label, value, accent], index) => block(slide, label, value, cpaFrame.x + index * (sc + 0.6), 2, sc, 3.9, { accent }));
     flowText(slide, p.specific, cpaFrame.x, 6.25, sw, 0.55, {size:16,label:"Spécificités / mise en place",
       color: MUTED,
     });
@@ -667,7 +668,8 @@
     line(slide, 0.8, 6.15, 1.1, RED);
     flowText(slide,board.notes,.8,5.3,photos[11]?7.3:11.7,.65,{size:16,label:"Consignes tactiques",color:WHITE});
     notes(slide, [p.closingMessage, board.notes]);
-    if (primarySlides.size !== 11) throw Error("Les 11 rubriques de la causerie doivent être présentes.");
+    const hiddenPhases = Object.keys(phases).filter(key => hiddenKeys.has(key)).length;
+    if (primarySlides.size !== 11 - hiddenPhases) throw Error("Les 11 rubriques de la causerie doivent être présentes.");
     for(const job of overflowJobs){
       const chunks=causerieExport.textPages(job.value,{fontSize:20,width:11.9,maxRows:13});
       chunks.forEach((chunk,index)=>{
@@ -688,9 +690,14 @@
     // Coach's order: intro / opponent / context, objectives, the four animations,
     // line-up next to set pieces (keeps the group's attention), closing. Slides are built by content
     // number (photos, animations and notes stay attached) and only presented in this order.
-    const ordered=deckOrder.flatMap(n=>[primarySlides.get(n),...(continuationSlides.get(n)||[])]);
+    // Parties décochées par le coach : leurs slides (et leurs « suite ») ne sont pas dans le fichier.
+    const dropped = new Set();
+    for (const [key, n] of [["context", 3], ["opponent", 4], ["objectives", 5], ["closing", 11]])
+      if (hiddenKeys.has(key)) for (const page of [primarySlides.get(n), ...(continuationSlides.get(n) || [])]) if (page && page !== groupSlide) dropped.add(page);
+    if (hiddenKeys.has("setPiecesFor") && hiddenKeys.has("setPiecesAgainst")) for (const page of [primarySlides.get(10), ...(continuationSlides.get(10) || [])]) if (page) dropped.add(page);
+    const ordered=deckOrder.flatMap(n=>[primarySlides.get(n),...(continuationSlides.get(n)||[])]).filter(page=>page&&!dropped.has(page));
     if(ordered.every(page=>pptx._slides.includes(page))){
-      const rest=pptx._slides.filter(page=>!ordered.includes(page));
+      const rest=pptx._slides.filter(page=>!ordered.includes(page)&&!dropped.has(page));
       pptx._slides.splice(0,pptx._slides.length,...ordered,...rest);
       pptx._slides.forEach((page,i)=>{page._rId=i+2;});
     }

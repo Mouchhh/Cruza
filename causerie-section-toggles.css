@@ -1,0 +1,14 @@
+/* Interrupteur « Dans la causerie » en haut à droite de chaque partie. */
+.has-section-toggle{position:relative}
+.section-toggle{white-space:nowrap;width:auto!important;margin:0!important;position:absolute;top:10px;right:12px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#2855a2;cursor:pointer;z-index:2;background:#fff;padding:3px 8px;border-radius:999px;border:1px solid #d9e2f0}
+.section-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.section-toggle-track{display:inline-block;flex:0 0 32px;width:32px;height:18px;border-radius:999px;background:#c9d4e6;position:relative;transition:background .15s}
+.section-toggle-track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .15s}
+.section-toggle input:checked+.section-toggle-track{background:#2855a2}
+.section-toggle input:checked+.section-toggle-track::after{left:16px}
+.section-toggle input:focus-visible+.section-toggle-track{outline:2px solid #9bb7e8;outline-offset:2px}
+.section-off .section-toggle{color:#8a98b0}
+.section-off>:not(.section-toggle):not(h3):not(legend){opacity:.4}
+.section-off>h3,.section-off>legend{opacity:.6}
+@media(max-width:600px){.section-toggle-text{display:none}}
+.section-toggle-text{display:inline-block;padding:0!important;margin:0!important}
