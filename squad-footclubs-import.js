@@ -274,7 +274,9 @@
   }
 
   // ---- Fenêtre de choix ----
-  const categoryOf = player => player.category || UNSET;
+  // U19, U20, U21… n'existent pas comme catégories de jeu : ces joueurs sont classés Seniors.
+  const seniorize = category => { const m = /^U\s?(\d+)$/i.exec(category || ""); return m && +m[1] >= 19 ? "Seniors" : category; };
+  const categoryOf = player => seniorize(player.category) || UNSET;
   function categoryOrder(category) {
     const match = /^U(\d+)$/.exec(category);
     return match ? +match[1] : category === "Seniors" ? 50 : category === UNSET ? 99 : 60;
@@ -501,7 +503,7 @@
         firstName: p.firstName,
         lastName: p.lastName,
         license: p.license,
-        primaryCategory: p.category,
+        primaryCategory: seniorize(p.category),
         position: p.position,
         positions: p.position ? [p.position] : [],
         photo: p.photo || "",
