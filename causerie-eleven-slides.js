@@ -265,8 +265,11 @@
       if (!value.trim()) return;
       let items = ideaItems(value), n = items.length;
       const gap = 0.18, ctx = document.createElement("canvas").getContext("2d");
-      const SHADOW = { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 };
-      const card = (cx, cy, cw, ch) => slide.addShape(S.rect, { x: cx, y: cy, w: cw, h: ch, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: SHADOW });
+      // Ombre simulée par un second rectangle gris décalé : pas d'effet d'ombre OOXML (risque de fichier « à réparer »).
+      const card = (cx, cy, cw, ch) => {
+        slide.addShape(S.rect, { x: cx + 0.03, y: cy + 0.05, w: cw, h: ch, fill: { color: "E3EAF3" }, line: { transparency: 100 } });
+        slide.addShape(S.rect, { x: cx, y: cy, w: cw, h: ch, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 } });
+      };
       // Marqueur de la charte du club : trois chevrons (comme dans l'en-tête).
       const chevrons = (cx, cy, count = 3, k = 1) => { for (let c = 0; c < count; c++) slide.addShape(S.chevron, { x: cx + c * 0.2 * k, y: cy, w: 0.17 * k, h: 0.2 * k, fill: { color: accent }, line: { transparency: 100 } }); };
       const chip = (cx, cy, d, num) => {
