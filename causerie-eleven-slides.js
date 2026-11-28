@@ -260,15 +260,16 @@
       const single = lines[0] || "", parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
       return single.length > 90 && parts.length >= 3 ? parts.map(l => l[0].toUpperCase() + l.slice(1)) : lines;
     }
-    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15 } = {}) {
+    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15, numbered = null, merge = true } = {}) {
       value = String(value || "");
       if (!value.trim()) return;
       let items = ideaItems(value), n = items.length;
-      const gap = 0.14, innerW = w - 0.62;
-      const ctx = document.createElement("canvas").getContext("2d");
+      const gap = 0.16, ctx = document.createElement("canvas").getContext("2d");
+      // Grandes zones : pastille numérotée ; petites colonnes : simple barre de couleur.
+      const chips = () => (numbered ?? w >= 6) && n > 1, left = () => (chips() ? 1.15 : 0.38), innerW = () => w - left() - 0.28;
       const countLines = (item, fs) => {
         ctx.font = fs + "pt Calistoga";
-        const room = innerW * 72 * 0.92;
+        const room = innerW() * 72 * 0.9;
         let lines = 1, row = "";
         for (const word of item.split(/\s+/)) {
           const next = row ? row + " " + word : word;
@@ -276,29 +277,41 @@
         }
         return lines;
       };
-      const heights = fs => items.map(item => countLines(item, fs) * fs * 1.25 / 72 + 0.3);
+      const heights = fs => items.map(item => countLines(item, fs) * fs * 1.25 / 72 + 0.34);
       const fit = () => {
-        const top = n <= 2 ? Math.max(size, 32) : n <= 4 ? Math.max(size, 28) : size;
+        const top = n <= 2 ? Math.max(size, 36) : n <= 4 ? Math.max(size, 30) : size;
         let f = top, hh = heights(f);
         while (f > minSize && hh.reduce((a, b) => a + b, 0) + gap * (n - 1) > h) { f--; hh = heights(f); }
         return [f, hh, hh.reduce((a, b) => a + b, 0) + gap * (n - 1)];
       };
       let [fs, hs, total] = fit();
       // Trop d'idées pour la place : un seul encadré avec tout le texte, plutôt que du texte brut.
-      if (n > 1 && (n > 7 || total > h)) { items = [items.join(" ")]; n = 1; [fs, hs, total] = fit(); }
+      if (merge && n > 1 && (n > 7 || total > h)) { items = [items.join(" ")]; n = 1; [fs, hs, total] = fit(); }
       if (n > 7 || total > h) {
         // Vraiment trop long : un grand encadré avec le texte brut paginé (aucun caractère perdu).
-        slide.addShape(S.rect, { x, y, w, h, fill: { color: accent, transparency: 92 }, line: { transparency: 100 } });
-        slide.addShape(S.rect, { x, y, w: 0.08, h, fill: { color: accent }, line: { transparency: 100 } });
-        return flowText(slide, value, x + 0.3, y + 0.12, w - 0.5, h - 0.24, { size: Math.min(size, 20), minSize, label, color: NAVY });
+        slide.addShape(S.rect, { x, y, w, h, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 } });
+        slide.addShape(S.rect, { x, y, w: 0.1, h, fill: { color: accent }, line: { transparency: 100 } });
+        return flowText(slide, value, x + 0.35, y + 0.14, w - 0.6, h - 0.28, { size: Math.min(size, 20), minSize, label, color: NAVY });
       }
-      const pad = Math.min(0.2, (h - total) / (2 * n));
+      // Les cartes remplissent la hauteur disponible (plafonnée) : plus d'espace vide sous le texte.
+      const cap = n === 1 ? Math.min(h, 2.6) : 1.35;
+      const each = Math.min(cap, (h - gap * (n - 1)) / n);
       let cy = y;
       items.forEach((item, i) => {
-        const ch = hs[i] + 2 * Math.max(0, pad);
-        slide.addShape(S.rect, { x, y: cy, w, h: ch, fill: { color: accent, transparency: 92 }, line: { transparency: 100 } });
-        slide.addShape(S.rect, { x, y: cy, w: 0.08, h: ch, fill: { color: accent }, line: { transparency: 100 } });
-        text(slide, item, x + 0.3, cy, innerW, ch, fs, { color: NAVY, valign: "middle", fit: "none", paraSpaceAfterPt: 0 });
+        const ch = Math.max(hs[i], each), lx = left();
+        slide.addShape(S.rect, { x, y: cy, w, h: ch, fill: { color: WHITE }, line: { color: "DCE5EF", width: 1 }, shadow: { type: "outer", blur: 6, offset: 2, angle: 90, color: "000000", opacity: 0.14 } });
+        slide.addShape(S.rect, { x, y: cy, w: 0.1, h: ch, fill: { color: accent }, line: { transparency: 100 } });
+        if (chips()) {
+          const d = Math.min(0.66, ch - 0.2);
+          slide.addShape(S.ellipse, { x: x + 0.28, y: cy + (ch - d) / 2, w: d, h: d, fill: { color: accent }, line: { transparency: 100 } });
+          slide.addText(String(i + 1), { x: x + 0.28, y: cy + (ch - d) / 2, w: d, h: d, fontFace: "Montserrat", bold: true, fontSize: Math.round(d * 30), color: WHITE, align: "center", valign: "middle", margin: 0, fit: "none" });
+        }
+        // « Corner : schéma… » → le début avant les deux-points ressort en gras et en couleur.
+        const m = /^([^:]{2,28}):\s+(.+)$/s.exec(item);
+        const runs = m
+          ? [{ text: m[1] + " : ", options: { bold: true, color: accent } }, { text: m[2], options: { color: NAVY } }]
+          : [{ text: item, options: { color: NAVY } }];
+        slide.addText(runs, { x: x + lx, y: cy, w: innerW(), h: ch, fontFace: "Calistoga", fontSize: fs, valign: "middle", margin: 0, fit: "none", paraSpaceAfterPt: 0 });
         cy += ch + gap;
       });
     }
@@ -440,14 +453,7 @@
       slide = base("Contexte",3,{kicker:"CONTEXTE POUR CE MATCH",photo:true});
       const frame = bodyFrame(3);
       const secondary = [["Dynamique du groupe",p.contextDynamics],["Objectifs du contexte",p.contextObjective]].filter(([,value])=>String(value||"").trim());
-      const slot=Math.min(1.1,(secondary.length?3.4:4.95)/contextLines.length);
-      contextLines.forEach((value,i)=>{
-        const y=1.95+i*slot;
-        slide.addShape(S.roundRect,{x:frame.x,y:y+.02,w:.56,h:.56,rectRadius:.08,fill:{color:BLUE},line:{transparency:100}});
-        text(slide,String(i+1),frame.x,y+.02,.56,.56,19,{color:WHITE,bold:true,fontFace:"Montserrat",align:"center",valign:"middle",fit:"none"});
-        flowText(slide,value,frame.x+.85,y,frame.w-.9,slot-.2,{size:24,label:"Contexte",color:NAVY,valign:"middle"});
-        if(i<contextLines.length-1)line(slide,frame.x,y+slot-.14,frame.w);
-      });
+      richText(slide,contextLines.join("\n"),frame.x,1.95,frame.w,secondary.length?3.3:4.95,{accent:BLUE,numbered:true,merge:false,size:26,label:"Contexte"});
       const extraWidth=(frame.w-.3*(secondary.length-1))/Math.max(1,secondary.length);
       secondary.forEach(([label,value],i)=>block(slide,label,value,frame.x+i*(extraWidth+.3),5.4,extraWidth,1.9));
       notes(slide,[p.context,p.contextDynamics,p.contextObjective]);
@@ -466,14 +472,7 @@
     ]);
     slide = base("Nos idées fortes", 5, { kicker: "NOS INGRÉDIENTS POUR CE MATCH", photo: true });
     const goalsFrame = bodyFrame(5), goals = (p.objectives || []).filter(value => String(value).trim());
-    const goalSlot = Math.min(1.25, 4.95 / Math.max(1, goals.length));
-    goals.forEach((goal, i) => {
-      const y = 1.95 + i * goalSlot;
-      slide.addShape(S.roundRect,{x:goalsFrame.x,y:y+.02,w:.62,h:.62,rectRadius:.09,fill:{color:BLUE},line:{transparency:100}});
-      text(slide, String(i + 1), goalsFrame.x, y + .02, .62, .62, 22, { color: WHITE, bold: true, fontFace: "Montserrat", align: "center", valign: "middle", fit: "none" });
-      flowText(slide,goal,goalsFrame.x+.95,y,goalsFrame.w-1,goalSlot-.25,{size:26,label:"Nos idées fortes",bold:true,valign:"middle"});
-      if (i < goals.length - 1) line(slide, goalsFrame.x, y + goalSlot - 0.15, goalsFrame.w);
-    });
+    richText(slide,goals.join("\n"),goalsFrame.x,1.95,goalsFrame.w,4.95,{accent:BLUE,numbered:true,merge:false,size:28,label:"Nos idées fortes"});
     notes(slide, goals);
     for (const [key, phase] of Object.entries(phases)) {
       const assigned = board.causerieSlideAnimations,
