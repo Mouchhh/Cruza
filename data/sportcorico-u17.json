@@ -11,6 +11,38 @@
   "rows": [
     {
       "rank": 1,
+      "points": 19,
+      "games_played": 8,
+      "difference": 24,
+      "team": "GJ Pays de L'ernee - Juvigne St Pierre des Landes 1",
+      "team_id": 697553,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-pays-de-lernee-564801.jpg",
+      "form": [
+        "V",
+        "N",
+        "V",
+        "D",
+        "V"
+      ]
+    },
+    {
+      "rank": 2,
+      "points": 19,
+      "games_played": 8,
+      "difference": 34,
+      "team": "GJ Haut-anjou 1",
+      "team_id": 436617,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-haut-anjou-582573.jpg",
+      "form": [
+        "V",
+        "V",
+        "D",
+        "V",
+        "V"
+      ]
+    },
+    {
+      "rank": 3,
       "points": 18,
       "games_played": 8,
       "difference": 11,
@@ -26,39 +58,23 @@
       ]
     },
     {
-      "rank": 2,
-      "points": 16,
-      "games_played": 7,
-      "difference": 13,
-      "team": "GJ Pays de L'ernee - Juvigne St Pierre des Landes 1",
-      "team_id": 697553,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-pays-de-lernee-564801.jpg",
+      "rank": 4,
+      "points": 15,
+      "games_played": 8,
+      "difference": 4,
+      "team": "GJ Pays de Chateau-gontier 2",
+      "team_id": 758330,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-chateau-gonpays-582577.jpg",
       "form": [
         "V",
-        "V",
-        "N",
-        "V",
-        "D"
-      ]
-    },
-    {
-      "rank": 3,
-      "points": 16,
-      "games_played": 7,
-      "difference": 28,
-      "team": "GJ Haut-anjou 1",
-      "team_id": 436617,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-haut-anjou-582573.jpg",
-      "form": [
-        "V",
-        "V",
+        "D",
         "V",
         "D",
         "V"
       ]
     },
     {
-      "rank": 4,
+      "rank": 5,
       "points": 13,
       "games_played": 8,
       "difference": 20,
@@ -74,7 +90,7 @@
       ]
     },
     {
-      "rank": 5,
+      "rank": 6,
       "points": 12,
       "games_played": 8,
       "difference": 8,
@@ -90,35 +106,19 @@
       ]
     },
     {
-      "rank": 6,
-      "points": 12,
-      "games_played": 7,
-      "difference": 3,
-      "team": "GJ Pays de Chateau-gontier 2",
-      "team_id": 758330,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-chateau-gonpays-582577.jpg",
-      "form": [
-        "V",
-        "V",
-        "D",
-        "V",
-        "D"
-      ]
-    },
-    {
       "rank": 7,
       "points": 10,
-      "games_played": 7,
-      "difference": 4,
+      "games_played": 8,
+      "difference": 3,
       "team": "St. Mayennais FC 2",
       "team_id": 606690,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-mayenne-stade-fc-548126.jpg",
       "form": [
-        "V",
         "D",
         "V",
         "D",
-        "V"
+        "V",
+        "D"
       ]
     },
     {
@@ -140,35 +140,35 @@
     {
       "rank": 9,
       "points": 4,
-      "games_played": 7,
-      "difference": -30,
+      "games_played": 8,
+      "difference": -41,
       "team": "AS Contest St Baudelle 1",
       "team_id": 606643,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-contest-st-baud-as-528774.jpg",
       "form": [
         "D",
-        "D",
         "N",
         "D",
-        "V"
+        "V",
+        "D"
       ]
     },
     {
       "rank": 10,
       "points": 0,
-      "games_played": 7,
-      "difference": -25,
+      "games_played": 8,
+      "difference": -31,
       "team": "AS du Bourny 1",
       "team_id": 436831,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-laval-bourny-as-531444.jpg",
       "form": [
         "D",
-        "D",
         "N",
+        "D",
         "D",
         "D"
       ]
     }
   ],
-  "fetchedAt": "2026-11-28T14:28:32.314421+00:00"
+  "fetchedAt": "2026-11-28T21:51:15.183332+00:00"
 }
