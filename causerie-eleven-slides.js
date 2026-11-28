@@ -247,12 +247,67 @@
       text(page,pages[0],x,y,w,h,fontSize,{paraSpaceAfterPt:0,...extra,objectName:fieldId});
       if(pages.length>1)overflowJobs.push({n:contentNumbers.get(page),label,id:fieldId,value:pages.slice(1).join("")});
     }
+    // Texte du coach mis en valeur : une idée par ligne (ou par phrase si tout est écrit d'un bloc),
+    // chacune dans un encadré avec une barre de couleur. Si ça ne tient pas lisiblement,
+    // on retombe sur le texte brut paginé (flowText), qui ne perd aucun caractère.
+    function ideaItems(value) {
+      const lines = String(value || "").replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean)
+        .map(l => l.replace(/^(?:[-–—•·▪►>*]+|\d+[.)])\s+/, "").trim()).filter(Boolean);
+      if (lines.length > 1) return lines;
+      const sentences = (lines[0] || "").split(/(?<=[.!?;])\s+(?=[A-ZÀ-ÖØ-Ý0-9«"])/).map(l => l.trim()).filter(Boolean);
+      if (sentences.length > 1) return sentences;
+      // Une seule longue phrase avec plusieurs idées séparées par des virgules : une idée par ligne.
+      const single = lines[0] || "", parts = single.split(/\s*[,;]\s+/).map(l => l.trim()).filter(Boolean);
+      return single.length > 90 && parts.length >= 3 ? parts.map(l => l[0].toUpperCase() + l.slice(1)) : lines;
+    }
+    function richText(slide, value, x, y, w, h, { accent = BLUE, label = "Texte du coach", size = 22, minSize = 15 } = {}) {
+      value = String(value || "");
+      if (!value.trim()) return;
+      let items = ideaItems(value), n = items.length;
+      const gap = 0.14, innerW = w - 0.62;
+      const ctx = document.createElement("canvas").getContext("2d");
+      const countLines = (item, fs) => {
+        ctx.font = fs + "pt Calistoga";
+        const room = innerW * 72 * 0.92;
+        let lines = 1, row = "";
+        for (const word of item.split(/\s+/)) {
+          const next = row ? row + " " + word : word;
+          if (row && ctx.measureText(next).width > room) { lines++; row = word; } else row = next;
+        }
+        return lines;
+      };
+      const heights = fs => items.map(item => countLines(item, fs) * fs * 1.25 / 72 + 0.3);
+      const fit = () => {
+        const top = n <= 2 ? Math.max(size, 32) : n <= 4 ? Math.max(size, 28) : size;
+        let f = top, hh = heights(f);
+        while (f > minSize && hh.reduce((a, b) => a + b, 0) + gap * (n - 1) > h) { f--; hh = heights(f); }
+        return [f, hh, hh.reduce((a, b) => a + b, 0) + gap * (n - 1)];
+      };
+      let [fs, hs, total] = fit();
+      // Trop d'idées pour la place : un seul encadré avec tout le texte, plutôt que du texte brut.
+      if (n > 1 && (n > 7 || total > h)) { items = [items.join(" ")]; n = 1; [fs, hs, total] = fit(); }
+      if (n > 7 || total > h) {
+        // Vraiment trop long : un grand encadré avec le texte brut paginé (aucun caractère perdu).
+        slide.addShape(S.rect, { x, y, w, h, fill: { color: accent, transparency: 92 }, line: { transparency: 100 } });
+        slide.addShape(S.rect, { x, y, w: 0.08, h, fill: { color: accent }, line: { transparency: 100 } });
+        return flowText(slide, value, x + 0.3, y + 0.12, w - 0.5, h - 0.24, { size: Math.min(size, 20), minSize, label, color: NAVY });
+      }
+      const pad = Math.min(0.2, (h - total) / (2 * n));
+      let cy = y;
+      items.forEach((item, i) => {
+        const ch = hs[i] + 2 * Math.max(0, pad);
+        slide.addShape(S.rect, { x, y: cy, w, h: ch, fill: { color: accent, transparency: 92 }, line: { transparency: 100 } });
+        slide.addShape(S.rect, { x, y: cy, w: 0.08, h: ch, fill: { color: accent }, line: { transparency: 100 } });
+        text(slide, item, x + 0.3, cy, innerW, ch, fs, { color: NAVY, valign: "middle", fit: "none", paraSpaceAfterPt: 0 });
+        cy += ch + gap;
+      });
+    }
     function block(slide, label, value, x, y, w, h, { accent = BLUE } = {}) {
       text(slide, label.toUpperCase(), x, y, w, 0.3, 12, {
         fontFace: "Montserrat", bold: true, italic: true, charSpacing: 1.1, color: accent,
       });
       line(slide, x, y + 0.45, w, accent);
-      flowText(slide,value,x,y+.7,w,h-.7,{size:21,label,color:accent});
+      richText(slide,value,x,y+.58,w,h-.58,{size:21,label,accent});
     }
     function bodyFrame(n, photo = !!photos[n]) {
       return photo ? { x: 3.35, w: 9.33 } : { x: 0.65, w: 12.03 };
@@ -385,15 +440,16 @@
       slide = base("Contexte",3,{kicker:"CONTEXTE POUR CE MATCH",photo:true});
       const frame = bodyFrame(3);
       const secondary = [["Dynamique du groupe",p.contextDynamics],["Objectifs du contexte",p.contextObjective]].filter(([,value])=>String(value||"").trim());
-      const slot=(secondary.length?3.65:4.95)/contextLines.length;
+      const slot=Math.min(1.1,(secondary.length?3.4:4.95)/contextLines.length);
       contextLines.forEach((value,i)=>{
         const y=1.95+i*slot;
-        text(slide,String(i+1).padStart(2,"0"),frame.x,y,.65,.42,19,{color:BLUE});
-        flowText(slide,value,frame.x+.88,y,frame.w-.92,slot-.16,{size:23,label:"Contexte",color:BLUE});
+        slide.addShape(S.roundRect,{x:frame.x,y:y+.02,w:.56,h:.56,rectRadius:.08,fill:{color:BLUE},line:{transparency:100}});
+        text(slide,String(i+1),frame.x,y+.02,.56,.56,19,{color:WHITE,bold:true,fontFace:"Montserrat",align:"center",valign:"middle",fit:"none"});
+        flowText(slide,value,frame.x+.85,y,frame.w-.9,slot-.2,{size:24,label:"Contexte",color:NAVY,valign:"middle"});
         if(i<contextLines.length-1)line(slide,frame.x,y+slot-.14,frame.w);
       });
       const extraWidth=(frame.w-.3*(secondary.length-1))/Math.max(1,secondary.length);
-      secondary.forEach(([label,value],i)=>block(slide,label,value,frame.x+i*(extraWidth+.3),5.72,extraWidth,1.4));
+      secondary.forEach(([label,value],i)=>block(slide,label,value,frame.x+i*(extraWidth+.3),5.4,extraWidth,1.9));
       notes(slide,[p.context,p.contextDynamics,p.contextObjective]);
     } else {
       slide = informationPage("Contexte",3,"CONTEXTE POUR CE MATCH",[
@@ -410,11 +466,12 @@
     ]);
     slide = base("Nos idées fortes", 5, { kicker: "NOS INGRÉDIENTS POUR CE MATCH", photo: true });
     const goalsFrame = bodyFrame(5), goals = (p.objectives || []).filter(value => String(value).trim());
-    const goalSlot = 4.95 / Math.max(1, goals.length);
+    const goalSlot = Math.min(1.25, 4.95 / Math.max(1, goals.length));
     goals.forEach((goal, i) => {
       const y = 1.95 + i * goalSlot;
-      text(slide, String(i + 1).padStart(2, "0"), goalsFrame.x, y + 0.04, 0.65, 0.42, 22, { color: BLUE, bold: true });
-      flowText(slide,goal,goalsFrame.x+.95,y,goalsFrame.w-1,goalSlot-.25,{size:25,label:"Nos idées fortes",bold:true});
+      slide.addShape(S.roundRect,{x:goalsFrame.x,y:y+.02,w:.62,h:.62,rectRadius:.09,fill:{color:BLUE},line:{transparency:100}});
+      text(slide, String(i + 1), goalsFrame.x, y + .02, .62, .62, 22, { color: WHITE, bold: true, fontFace: "Montserrat", align: "center", valign: "middle", fit: "none" });
+      flowText(slide,goal,goalsFrame.x+.95,y,goalsFrame.w-1,goalSlot-.25,{size:26,label:"Nos idées fortes",bold:true,valign:"middle"});
       if (i < goals.length - 1) line(slide, goalsFrame.x, y + goalSlot - 0.15, goalsFrame.w);
     });
     notes(slide, goals);
@@ -453,7 +510,7 @@
         const x=drawings.length?7.26:.65, w=drawings.length?5.42:12.03;
         text(slide,"NOS PRINCIPES",x,1.86,w,.24,11,{fontFace:"Montserrat",bold:true,italic:true,color});
         line(slide,x,2.18,w,color);
-        flowText(slide,body,x,2.36,w,4.62,{size:20,minSize:16,label:phase.title,color});
+        richText(slide,body,x,2.36,w,4.62,{size:22,minSize:16,label:phase.title,accent:color});
       }
       const cols = drawings.length <= 1 ? 1 : 2, rows = Math.max(1, Math.ceil(drawings.length / cols));
       const gap = 0.12, tileW = (stage.w - gap * (cols - 1)) / cols, tileH = (stage.h - gap * (rows - 1)) / rows;
