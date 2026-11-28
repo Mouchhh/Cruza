@@ -43,4 +43,7 @@
 /* Animations : on retire 11 contre 11, Adversaires, + Pion bleu / adverse et le compteur de pions (code conservé). */
 #simple-eleven,#simple-opponents,#simple-own,#simple-away,#simple-team-count{display:none!important}
 /* Animations : on retire « Revenir au départ », la vitesse, le message d'état et l'édition d'un pion (code conservé). */
-#animation-restart,#animation-status,label:has(>#animation-speed),.simple-edit{display:none!important}
+#animation-restart{display:none!important}
+#animation-status{display:none!important}
+.simple-edit{display:none!important}
+.is-removed{display:none!important}

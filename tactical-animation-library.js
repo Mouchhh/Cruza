@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const scenario = $('simple-scenario');
   scenario.closest('label').hidden = true;
   $('simple-objective').hidden = true;
+  // Menu « Vitesse » retiré (sans dépendre de :has, absent des anciens navigateurs).
+  $('animation-speed')?.closest('label')?.classList.add('is-removed');
   $('simple-step-text').hidden = true;
   $('simple-sequence-name').placeholder = 'Nom de votre animation';
   $('simple-sequence-save').textContent = 'Enregistrer l’animation';
