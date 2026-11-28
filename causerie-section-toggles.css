@@ -1,14 +1,14 @@
-/* Interrupteur « Dans la causerie » en haut à droite de chaque partie. */
+/* Interrupteur « Dans la causerie » en haut à droite de chaque partie (styles isolés : !important). */
 .has-section-toggle{position:relative}
-.section-toggle{white-space:nowrap;width:auto!important;margin:0!important;position:absolute;top:10px;right:12px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#2855a2;cursor:pointer;z-index:2;background:#fff;padding:3px 8px;border-radius:999px;border:1px solid #d9e2f0}
-.section-toggle input{position:absolute;opacity:0;width:1px;height:1px}
-.section-toggle-track{display:inline-block;flex:0 0 32px;width:32px;height:18px;border-radius:999px;background:#c9d4e6;position:relative;transition:background .15s}
-.section-toggle-track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .15s}
-.section-toggle input:checked+.section-toggle-track{background:#2855a2}
-.section-toggle input:checked+.section-toggle-track::after{left:16px}
-.section-toggle input:focus-visible+.section-toggle-track{outline:2px solid #9bb7e8;outline-offset:2px}
-.section-off .section-toggle{color:#8a98b0}
-.section-off>:not(.section-toggle):not(h3):not(legend){opacity:.4}
+.cst{all:unset!important;box-sizing:border-box!important;position:absolute!important;top:10px!important;right:12px!important;z-index:2!important;display:inline-flex!important;align-items:center!important;gap:8px!important;padding:4px 12px 4px 5px!important;border:1px solid #d9e2f0!important;border-radius:999px!important;background:#fff!important;cursor:pointer!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;font-family:inherit!important;color:#2855a2!important;white-space:nowrap!important}
+.cst:hover{border-color:#9bb0d3!important}
+.cst:focus-visible{outline:2px solid #2855a2!important;outline-offset:2px!important}
+.cst-track{display:block!important;position:relative!important;flex:0 0 34px!important;width:34px!important;height:20px!important;border-radius:999px!important;background:#b9c4d8!important;transition:background .15s!important}
+.cst-knob{display:block!important;position:absolute!important;top:2px!important;left:2px!important;width:16px!important;height:16px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.3)!important;transition:left .15s!important}
+.cst[aria-checked="true"] .cst-track{background:#2855a2!important}
+.cst[aria-checked="true"] .cst-knob{left:16px!important}
+.cst-text{display:inline!important;color:inherit!important;font:inherit!important;padding:0!important;margin:0!important}
+.cst[aria-checked="false"]{color:#6b7a94!important}
+.section-off>:not(.cst):not(h3):not(legend){opacity:.4}
 .section-off>h3,.section-off>legend{opacity:.6}
-@media(max-width:600px){.section-toggle-text{display:none}}
-.section-toggle-text{display:inline-block;padding:0!important;margin:0!important}
+@media(max-width:600px){.cst-text{display:none!important}.cst{padding:4px 6px!important}}

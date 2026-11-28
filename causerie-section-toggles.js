@@ -22,16 +22,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const section = root.querySelector(selector);
     if (!section) continue;
     section.classList.add("has-section-toggle");
-    const label = el("label", "section-toggle");
-    const box = el("input");
-    box.type = "checkbox";
+    // Un vrai bouton « interrupteur » (role=switch) avec des classes à lui, pour ne pas subir les styles des champs du site.
+    const box = el("button", "cst");
+    box.type = "button";
     box.setAttribute("role", "switch");
     box.setAttribute("aria-label", "Afficher « " + name + " » dans la causerie");
-    label.append(box, el("span", "section-toggle-track"), el("span", "section-toggle-text", "Dans la causerie"));
-    section.prepend(label);
-    box.onchange = () => {
-      const hidden = hiddenSet();
-      if (box.checked) hidden.delete(key); else hidden.add(key);
+    const track = el("span", "cst-track"), knob = el("span", "cst-knob"), text = el("span", "cst-text", "Dans la causerie");
+    track.append(knob);
+    box.append(track, text);
+    section.prepend(box);
+    box.onclick = () => {
+      const hidden = hiddenSet(), on = box.getAttribute("aria-checked") === "true";
+      if (on) hidden.add(key); else hidden.delete(key);
       updateMatchPreparation("hiddenSlides", [...hidden].join(","));
     };
     toggles.push({ section, key, box });
@@ -39,8 +41,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function paint() {
     const hidden = hiddenSet();
     for (const { section, key, box } of toggles) {
-      box.checked = !hidden.has(key);
-      section.classList.toggle("section-off", hidden.has(key));
+      const on = !hidden.has(key);
+      box.setAttribute("aria-checked", String(on));
+      box.querySelector(".cst-text").textContent = on ? "Dans la causerie" : "Pas dans la causerie";
+      section.classList.toggle("section-off", !on);
     }
   }
   const previous = renderMatchPreparation;
