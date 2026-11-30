@@ -146,9 +146,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const sharedTeamIds = () =>
     new Set(rows().map((row) => clubEducatorTeams.get(clubEducatorTeamKey(row))?.id).filter(Boolean));
-  // Suppression existante (confirmation, documents de l'appareil effacés) ; proposée seulement sans document partagé.
+  // Équipe sans document partagé : suppression existante (confirmation, documents de l'appareil effacés).
+  // Avec documents partagés : on les supprime du club d'abord (même appel que « Supprimer du club »), sinon ils deviendraient introuvables.
   function removeTeam(team) {
-    coachTeamDelete(team.id)?.addEventListener("close", paint);
+    const local = () => {
+      if (coachTeams.some((t) => t.id === team.id))
+        coachTeamDelete(team.id)?.addEventListener("close", paint);
+    };
+    const docs = rows().filter(
+      (row) => clubEducatorTeams.get(clubEducatorTeamKey(row))?.id === team.id,
+    );
+    if (!docs.length) return local();
+    if (
+      !confirm(
+        "Supprimer « " + team.label + " » et ses " + docs.length +
+          " document(s) partagé(s) avec le club ? Ils seront effacés pour tout le club. Cette action est définitive.",
+      )
+    )
+      return;
+    clubNetworkRun(async () => {
+      for (const row of docs) {
+        await clubNetworkRequest("/rest/v1/rpc/club_remove_document", {
+          method: "POST",
+          body: { p_id: row.id, p_expected_revision: row.revision },
+        });
+        localStorage.removeItem(clubNetworkPendingKey(row.kind, row.source_id));
+        clubNetworkRememberVersion(row.kind, row.source_id, 0);
+      }
+      if (clubEducatorState.team === team.id) clubEducatorState.team = "";
+      await clubNetworkSync();
+      paint();
+      local();
+    });
   }
   function paint() {
     const member = clubNetworkMembers.find(
@@ -251,7 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
             clubNetworkRenderRows();
           };
           item.append(choose);
-          if (removable && team.id !== "unassigned" && coachTeams.some((t) => t.id === team.id) && !shared.has(team.id)) {
+          if (removable && team.id !== "unassigned" && (shared.has(team.id) || coachTeams.some((t) => t.id === team.id))) {
             const remove = el("button", "educator-team-remove", "×");
             remove.type = "button";
             remove.title = "Supprimer " + team.label;
