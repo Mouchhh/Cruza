@@ -948,7 +948,7 @@ function agendaRecurringConfigure({ inline = false } = {}) {
     input.name = name;
     input.required = true;
     input.append(
-      new Option("Choisir…", ""),
+      new Option(label + "…", ""),
       ...options.map(([key, text]) => new Option(text, String(key))),
     );
     input.value = value || "";
@@ -1003,14 +1003,12 @@ function agendaRecurringConfigure({ inline = false } = {}) {
       title = el("input");
     title.name = "title";
     title.maxLength = 100;
+    title.placeholder = "Nom (facultatif)";
     title.value = value.title || "";
     titleLabel.append(title);
-    const remove = el(
-      "button",
-      "export recurring-remove",
-      "Retirer ce créneau",
-    );
+    const remove = el("button", "export recurring-remove", "Retirer");
     remove.type = "button";
+    remove.setAttribute("aria-label", "Retirer ce créneau");
     const item = {
       id: value.id || crypto.randomUUID(),
       row,
@@ -1029,6 +1027,11 @@ function agendaRecurringConfigure({ inline = false } = {}) {
       refresh();
     };
     row.append(day.wrap, type.wrap, timeLabel, titleLabel, state.wrap, remove);
+    // Une ligne compacte : l'intitulé de chaque champ reste lu par les lecteurs d'écran, sans s'afficher.
+    for (const label of row.querySelectorAll(":scope > label")) {
+      const text = label.firstChild;
+      if (text?.nodeType === Node.TEXT_NODE) text.replaceWith(el("span", "recurring-label", text.textContent));
+    }
     rows.push(item);
     list.append(row);
     refresh();
