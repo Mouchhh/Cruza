@@ -226,11 +226,13 @@
 
   // ---------- Étape 2 : présences et temps de jeu, faits marquants, focus individuel ----------
   function checklist() {
-    const box = el("section", "report-panel bilan-checklist");
+    const box = el("section", "bilan-checklist");
     box.id = "report-moments-checklist";
-    box.append(el("h2", "", "À compléter avant de valider"));
+    const items = checks(currentReport);
+    box.classList.toggle("is-complete", items.every((c) => c.done));
+    box.append(el("strong", "bilan-checklist-title", items.every((c) => c.done) ? "✓ Faits marquants complets" : "À compléter :"));
     const list = el("ul");
-    for (const item of checks(currentReport)) {
+    for (const item of items) {
       const li = el("li", item.done ? "is-done" : "is-missing");
       li.append(el("span", "bilan-check-mark", item.done ? "✓" : "•"), el("strong", "", item.label), el("span", "hint", item.detail));
       if (item.none && !currentReport.events.some((e) => e.type === (item.key === "noCards" ? "Carton" : "Changement"))) {
@@ -251,41 +253,16 @@
     box.append(list);
     return box;
   }
-  function focusSection() {
-    const panel = reportSection("Focus individuel", "Deux ou trois joueurs à relayer : ce qu’ils ont bien fait ou doivent travailler.");
-    panel.classList.add("bilan-focus");
-    const roster = reportConvokedPlayers();
-    const read = () => currentReport.analysis.individualFocus.split("\n").filter((l) => l.trim()).map((l) => { const [name, ...rest] = l.split(" — "); return { name: name.trim(), note: rest.join(" — ").trim() }; });
-    const items = read();
-    // Les anciens textes libres (sans « — ») sont gardés tels quels sous les trois lignes.
-    const structured = items.filter((i) => roster.some((p) => p.name === i.name));
-    const free = items.filter((i) => !roster.some((p) => p.name === i.name));
-    while (structured.length < 3) structured.push({ name: "", note: "" });
-    const save = () => {
-      currentReport.analysis.individualFocus = [...structured.filter((i) => i.name).map((i) => i.name + " — " + i.note), ...free.map((i) => (i.note ? i.name + " — " + i.note : i.name))].join("\n");
-      reportAutosave();
-    };
-    structured.slice(0, 3).forEach((item, index) => {
-      const line = el("div", "bilan-focus-line"),
-        select = el("select"),
-        note = el("input");
-      select.setAttribute("aria-label", "Focus " + (index + 1) + " · joueur");
-      select.append(new Option("Joueur…", ""), ...roster.map((p) => new Option(p.name, p.name)));
-      select.value = item.name;
-      note.placeholder = "Point à relayer…";
-      note.maxLength = 300;
-      note.value = item.note;
-      note.setAttribute("aria-label", "Focus " + (index + 1) + " · point à relayer");
-      select.onchange = () => { item.name = select.value; save(); };
-      note.oninput = () => { item.note = note.value; if (item.name) save(); };
-      line.append(select, note);
-      panel.append(line);
+  // Focus individuel : « Nom — point à relayer », une ligne par joueur (3 au plus), saisi sur la feuille de match.
+  function focusRead() {
+    return currentReport.analysis.individualFocus.split("\n").filter((l) => l.trim()).map((l) => {
+      const [name, ...rest] = l.split(" — ");
+      return { name: name.trim(), note: rest.join(" — ").trim() };
     });
-    if (free.length) {
-      const old = reportPreviousNotes("Focus de l’ancien bilan", free.map((i, n) => ["Note " + (n + 1), i.note ? i.name + " — " + i.note : i.name]));
-      if (old) panel.append(old);
-    }
-    return panel;
+  }
+  function focusWrite(items) {
+    currentReport.analysis.individualFocus = items.map((i) => (i.note ? i.name + " — " + i.note : i.name)).join("\n");
+    reportAutosave();
   }
   const players = renderReportPlayers;
   renderReportPlayers = function (root, includeEvents = true) {
@@ -304,7 +281,7 @@
     const list = el("details", "bilan-events-list");
     list.append(el("summary", "", "Liste détaillée des faits (" + currentReport.events.length + ")"));
     players(list);
-    root.append(list, focusSection());
+    root.append(list);
   };
 
   // ---------- Feuille de match : les joueurs, et ce qu'ils ont fait ----------
@@ -376,7 +353,7 @@
     return form;
   }
   function matchSheet() {
-    const panel = reportSection("Le match, joueur par joueur", "Touchez une action sur un joueur, indiquez la minute : buts, cartons, changements et temps de jeu se remplissent tout seuls.");
+    const panel = reportSection("Le match, joueur par joueur", "Touchez une action sur un joueur et indiquez la minute : buts, cartons, changements et temps de jeu se remplissent tout seuls. « ✎ Focus » : un point à relayer (3 joueurs au plus).");
     panel.classList.add("bilan-sheet");
     panel.id = "report-match-sheet";
     const roster = reportConvokedPlayers(),
@@ -407,6 +384,30 @@
           badges.append(badge);
         }
         if (badges.children.length) card.append(badges);
+        const focusItems = focusRead(),
+          focus = focusItems.find((i) => i.name === player.name);
+        if (focus) {
+          const line = el("label", "bilan-sheet-focus"),
+            input = el("input"),
+            remove = el("button", "bilan-sheet-badge", "×");
+          line.append(el("span", "", "✎ Focus"));
+          input.value = focus.note;
+          input.maxLength = 300;
+          input.placeholder = "Point à relayer…";
+          input.setAttribute("aria-label", "Focus · " + player.name);
+          input.oninput = () => {
+            focus.note = input.value;
+            focusWrite(focusItems);
+          };
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Retirer le focus · " + player.name);
+          remove.onclick = () => {
+            focusWrite(focusItems.filter((i) => i !== focus));
+            renderReportContent();
+          };
+          line.append(input, remove);
+          card.append(line);
+        }
         if (pending?.playerId === player.id) card.append(pendingForm(player, roster));
         else {
           const buttons = el("div", "bilan-sheet-actions");
@@ -421,6 +422,17 @@
             b.onclick = () => {
               pending = { playerId: player.id, action };
               renderReportContent();
+            };
+            buttons.append(b);
+          }
+          if (!focus && focusRead().filter((i) => roster.some((p) => p.name === i.name)).length < 3) {
+            const b = el("button", "export", "✎ Focus");
+            b.type = "button";
+            b.setAttribute("aria-label", "Focus individuel · " + player.name);
+            b.onclick = () => {
+              focusWrite([...focusRead(), { name: player.name, note: "" }]);
+              renderReportContent();
+              queueMicrotask(() => document.querySelector(`#report-match-sheet input[aria-label="Focus · ${CSS.escape(player.name)}"]`)?.focus());
             };
             buttons.append(b);
           }
@@ -456,6 +468,11 @@
     };
     against.append(minute, add);
     panel.append(against);
+    const free = focusRead().filter((i) => !roster.some((p) => p.name === i.name));
+    if (free.length) {
+      const old = reportPreviousNotes("Focus de l’ancien bilan", free.map((i, n) => ["Note " + (n + 1), i.note ? i.name + " — " + i.note : i.name]));
+      if (old) panel.append(old);
+    }
     return panel;
   }
   // Le tableau de temps de jeu : durée du match en tête, minutes calculées signalées.
