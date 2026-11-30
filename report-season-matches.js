@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ? "Bilan validé"
         : "Bilan commencé";
   function open(row) {
+    box.open = false;
     if (!row.report) return agendaEventReport(row.event, row.event.date);
     if (currentReport.id !== row.report.id && !workspaceReplaceDraft("report", row.report)) return;
     workspaceNavigation.run("view-reports", () => {
@@ -38,7 +39,6 @@ document.addEventListener("DOMContentLoaded", () => {
       renderReportTabs();
       renderReportContent();
     });
-    box.open = false;
   }
   function render() {
     let rows;
