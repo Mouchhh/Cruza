@@ -1078,10 +1078,12 @@ function agendaRecurringConfigure({ inline = false } = {}) {
   form.append(fields, activeLabel, list, add, preview, status, save);
   dialog.append(form);
   function loadSlots() {
-    let selected =
-      stored?.slots.filter(
-        (s) => s.from <= from.value && (!s.to || s.to >= from.value),
-      ) || [];
+    const activeOn = (date) =>
+      stored?.slots.filter((s) => s.from <= date && (!s.to || s.to >= date)) || [];
+    let selected = activeOn(from.value);
+    // Créneaux qui ne commencent qu'après cette date (ex. semaine type au 01/12, date au 30/11) : on les montre quand même.
+    const next = stored?.slots.map((s) => s.from).filter((d) => d > from.value).sort()[0];
+    if (!selected.length && next) selected = activeOn(next);
     if (stored && !stored.enabled) {
       const latest = new Map();
       for (const slot of stored.slots)
