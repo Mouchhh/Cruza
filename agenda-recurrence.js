@@ -920,7 +920,8 @@ function agendaRecurringConfigure({ inline = false } = {}) {
         "",
     );
   from.required = true;
-  if (stored) from.min = today;
+  // Le lundi de la semaine en cours reste possible : les présences sont rangées par date et heure, pas par créneau.
+  if (stored) from.min = trainingWeekStart(today);
   category.maxLength = 30;
   const activeLabel = el("label", "recurring-enabled"),
     active = el("input");
