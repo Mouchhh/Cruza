@@ -292,6 +292,12 @@
     ["red", "🟥 Rouge"],
     ["out", "⇄ Sortie"],
   ];
+  // Sur le terrain : titulaire ou entré, et pas ressorti depuis (exclusion comprise).
+  function onPitch(player) {
+    const subs = currentReport.events.filter((e) => e.type === "Changement");
+    const sentOff = currentReport.events.some((e) => e.type === "Carton" && e.card === "red" && e.playerId === player.id);
+    return !sentOff && (roleOf(currentReport, player) === "starter" ? 1 : 0) + subs.filter((e) => e.secondPlayerId === player.id).length - subs.filter((e) => e.playerId === player.id).length > 0;
+  }
   function playerEvents(id) {
     return currentReport.events
       .map((e, index) => ({ e, index }))
@@ -319,7 +325,8 @@
       partner = el("select");
       partner.setAttribute("aria-label", pending.action === "goal" ? "Passeur décisif" : "Joueur entrant");
       partner.required = pending.action === "out";
-      const others = roster.filter((p) => p.id !== player.id && (pending.action === "goal" || roleOf(currentReport, p) !== "starter"));
+      // Entrant possible : tout joueur hors du terrain, y compris un titulaire déjà sorti (changements tournants).
+      const others = roster.filter((p) => p.id !== player.id && (pending.action === "goal" || !onPitch(p)));
       partner.append(new Option(pending.action === "goal" ? "Pas de passeur" : "Joueur entrant…", ""), ...others.map((p) => new Option(p.name, p.id)));
       form.append(partner);
     }
@@ -413,9 +420,7 @@
           const buttons = el("div", "bilan-sheet-actions");
           for (const [action, label] of actions) {
             // « Sortie » seulement pour un joueur sur le terrain : titulaire pas encore sorti, ou remplaçant entré.
-            const subs = currentReport.events.filter((e) => e.type === "Changement");
-            const onPitch = (roleOf(currentReport, player) === "starter" ? 1 : 0) + subs.filter((e) => e.secondPlayerId === player.id).length - subs.filter((e) => e.playerId === player.id).length;
-            if (action === "out" && onPitch < 1) continue;
+            if (action === "out" && !onPitch(player)) continue;
             const b = el("button", "export", label);
             b.type = "button";
             b.setAttribute("aria-label", label.replace(/^\S+\s/, "") + " · " + player.name);

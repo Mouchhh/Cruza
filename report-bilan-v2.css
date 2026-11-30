@@ -38,12 +38,17 @@
   .bilan-sheet-focus { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #445675; }
   .bilan-sheet-focus input { flex: 1 1 auto; min-width: 0; min-height: 36px; }
   .bilan-sheet-group { margin: 14px 0 8px; font-size: 14px; color: #445675; }
-  .bilan-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-  .bilan-sheet-player { display: grid; gap: 8px; padding: 10px; border: 1px solid #dce5ef; border-radius: 10px; background: #fff; }
+  /* Ordinateur : une ligne par joueur (nom · ce qu'il a fait · boutons). Téléphone : cartes empilées. */
+  .bilan-sheet-grid { display: grid; gap: 6px; }
+  .bilan-sheet-player { display: grid; grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) auto; grid-template-areas: "head badges actions" "focus focus focus"; align-items: center; gap: 4px 12px; padding: 6px 10px; border: 1px solid #dce5ef; border-radius: 10px; background: #fff; }
+  .bilan-sheet-player > .bilan-sheet-head { grid-area: head; }
+  .bilan-sheet-player > .bilan-sheet-badges { grid-area: badges; }
+  .bilan-sheet-player > .bilan-sheet-actions, .bilan-sheet-player > .bilan-sheet-form { grid-area: actions; justify-content: flex-end; }
+  .bilan-sheet-player > .bilan-sheet-focus { grid-area: focus; }
   .bilan-sheet-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .bilan-sheet-minutes { font-size: 13px; color: #2855a2; font-weight: 700; white-space: nowrap; }
   .bilan-sheet-badges, .bilan-sheet-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-  .bilan-sheet-actions button { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+  .bilan-sheet-actions button { min-height: 36px; padding: 4px 9px; font-size: 13px; }
   .bilan-sheet-badge { min-height: 32px; padding: 4px 10px; border: 1px solid #b7cbe8; border-radius: 999px; background: #eef4fc; color: #142d50; font-size: 13px; cursor: pointer; }
   .bilan-sheet-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .bilan-sheet-form input { width: 90px; min-height: 40px; }
@@ -59,6 +64,7 @@
   @media (max-width: 700px) {
     .bilan-v2 .bilan-score-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "title badge" "board board" "half result"; }
     .bilan-rating, .bilan-focus-line { grid-template-columns: minmax(0, 1fr); }
-    .bilan-sheet-grid { grid-template-columns: minmax(0, 1fr); }
+    .bilan-sheet-player { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "badges" "actions" "focus"; padding: 10px; gap: 8px; }
+    .bilan-sheet-player > .bilan-sheet-actions, .bilan-sheet-player > .bilan-sheet-form { justify-content: flex-start; }
   }
 }
