@@ -374,10 +374,10 @@ function playerStatsDecorateCards() {
       const keeper = playerKeeperStats(stats);
       contributions = playerStatsMetric(
         "keeper",
-        "enc. / sans enc.",
+        "enc. / clean sh.",
         keeper.matches ? keeper.conceded + " / " + keeper.cleanSheets : "—",
       );
-      contributions.title = "Buts encaissés / matchs sans encaisser";
+      contributions.title = "Buts encaissés / clean sheets";
     } else {
       contributions = pair("contributions", "b / p", [
         ["goals", ""],
@@ -561,7 +561,7 @@ function playerStatsPaintDetail() {
     grid.append(
       playerStatsMetric("keeperMatches", "matchs joués", String(keeper.matches)),
       playerStatsMetric("conceded", "buts encaissés", keeper.matches ? String(keeper.conceded) : "—"),
-      playerStatsMetric("cleanSheets", "matchs sans encaisser", keeper.matches ? String(keeper.cleanSheets) : "—"),
+      playerStatsMetric("cleanSheets", "clean sheets", keeper.matches ? String(keeper.cleanSheets) : "—"),
       playerStatsMetric("concededAverage", "encaissés par match", keeper.average),
     );
   for (const [key, label] of Object.entries(playerStatsFields))
@@ -653,7 +653,7 @@ function playerStatsPaintDetail() {
         "span",
         "hint",
         keeper.conceded + " buts encaissés en " + keeper.matches + " match(s) joué(s) · " +
-          keeper.cleanSheets + " sans encaisser. Compté d’après le score des bilans, sur tout le match.",
+          keeper.cleanSheets + " clean sheet(s). Compté d’après le score des bilans, sur tout le match.",
       ),
     );
   else

@@ -12,7 +12,9 @@ function playerMonthlySnapshot(month,year=playerStatsSeason(month+'-01')){
   for(const report of reports){
    if(report.eventType==='training')continue;
    const row=report.players.find(r=>playerStatsResolve(r,roster)?.id===player.id);if(!row)continue;
-   const status=['present','absent'].includes(row.matchPresence)?row.matchPresence:Number(row.minutes)>0?'present':'uncertain';
+   const convoked=(report.preparation?.roster||[]).some(p=>playerStatsResolve(p,roster)?.id===player.id);
+   // Joueur de la composition de la causerie = présent au match.
+   const status=['present','absent'].includes(row.matchPresence)?row.matchPresence:Number(row.minutes)>0||convoked?'present':'uncertain';
    const entry={date:report.info.date,time:report.info.time||'',title:report.title||report.info.opponent||'Match',kind:'match',status};
    total.entries.push(entry);if(report.info.date.startsWith(month)){period.entries.push(entry);matches.push({report,row});}
   }

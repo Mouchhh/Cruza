@@ -1,6 +1,10 @@
 /* Bilan en 3 étapes : notes à cocher, feuille de match, liste à compléter. */
 @media screen {
   #report-content label:has(> select[aria-label="Ce bilan concerne"]) { display: none !important; }
+  /* Convoqué = présent au match : plus de case « Match » sur les lignes de présence. */
+  #report-players-panel .player-match-presence { display: none !important; }
+  /* 3 étapes, centrées. */
+  body.reports-mode #after-match > #report-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   /* Score sur une ligne : équipes et score · mi-temps · résultat. */
   .bilan-v2 .bilan-score-panel { max-width: none; padding: 12px 16px !important; display: grid; grid-template-columns: minmax(0, 1.6fr) auto minmax(0, 1fr); grid-template-areas: "title badge badge" "board half result"; align-items: center; gap: 8px 20px; }
   .bilan-v2 .bilan-score-panel h2 { grid-area: title; margin: 0; font-size: 16px; }
@@ -50,6 +54,7 @@
   .bilan-sheet-badges, .bilan-sheet-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   .bilan-sheet-actions button { min-height: 36px; padding: 4px 9px; font-size: 13px; }
   .bilan-sheet-badge { min-height: 32px; padding: 4px 10px; border: 1px solid #b7cbe8; border-radius: 999px; background: #eef4fc; color: #142d50; font-size: 13px; cursor: pointer; }
+  .bilan-sheet-keeper { min-height: 32px; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #eef7f0; color: #1f5f36; font-size: 13px; font-weight: 600; }
   .bilan-sheet-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .bilan-sheet-form input { width: 90px; min-height: 40px; }
   .bilan-sheet-form select { min-height: 40px; flex: 1 1 140px; min-width: 0; }

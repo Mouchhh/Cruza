@@ -80,6 +80,7 @@
       let row = report.players.find((r) => playerStatsResolve(r)?.id === id);
       if (row?.minutesManual) continue;
       if (!row) {
+        // Pas de ligne pour un remplaçant non entré : une ligne compte un match joué dans les statistiques.
         if (!value || report.players.length >= 40) continue;
         const player = squadPlayers().find((p) => p.id === id);
         row = { id: crypto.randomUUID(), squadPlayerId: id, name: player.name, number: reportMatchNumber(report, player), role: roleOf(report, player) === "starter" ? "Titulaire" : "Impacteur / Finisseur", minutes: "", score: "", note: "", objective: "" };
@@ -390,6 +391,12 @@
           badge.onclick = () => reportEventsCommit(() => currentReport.events.splice(index, 1));
           badges.append(badge);
         }
+        // Gardien : clean sheet ou buts encaissés à la place de buts et passes.
+        const keeper = typeof playerIsKeeper === "function" && playerIsKeeper(player);
+        if (keeper && (played === undefined || Number(played) > 0) && /^\d{1,2}$/.test(currentReport.info.goalsAgainst)) {
+          const against = Number(currentReport.info.goalsAgainst);
+          badges.append(el("span", "bilan-sheet-keeper", against ? "🧤 " + against + " encaissé" + (against > 1 ? "s" : "") : "🧤 Clean sheet"));
+        }
         if (badges.children.length) card.append(badges);
         const focusItems = focusRead(),
           focus = focusItems.find((i) => i.name === player.name);
@@ -419,6 +426,7 @@
         else {
           const buttons = el("div", "bilan-sheet-actions");
           for (const [action, label] of actions) {
+            if (action === "goal" && keeper) continue;
             // « Sortie » seulement pour un joueur sur le terrain : titulaire pas encore sorti, ou remplaçant entré.
             if (action === "out" && !onPitch(player)) continue;
             const b = el("button", "export", label);

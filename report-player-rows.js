@@ -129,7 +129,8 @@ document.addEventListener('DOMContentLoaded', () => {
       panel.prepend(caption);
     }
     panel.querySelector('.report-row-all-present')?.remove();
-    const now = playerStatsNow(), past = events.filter(e => e.date + 'T' + e.time <= now.day + 'T' + now.time);
+    // Toutes les séances de la semaine type comptent, faites ou à venir : l'éducateur pointe quand il veut.
+    const past = events;
     if (past.length) {
       // Une séance non pointée reste « à confirmer » : seul ce bouton met le groupe présent, les absents déjà notés ne changent pas.
       const bar = el('div', 'report-row-all-present');
