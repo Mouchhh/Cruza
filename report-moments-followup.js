@@ -10,11 +10,13 @@ renderReportPlayers = function(root) {
   renderReportEvents(section);
   const tools = section.querySelector('.report-actions');
   tools.replaceChildren();
-  for (const [label, type, card] of [['+ Fait de jeu de notre équipe','But pour',''],['+ Fait de jeu de l’adversaire','But contre',''],['+ Carton jaune','Carton','yellow'],['+ Carton rouge','Carton','red']]) {
+  for (const [label, type, card] of [['⚽ But marqué','But pour',''],['But encaissé','But contre',''],['+ Carton jaune','Carton','yellow'],['+ Carton rouge','Carton','red']]) {
     const button=el('button','export',label);button.type='button';
     button.onclick=()=>{
       if(currentReport.events.length>=100)return notify('100 faits maximum.');
       reportEventsCommit(()=>currentReport.events.push({minute:'',type,card,detail:''}));
+      // The new fact is added at the bottom: bring it on screen for the next tap.
+      [...document.querySelectorAll('#report-moments-panel .report-event')].pop()?.scrollIntoView({block:'center'});
     };
     tools.append(button);
   }

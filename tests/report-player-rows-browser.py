@@ -37,6 +37,11 @@ with sync_playwright() as p:
  assert page.evaluate("playerStatsSeasonSnapshot(2026).players.get('row-a').attendance.rate")==50
  for width in [390,320]:
   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
+ # Goal entry: tap the scorer among the match players, then the optional passer.
+ page.evaluate("()=>{reportTab='players';renderReportContent()}")
+ page.get_by_role('button',name='⚽ But marqué',exact=True).click();page.locator('.report-event-chip',has_text='Alex').click()
+ page.get_by_role('button',name='Pas de passeur',exact=True).click()
+ assert page.evaluate("currentReport.events.at(-1).playerId")=='row-a' and page.locator('.report-event-chips').count()==0
  assert not errors,errors
  b.close()
 print('Compact player rows, direct minutes/cards, weekday attendance, preserved advanced details, no duplicated player and mobile passed')

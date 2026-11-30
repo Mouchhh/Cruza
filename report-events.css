@@ -52,3 +52,31 @@
     font-size: 16px;
   }
 }
+.report-event-chips {
+  grid-column: 1/-1;
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.report-event-chips legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.report-event-chip {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #c9d4e3;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.report-event-chip.is-none {
+  font-style: italic;
+}

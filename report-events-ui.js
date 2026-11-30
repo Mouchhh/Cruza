@@ -153,8 +153,65 @@ function reportEventPlayerField(event, key, label) {
   };
   return field;
 }
+// Goals whose scorer was just tapped: the passer is offered next (screen state only).
+const reportEventAwaitingPasser = new WeakSet();
+// Large touch targets with the match players: scorer, then optional passer, or the carded player.
+function reportEventPlayerChips(event) {
+  const step =
+    !event.playerId && ["But pour", "Carton"].includes(event.type)
+      ? "playerId"
+      : event.type === "But pour" && reportEventAwaitingPasser.has(event)
+        ? "assisterId"
+        : "";
+  if (!step) return null;
+  const box = el("fieldset", "report-event-chips"),
+    title =
+      step === "assisterId"
+        ? "Passeur décisif ?"
+        : event.type === "Carton"
+          ? "Quel joueur ?"
+          : "Qui a marqué ?";
+  box.append(el("legend", "", title));
+  const pick = (button, value) =>
+    button.addEventListener("click", (clickEvent) => {
+      clickEvent.stopPropagation();
+      const player = squadPlayers().find((p) => p.id === value);
+      reportEventsCommit(() => {
+        event[step] = value;
+        event[step.replace("Id", "Name")] = player?.name || "";
+        if (step === "playerId" && event.type === "But pour")
+          reportEventAwaitingPasser.add(event);
+        else reportEventAwaitingPasser.delete(event);
+      }, button);
+      const anchor = button.closest(".report-event");
+      anchor
+        ?.querySelector(".report-event-participants")
+        ?.replaceWith(reportEventParticipants(event));
+    });
+  for (const player of reportConvokedPlayers()) {
+    if (step === "assisterId" && player.id === event.playerId) continue;
+    const number = reportMatchNumber(currentReport, player),
+      button = el(
+        "button",
+        "report-event-chip",
+        (number ? number + " · " : "") + player.name,
+      );
+    button.type = "button";
+    pick(button, player.id);
+    box.append(button);
+  }
+  if (step === "assisterId") {
+    const none = el("button", "report-event-chip is-none", "Pas de passeur");
+    none.type = "button";
+    pick(none, "");
+    box.append(none);
+  }
+  return box;
+}
 function reportEventParticipants(event) {
   const participants = el("div", "report-event-participants");
+  const chips = reportEventPlayerChips(event);
+  if (chips) participants.append(chips);
   if (!["But contre", "Carton adverse"].includes(event.type))
     participants.append(
       reportEventPlayerField(
