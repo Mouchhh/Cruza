@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
           typeof board.causerieSlideAnimations === "object" &&
           Object.keys(phases).every(
             (key) =>
+              // Les causeries enregistrées avant l'ajout des CPA n'ont pas ces clés.
+              (phases[key].cpa && board.causerieSlideAnimations[key] === undefined) ||
               Array.isArray(board.causerieSlideAnimations[key]) &&
               board.causerieSlideAnimations[key].length <= 20 &&
               board.causerieSlideAnimations[key].every(simpleSequenceValid),
@@ -78,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     el(
       "p",
       "hint",
-      "Piochez dans vos animations et exercices enregistrés dans Mon Club. Les quatre phases restent sur les slides 6 à 9 ; 4 situations maximum par phase pour la lisibilité.",
+      "Piochez dans vos animations et exercices enregistrés dans Mon Club. Les quatre phases restent sur les slides 6 à 9 et les CPA sur la slide 10 ; 4 situations maximum par phase (2 par CPA) pour la lisibilité.",
     ),
     assignments,
     status,
@@ -146,11 +148,11 @@ document.addEventListener("DOMContentLoaded", () => {
             check.checked &&
             chosen.length +
               (board.causerieSlideExercises?.[key]?.length || 0) >=
-              4
+              (phase.cpa ? 2 : 4)
           ) {
             check.checked = false;
             status.textContent =
-              "4 situations maximum par phase pour des schémas lisibles.";
+              (phase.cpa ? "2" : "4") + " situations maximum par phase pour des schémas lisibles.";
             return;
           }
           save((target) => {
@@ -165,10 +167,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
             map[key] = check.checked
               ? [
-                  ...map[key].filter((e) => e.id !== entry.id),
+                  ...(map[key] || []).filter((e) => e.id !== entry.id),
                   structuredClone(entry),
                 ]
-              : map[key].filter((e) => e.id !== entry.id);
+              : (map[key] || []).filter((e) => e.id !== entry.id);
             target.causerieSlideAnimations = map;
           });
         };
@@ -197,11 +199,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 (!board.causerieSlideAnimations && key === "defensive"
                   ? board.causerieAnimations?.length || 0
                   : 0)) >=
-              4
+              (phase.cpa ? 2 : 4)
           ) {
             check.checked = false;
             status.textContent =
-              "4 situations maximum par phase pour des schémas lisibles.";
+              (phase.cpa ? "2" : "4") + " situations maximum par phase pour des schémas lisibles.";
             return;
           }
           save((target) => {
@@ -211,10 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
             map[key] = check.checked
               ? [
-                  ...map[key].filter((e) => e.id !== exercise.id),
+                  ...(map[key] || []).filter((e) => e.id !== exercise.id),
                   structuredClone(exercise),
                 ]
-              : map[key].filter((e) => e.id !== exercise.id);
+              : (map[key] || []).filter((e) => e.id !== exercise.id);
             target.causerieSlideExercises = map;
           });
         };

@@ -8,8 +8,10 @@
       (board.causerieSlideExercises === undefined ||
         (board.causerieSlideExercises &&
           typeof board.causerieSlideExercises === "object" &&
-          phaseKeys.every(
+          [...phaseKeys, "setPiecesFor", "setPiecesAgainst"].every(
             (key) =>
+              // CPA : facultatifs (absents des causeries enregistrées avant leur ajout).
+              (!phaseKeys.includes(key) && board.causerieSlideExercises[key] === undefined) ||
               Array.isArray(board.causerieSlideExercises[key]) &&
               board.causerieSlideExercises[key].length <= 4 &&
               board.causerieSlideExercises[key].every(

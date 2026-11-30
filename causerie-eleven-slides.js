@@ -25,6 +25,9 @@
       title: "Transition DEF / OFF",
       field: "transitionDefOff",
     },
+    // CPA : animations et exercices affichés sur la slide 10, sous le texte de chaque colonne (2 au plus).
+    setPiecesFor: { slide: 10, title: "CPA Offensif", field: "setPiecesFor", cpa: true },
+    setPiecesAgainst: { slide: 10, title: "CPA Défensif", field: "setPiecesAgainst", cpa: true },
   };
   const fields = {
     round: "Journée de championnat",
@@ -576,7 +579,7 @@
     richText(slide,goals.join("\n"),goalsFrame.x,1.95,goalsFrame.w,4.95,{accent:BLUE,numbered:true,merge:false,list:true,size:28,label:"Nos idées fortes"});
     notes(slide, goals);
     for (const [key, phase] of Object.entries(phases)) {
-      if (hiddenKeys.has(key)) continue;
+      if (hiddenKeys.has(key) || phase.cpa) continue;
       const assigned = board.causerieSlideAnimations,
         sequences = assigned
           ? assigned[key] || []
@@ -641,7 +644,27 @@
     const cpaFrame = bodyFrame(10), sw = cpaFrame.w,
       cpaShown = [["Offensifs", p.setPiecesFor, clubGamePhaseColors.ball, "setPiecesFor"], ["Défensifs", p.setPiecesAgainst, clubGamePhaseColors.off, "setPiecesAgainst"]].filter(c => !hiddenKeys.has(c[3])),
       sc = (sw - 0.6 * (cpaShown.length - 1)) / Math.max(1, cpaShown.length);
-    cpaShown.forEach(([label, value, accent], index) => block(slide, label, value, cpaFrame.x + index * (sc + 0.6), 2, sc, 3.9, { accent }));
+    cpaShown.forEach(([label, value, accent, key], index) => {
+      const x = cpaFrame.x + index * (sc + 0.6),
+        choices = [
+          ...(board.causerieSlideAnimations?.[key] || []).map((entry) => ({ entry })),
+          ...(board.causerieSlideExercises?.[key] || []).map((exercise) => ({ exercise })),
+        ];
+      if (choices.length > 2) throw Error(phases[key].title + " : sélectionnez au maximum 2 situations pour garder les schémas lisibles.");
+      const drawings = choices.filter((c) => !c.exercise || c.exercise.custom?.board);
+      if (!drawings.length) return block(slide, label, value, x, 2, sc, 3.9, { accent });
+      // Texte en haut de la colonne, schémas en dessous.
+      const hasText = !!String(value || "").trim();
+      block(slide, label, value, x, 2, sc, hasText ? 1.75 : 0.44, { accent });
+      const top = hasText ? 3.85 : 2.55, height = 6.05 - top, gap = 0.12,
+        tileW = (sc - gap * (drawings.length - 1)) / drawings.length;
+      drawings.forEach((choice, i) => {
+        const ratio = choice.exercise ? 1.6 : 840 / 680,
+          w = Math.min(tileW, height * ratio), h = w / ratio,
+          box = { x: x + i * (tileW + gap) + (tileW - w) / 2, y: top + (height - h) / 2, w, h };
+        (choice.exercise ? exerciseHosts : hosts).push({ ...choice, slide, box, palette: { navy: NAVY, red: RED, blue: BLUE, accent } });
+      });
+    });
     flowText(slide, p.specific, cpaFrame.x, 6.25, sw, 0.55, {size:16,label:"Spécificités / mise en place",
       color: MUTED,
     });
@@ -668,7 +691,7 @@
     line(slide, 0.8, 6.15, 1.1, RED);
     flowText(slide,board.notes,.8,5.3,photos[11]?7.3:11.7,.65,{size:16,label:"Consignes tactiques",color:WHITE});
     notes(slide, [p.closingMessage, board.notes]);
-    const hiddenPhases = Object.keys(phases).filter(key => hiddenKeys.has(key)).length;
+    const hiddenPhases = Object.keys(phases).filter(key => hiddenKeys.has(key) && !phases[key].cpa).length;
     if (primarySlides.size !== 11 - hiddenPhases) throw Error("Les 11 rubriques de la causerie doivent être présentes.");
     for(const job of overflowJobs){
       const chunks=causerieExport.textPages(job.value,{fontSize:20,width:11.9,maxRows:13});
