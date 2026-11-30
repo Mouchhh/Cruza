@@ -115,6 +115,24 @@
     font-size: 13px;
     font-weight: 700;
   }
+  .educator-team-list li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .educator-team-list .educator-team-remove {
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #8a96a8;
+    font-size: 22px;
+    cursor: pointer;
+  }
+  .educator-team-list .educator-team-remove:hover,
+  .educator-team-list .educator-team-remove:focus-visible {
+    color: var(--club-logo-red, #e41f28);
+  }
   .educator-team-list button[aria-pressed="true"] {
     border-color: var(--club-logo-red, #e41f28);
   }

@@ -132,15 +132,38 @@ document.addEventListener("DOMContentLoaded", () => {
       (row) => row.owner_id === clubEducatorState.owner,
     );
   }
+  const isOwnProfile = () => clubEducatorState.owner === clubNetworkSession?.user.id;
   function availableTeams() {
     const result = new Map();
-    if (clubEducatorState.owner === clubNetworkSession?.user.id)
+    if (isOwnProfile())
       for (const team of coachTeams) result.set(team.id, team);
     for (const row of rows()) {
       const team = clubEducatorTeams.get(clubEducatorTeamKey(row));
-      if (team) result.set(team.id, result.get(team.id) || team);
+      if (team && !(isOwnProfile() && coachTeamRemoved.has(team.id)))
+        result.set(team.id, result.get(team.id) || team);
     }
     return [...result.values()];
+  }
+  // Équipe configurée : la suppression existante (confirmation, documents locaux effacés).
+  // Équipe vue seulement dans des documents partagés : on la retire de la liste, rien n'est effacé.
+  function removeTeam(team) {
+    if (coachTeams.some((t) => t.id === team.id)) {
+      coachTeamDelete(team.id)?.addEventListener("close", paint);
+      return;
+    }
+    if (!confirm("Retirer « " + team.label + " » de vos équipes ? Les documents déjà partagés avec le club ne sont pas effacés."))
+      return;
+    try {
+      const stored = JSON.parse(localStorage.getItem(coachTeamRemovedKey) || "[]");
+      coachTeamRemoved = new Set([...(Array.isArray(stored) ? stored.filter((x) => typeof x === "string") : []), ...coachTeamRemoved, team.id]);
+      localStorage.setItem(coachTeamRemovedKey, JSON.stringify([...coachTeamRemoved]));
+    } catch {
+      notify("Retrait impossible : le stockage est indisponible. Réessayez.");
+      return;
+    }
+    if (typeof coachFFFForget === "function") Promise.resolve(coachFFFForget(team.id)).catch(() => {});
+    if (clubEducatorState.team === team.id) clubEducatorState.team = "";
+    paint();
   }
   function paint() {
     const member = clubNetworkMembers.find(
@@ -224,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
             (own ? " et de votre configuration." : "."),
         ),
       );
-      const teamList = (items) => {
+      const teamList = (items, removable = false) => {
         const list = el("ul", "educator-team-list");
         for (const team of items) {
           const item = el("li"),
@@ -242,6 +265,14 @@ document.addEventListener("DOMContentLoaded", () => {
             clubNetworkRenderRows();
           };
           item.append(choose);
+          if (removable && team.id !== "unassigned") {
+            const remove = el("button", "educator-team-remove", "×");
+            remove.type = "button";
+            remove.title = "Supprimer " + team.label;
+            remove.setAttribute("aria-label", remove.title);
+            remove.onclick = () => removeTeam(team);
+            item.append(remove);
+          }
           list.append(item);
         }
         return list;
@@ -259,7 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
         older.open =
           pastTeamsOpen || past.some((t) => t.id === clubEducatorState.team);
         older.ontoggle = () => (pastTeamsOpen = older.open);
-        older.append(summary, teamList(past));
+        older.append(summary, teamList(past, true));
         profile.append(older);
       }
       if (!teams.length && !clubEducatorState.loading)
