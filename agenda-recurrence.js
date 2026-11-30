@@ -893,8 +893,7 @@ function agendaRecurringConfigure({ inline = false } = {}) {
   );
   const form = el("form"),
     fields = el("div", "recurring-period"),
-    today = agendaCalendarToday(),
-    month = $("coach-agenda-month").value || today.slice(0, 7);
+    today = agendaCalendarToday();
   let dirty = false,
     slotsDirty = false;
   function field(label, type, value) {
@@ -909,7 +908,8 @@ function agendaRecurringConfigure({ inline = false } = {}) {
   const from = field(
       "À partir du",
       "date",
-      month + "-01" > today ? month + "-01" : stored ? today : trainingWeekStart(today),
+      // Jamais le 1er du mois affiché : un créneau ajouté sauterait les jours restants de la semaine en cours.
+      stored ? today : trainingWeekStart(today),
     ),
     category = field(
       "Catégorie / équipe",
