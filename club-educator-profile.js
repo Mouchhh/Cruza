@@ -137,33 +137,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const result = new Map();
     if (isOwnProfile())
       for (const team of coachTeams) result.set(team.id, team);
+    // Une équipe qui a des documents partagés reste toujours visible : sinon ces documents deviennent introuvables.
     for (const row of rows()) {
       const team = clubEducatorTeams.get(clubEducatorTeamKey(row));
-      if (team && !(isOwnProfile() && coachTeamRemoved.has(team.id)))
-        result.set(team.id, result.get(team.id) || team);
+      if (team) result.set(team.id, result.get(team.id) || team);
     }
     return [...result.values()];
   }
-  // Équipe configurée : la suppression existante (confirmation, documents locaux effacés).
-  // Équipe vue seulement dans des documents partagés : on la retire de la liste, rien n'est effacé.
+  const sharedTeamIds = () =>
+    new Set(rows().map((row) => clubEducatorTeams.get(clubEducatorTeamKey(row))?.id).filter(Boolean));
+  // Suppression existante (confirmation, documents de l'appareil effacés) ; proposée seulement sans document partagé.
   function removeTeam(team) {
-    if (coachTeams.some((t) => t.id === team.id)) {
-      coachTeamDelete(team.id)?.addEventListener("close", paint);
-      return;
-    }
-    if (!confirm("Retirer « " + team.label + " » de vos équipes ? Les documents déjà partagés avec le club ne sont pas effacés."))
-      return;
-    try {
-      const stored = JSON.parse(localStorage.getItem(coachTeamRemovedKey) || "[]");
-      coachTeamRemoved = new Set([...(Array.isArray(stored) ? stored.filter((x) => typeof x === "string") : []), ...coachTeamRemoved, team.id]);
-      localStorage.setItem(coachTeamRemovedKey, JSON.stringify([...coachTeamRemoved]));
-    } catch {
-      notify("Retrait impossible : le stockage est indisponible. Réessayez.");
-      return;
-    }
-    if (typeof coachFFFForget === "function") Promise.resolve(coachFFFForget(team.id)).catch(() => {});
-    if (clubEducatorState.team === team.id) clubEducatorState.team = "";
-    paint();
+    coachTeamDelete(team.id)?.addEventListener("close", paint);
   }
   function paint() {
     const member = clubNetworkMembers.find(
@@ -247,6 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
             (own ? " et de votre configuration." : "."),
         ),
       );
+      const shared = sharedTeamIds();
       const teamList = (items, removable = false) => {
         const list = el("ul", "educator-team-list");
         for (const team of items) {
@@ -265,7 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
             clubNetworkRenderRows();
           };
           item.append(choose);
-          if (removable && team.id !== "unassigned") {
+          if (removable && team.id !== "unassigned" && coachTeams.some((t) => t.id === team.id) && !shared.has(team.id)) {
             const remove = el("button", "educator-team-remove", "×");
             remove.type = "button";
             remove.title = "Supprimer " + team.label;
