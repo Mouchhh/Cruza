@@ -44,7 +44,7 @@ function renderHomeWidgets(){
  const rival=s.match&&homeOpponentRow(table,s.match.fff);
  if(rival){const box=el('div','home-live-opponent'),values=homeFormValues(rival.form),dots=el('div','home-live-results');
   for(const v of values){const dot=el('span','home-live-result result-'+v,v);dot.title={V:'Victoire',N:'Match nul',D:'Défaite'}[v];dots.append(dot);}
-  box.append(el('h3','','Forme de l’adversaire · '+rival.team),el('p','home-live-caption',rival.rank+(rival.rank===1?'er':'e')+' · '+rival.points+' pts'+(values.length?' · '+homeFormPoints(values)+' pts / '+values.length*3+' sur ses derniers matchs':'')),dots);form.append(box);}
+  box.append(el('h3','','Adversaire : '+rival.team),el('p','home-live-caption',rival.rank+(rival.rank===1?'er':'e')+' · '+rival.points+' pts'),dots);form.append(box);}
  const training=card('Agenda & séance','home-live-training'),event=s.training,nextMatch=!event&&s.match?s.match:null;
  training.append(el('strong','home-live-value',event?homeDayLabel(event.date,s.now.day):nextMatch?homeDayLabel(nextMatch.date,s.now.day):'À planifier'));
  training.append(el('h3','',nextMatch?'Prochain match':'Ce qui est prévu'),el('p','',event?[event.title,event.session?.themes?.join(' · '),event.time].filter(Boolean).join(' · '):nextMatch?[nextMatch.title,nextMatch.time].filter(Boolean).join(' · '):'Aucune prochaine séance dans l’agenda.'));

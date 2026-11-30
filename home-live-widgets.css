@@ -28,5 +28,9 @@
  html body.home-mode #home-page-0>.home-hero .home-welcome-intro{margin:4px 0 0}
 }
 /* Next opponent's form, under ours. */
-.home-live-opponent { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5eaf1; }
-.home-live-opponent h3 { margin: 0 0 4px; font-size: 14px; overflow-wrap: anywhere; }
+/* Secondary information: small, muted, small dots. */
+.home-live-opponent { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e5eaf1; color: #6b7f99; opacity: .85; }
+html body #home-live-widgets .home-live-opponent h3 { margin: 0 0 2px; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; color: inherit; overflow-wrap: anywhere; }
+html body #home-live-widgets .home-live-opponent .home-live-caption { margin: 0; font-size: 12px; }
+html body #home-live-widgets .home-live-opponent .home-live-results { gap: 4px; margin: 6px 0 0; }
+html body.home-mode #home-live-widgets .home-live-opponent .home-live-result { width: 20px; height: 20px; font-size: 10px; font-weight: 600; }
