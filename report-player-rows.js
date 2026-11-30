@@ -61,6 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
       select.tabIndex = -1;
       select.setAttribute('aria-hidden', 'true');
       select.setAttribute('aria-label', 'Présence ' + player.name + ' · ' + event.date + ' · ' + event.time);
+      select.dataset.playerId = player.id;
+      select.dataset.occurrence = playerAttendanceSessions.occurrenceKey(event);
       select.append(new Option('—', 'uncertain'), new Option('Présent', 'present'), new Option('Absent', 'absent'));
       const read = () => {
         const session = playerAttendanceSessions.sessionFor(event);
@@ -123,8 +125,37 @@ document.addEventListener('DOMContentLoaded', () => {
     panel.querySelector('.report-row-period')?.remove();
     panel.querySelector('.report-row-attendance-empty')?.remove();
     {
-      const caption = el('p', 'hint report-row-period', 'Présences · semaine du ' + options.from.split('-').reverse().join('/') + ' · clic : présent / absent / à confirmer');
+      const caption = el('p', 'hint report-row-period', 'Présences · semaine du ' + options.from.split('-').reverse().join('/') + ' · « Tous présents », puis cliquez sur les absents');
       panel.prepend(caption);
+    }
+    panel.querySelector('.report-row-all-present')?.remove();
+    const now = playerStatsNow(), past = events.filter(e => e.date + 'T' + e.time <= now.day + 'T' + now.time);
+    if (past.length) {
+      // Une séance non pointée reste « à confirmer » : seul ce bouton met le groupe présent, les absents déjà notés ne changent pas.
+      const bar = el('div', 'report-row-all-present');
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', 'Tous présents par séance');
+      for (const event of past) {
+        const key = playerAttendanceSessions.occurrenceKey(event),
+          day = new Intl.DateTimeFormat('fr-FR', {weekday: 'short', day: 'numeric', timeZone: 'UTC'}).format(new Date(event.date + 'T12:00:00Z')),
+          button = el('button', 'export', 'Tous présents · ' + day + (events.filter(e => e.date === event.date).length > 1 ? ' ' + event.time : ''));
+        button.type = 'button';
+        button.onclick = () => {
+          const selects = [...panel.querySelectorAll('.report-row-attendance select')].filter(x => x.dataset.occurrence === key && x.value === 'uncertain');
+          if (!selects.length) { status.textContent = 'Tout le monde est déjà pointé pour cette séance.'; return; }
+          try {
+            const session = playerAttendanceSessions.sessionFor(event);
+            playerAttendanceSessions.commit({options, expectedOwner: activeCoach.id + ':' + activeCoachTeam.id, batches: [{key, baseline: JSON.stringify(session || null), responses: [...new Set(selects.map(x => x.dataset.playerId))].map(playerId => ({playerId, status: 'present'}))}]});
+            for (const row of currentReport.players) if (selects.some(x => x.dataset.playerId === playerStatsResolve(row)?.id)) row.attendanceMode = 'auto';
+            reportAutosave();
+            status.textContent = selects.length + ' joueur(s) pointé(s) présents. Cliquez sur les absents pour les corriger.';
+          } catch (error) {
+            status.textContent = error.message || 'Pointage non enregistré. Réessayez.';
+          }
+        };
+        bar.append(button);
+      }
+      panel.querySelector('.report-row-period').after(bar);
     }
     if (!events.length) {
       const empty = el('div', 'report-panel report-row-attendance-empty');

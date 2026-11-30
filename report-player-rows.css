@@ -48,3 +48,6 @@
 #report-players-panel .report-row-attendance:has(.report-attendance-player-link) { flex: 0 1 260px; max-width: 100%; }
 #report-players-panel .report-attendance-player-link { min-width: 0; width: 100%; margin: 0; }
 #report-players-panel .report-attendance-player-link select { min-width: 0; width: 100%; max-width: 100%; font-size: 16px; }
+/* « Tous présents » : un bouton par séance passée, au-dessus des joueurs. */
+.report-row-all-present { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.report-row-all-present button { min-height: 44px; }
