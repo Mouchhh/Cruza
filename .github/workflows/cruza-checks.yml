@@ -23,6 +23,7 @@ jobs:
           for file in *.js; do node --check "$file"; done
           bash -n scripts/club-backup.sh scripts/club-restore.sh
           node tests/manager-statistics-model.mjs
+          node tests/report-bilan-v2-model.mjs
           python3 scripts/check-organisation.py
           python3 tests/club-backup-tools.py
       - name: Installer PostgreSQL embarqué de test
