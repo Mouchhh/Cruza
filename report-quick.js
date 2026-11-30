@@ -59,6 +59,8 @@ function renderReportQuickMinutes(root) {
           currentReport.players.push(entry.row);
         }
         entry.row.minutes = value;
+        // Une minute saisie n'est plus recalculée ; case vidée = retour au calcul automatique.
+        entry.row.minutesManual = value !== "";
       },
       { type: "number", max: 180 },
     );

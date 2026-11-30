@@ -205,7 +205,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (entry.player) line.dataset.attendanceRosterId = entry.player.id;
       line.querySelector(':scope > span').textContent = entry.player?.name || entry.row?.name || 'Joueur';
       line.insertBefore(attendanceControls(entry.player, events, options, entry.row), line.querySelector('label'));
-      for (const [key, title] of [['yellowCards','Cartons jaunes'],['redCards','Cartons rouges']]) {
+      // Les cartons se notent dans les faits marquants : plus de cases sur la ligne.
+      for (const [key, title] of []) {
         const field = reportField(title, entry.row?.[key] ?? '', value => {
           entry.row = ensureRow(entry.player, entry.row);
           if (entry.row) entry.row[key] = value;
@@ -219,6 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     panel.append(status);
   }
+  window.reportPlayerRowsDecorate = decorate;
   const render = renderReportContent;
   renderReportContent = function(...args) { const value = render.apply(this,args); decorate(); return value; };
   const minutes = renderReportQuickMinutes;

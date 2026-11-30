@@ -18,7 +18,7 @@ function reportValid(r){
  if(r.statsEventId!==undefined&&(!reportText(r.statsEventId,100)||!r.statsEventId))return false;
  if(r.eventType!==undefined&&!['match','training'].includes(r.eventType))return false;
  if(Array.isArray(r.players)){const linked=r.players.map(p=>p?.squadPlayerId).filter(Boolean);if(new Set(linked).size!==linked.length)return false;}
- if(!r.ratings||!Object.keys({...reportSport,...reportHuman}).every(k=>r.ratings[k]&&reportScore(r.ratings[k].score)&&reportText(r.ratings[k].note)))return false;
+ if(!r.ratings||!Object.keys({...reportSport,...reportHuman}).every(k=>(r.ratings[k]===undefined&&['transitions','setPieces'].includes(k))||r.ratings[k]&&reportScore(r.ratings[k].score)&&reportText(r.ratings[k].note)))return false;
  for(const key of ['goalsFor','goalsAgainst','halfFor','halfAgainst'])if(r.info[key]!==''&&!/^\d{1,2}$/.test(r.info[key]))return false;
  if(r.info.duration!==''&&(!/^\d{1,3}$/.test(r.info.duration)||Number(r.info.duration)>180))return false;
  if(!['Domicile','Extérieur','Terrain neutre'].includes(r.info.venue))return false;
