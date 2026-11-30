@@ -31,6 +31,10 @@ function renderReportQuickMinutes(root) {
       "Minutes · " + name,
       entry.row?.minutes || "",
       (value) => {
+        // The card fields of this line may have created the row since rendering.
+        entry.row ||= currentReport.players.find(
+          (row) => playerStatsResolve(row)?.id === entry.player.id,
+        );
         if (!entry.row) {
           if (currentReport.players.length >= 40) return;
           entry.row = {

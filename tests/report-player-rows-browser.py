@@ -14,6 +14,10 @@ with sync_playwright() as p:
  line.get_by_label('Cartons jaunes · Alex',exact=True).fill('1')
  assert page.evaluate('currentReport.players.length')==1
  assert page.evaluate('currentReport.players[0].minutes')=='75'
+ # Card typed before minutes must not create a second row for the same player.
+ page.evaluate("()=>{currentReport.players=[];renderReportContent()}");line=page.locator('.report-minute-line').first
+ line.get_by_label('Cartons jaunes · Alex',exact=True).fill('1');line.get_by_label('Minutes jouées · Alex',exact=True).fill('75')
+ assert page.evaluate('currentReport.players.length')==1 and page.evaluate('reportValid(currentReport)')
  line.locator('.report-row-day select').first.select_option('present')
  assert page.evaluate("playerStatsSeasonSnapshot(2026).players.get('row-a').attendance.rate")==100
  page.evaluate("()=>{reportTab='players';renderReportContent()}")
