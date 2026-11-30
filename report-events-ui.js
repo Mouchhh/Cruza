@@ -81,11 +81,13 @@ function reportEventPlayerField(event, key, label) {
     ),
   );
   const roster = squadPlayers(),
-    inReport = new Set(
-      currentReport.players
+    convoked = reportConvokedPlayers(),
+    inReport = new Set([
+      ...currentReport.players
         .map((r) => playerStatsResolve(r)?.id)
         .filter(Boolean),
-    );
+      ...(convoked.length < roster.length ? convoked.map((p) => p.id) : []),
+    ]);
   for (const [title, players] of [
     ["Joueurs du bilan", roster.filter((p) => inReport.has(p.id))],
     ["Autres joueurs de l’effectif", roster.filter((p) => !inReport.has(p.id))],

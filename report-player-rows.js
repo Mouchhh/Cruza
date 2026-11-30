@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const line of panel.querySelectorAll('.report-minute-line:not(.report-player-row-ready)')) {
       line.classList.add('report-player-row-ready');
       const index = [...panel.querySelectorAll('.report-minute-line')].indexOf(line);
-      const roster = squadPlayers().filter(p => !currentReport.preparation?.imported || currentReport.players.some(r => playerStatsResolve(r)?.id === p.id));
+      const roster = reportConvokedPlayers();
       const entries = [...roster.map(player => ({player, row: currentReport.players.find(r => playerStatsResolve(r)?.id === player.id)})), ...currentReport.players.filter(r => !playerStatsResolve(r)).map(row => ({row, player:null}))];
       const entry = entries[index]; if (!entry) continue;
       if (entry.row) line.dataset.reportPlayer = entry.row.id;

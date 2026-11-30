@@ -18,6 +18,11 @@ with sync_playwright() as p:
  page.evaluate("()=>{currentReport.players=[];renderReportContent()}");line=page.locator('.report-minute-line').first
  line.get_by_label('Cartons jaunes · Alex',exact=True).fill('1');line.get_by_label('Minutes jouées · Alex',exact=True).fill('75')
  assert page.evaluate('currentReport.players.length')==1 and page.evaluate('reportValid(currentReport)')
+ # A composition kept with the report limits the rows to its players; others can still be added.
+ page.evaluate("()=>{squadSave([{id:'row-a',name:'Alex',number:8,photo:'',position:'Milieu'},{id:'row-b',name:'Noa',number:5,photo:'',position:'Milieu'}]);window.keep=currentReport.players;currentReport.players=[];currentReport.preparation.roster=[{name:'Alex',number:8,role:'starter',squadPlayerId:'row-a'}];renderReportContent()}")
+ assert page.locator('.report-minute-line').count()==1
+ page.get_by_label('Ajouter un joueur non prévu',exact=True).select_option('row-b');assert page.locator('.report-minute-line').count()==2
+ page.evaluate("()=>{squadSave([{id:'row-a',name:'Alex',number:8,photo:'',position:'Milieu'}]);currentReport.players=window.keep;renderReportContent()}");line=page.locator('.report-minute-line').first
  line.locator('.report-row-day select').first.select_option('present')
  assert page.evaluate("playerStatsSeasonSnapshot(2026).players.get('row-a').attendance.rate")==100
  page.evaluate("()=>{reportTab='players';renderReportContent()}")
