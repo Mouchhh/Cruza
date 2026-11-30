@@ -27,3 +27,6 @@
  html body.home-mode #home-page-0>.home-hero{min-height:0!important;padding:14px 26px!important;margin-bottom:10px!important}
  html body.home-mode #home-page-0>.home-hero .home-welcome-intro{margin:4px 0 0}
 }
+/* Next opponent's form, under ours. */
+.home-live-opponent { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5eaf1; }
+.home-live-opponent h3 { margin: 0 0 4px; font-size: 14px; overflow-wrap: anywhere; }

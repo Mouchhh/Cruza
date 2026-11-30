@@ -196,8 +196,9 @@
   }
   const original = renderHomeWidgets;
   renderHomeWidgets = function () {
-    original.apply(this, arguments);
+    const snapshot = original.apply(this, arguments);
     decorate();
+    return snapshot; // « Face à l'adversaire » (home-fff-standings.js) needs the next match.
   };
   document.addEventListener("DOMContentLoaded", () => {
     if (typeof renderHomeWidgets === "function" && document.body.classList.contains("home-mode")) renderHomeWidgets();
