@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ...rows.map(
         (p) =>
           new Option(
-            p.title?.trim() || p.matchPreparation.match?.trim() || "Causerie sans nom",
+            window.matchContinuity?.matchName("causerie", p) || p.title?.trim() || p.matchPreparation.match?.trim() || "Causerie sans nom",
             p.documentId,
           ),
       ),

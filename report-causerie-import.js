@@ -25,7 +25,7 @@
         rows.set(key, {
           key,
           source,
-          label: source.title?.trim() || label || "Causerie enregistrée",
+          label: window.matchContinuity?.matchName("causerie", source) || source.title?.trim() || label || "Causerie enregistrée",
         });
     };
     for (const save of saves)
@@ -64,8 +64,9 @@
     next.preparation = snapshot;
     next.info.formation = source.formation || next.info.formation;
     next.info.date = source.matchPreparation.date;
-    next.info.opponent = source.matchPreparation.opponent;
-    const location=reportMatchLocation(next,source);next.info.venue=location.venue;
+    const location=reportMatchLocation(next,source);
+    // Le nom vient de l'agenda : le champ « Information adversaire » de la causerie contient des notes.
+    next.info.opponent = (window.matchContinuity?.findEvent("causerie", source)?.fff?.opponent || location.fixture?.opponent || next.info.opponent || "").slice(0, 100);next.info.venue=location.venue;
     if(!next.info.stadium)next.info.stadium=location.stadium;
     if(location.fixture){if(!next.info.time)next.info.time=location.fixture.time||'';if(!next.info.competition)next.info.competition=location.fixture.competition||'';if(!next.agendaSourceKey)next.agendaSourceKey=location.fixture.key;}
     if (!next.title?.trim())
@@ -250,8 +251,8 @@
       error ||
       (currentReport.preparation?.imported
         ? "Causerie liée · " +
-          (currentReport.preparation.sourceTitle ||
-            linked?.label ||
+          (linked?.label ||
+            currentReport.preparation.sourceTitle ||
             "préparation du match") +
           " · composition et consignes reprises."
         : choices.length

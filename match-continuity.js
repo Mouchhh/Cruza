@@ -45,6 +45,14 @@
     const opponent = e.fff?.opponent || agendaEventBoard(e)?.matchPreparation?.opponent;
     return !!opponent && r.info.date === e.date && normalize(r.info.opponent) === normalize(opponent);
   }
+  // Nom du match : « Club × Adversaire (date) ». Le champ « Information adversaire » d'une causerie contient des notes, jamais le nom.
+  const dateSuffix = day => day && trainingDateValid(day) ? ' (' + day.split('-').reverse().join('/') + ')' : '';
+  function matchName(kind, doc, e = findEvent(kind, doc)) {
+    const p = kind === 'causerie' ? doc?.matchPreparation : doc?.info;
+    const opponent = e?.fff?.opponent || (kind === 'report' ? p?.opponent?.trim() : '') || '';
+    const match = opponent ? clubDisplayName() + ' × ' + opponent : p?.match?.trim() || '';
+    return match ? match + dateSuffix(e?.date || p?.date) : '';
+  }
   function findEvent(kind, payload) {
     const all = events();
     const key = kind === 'causerie' ? payload.fffFixtureKey : payload.agendaSourceKey;
@@ -130,10 +138,8 @@
     if(root.dataset.context===stamp)return;
     root.dataset.context=stamp;root.replaceChildren();
     const text=el('div','match-continuity-text'), label=el('strong');
-    // Nom du match : « Club × Adversaire (date) ». Le champ « Information adversaire » contient des notes, jamais le nom.
-    const day=e?.date||p?.date,opponent=e?.fff?.opponent||(kind==='report'?p?.opponent?.trim():'')||'',match=opponent?clubDisplayName()+' × '+opponent:p?.match?.trim()||'';
-    const when=day&&trainingDateValid(day)?' ('+day.split('-').reverse().join('/')+')':'';
-    label.textContent=(match||['Votre match',activeCoachTeam.category].filter(Boolean).join(' · '))+when;
+    const day=e?.date||p?.date;
+    label.textContent=matchName(kind,current,e)||['Votre match',activeCoachTeam.category].filter(Boolean).join(' · ')+dateSuffix(day);
     const details=el('p','');
     details.textContent=[day&&trainingDateValid(day)?agendaCalendarDateLabel(day):'Date à renseigner',e?.time||'',e?'Lié à votre agenda':current.fffFixtureKey||current.agendaSourceKey?'Rendez-vous non retrouvé dans l’agenda':'Préparation manuelle'].filter(Boolean).join(' · ');
     text.append(label,details);
@@ -152,7 +158,7 @@
     if(controls.childElementCount)root.append(controls);
   }
   function paint(){frame=0;cue('causerie',document.querySelector('#terrain-page-0 .terrain-team-section'),'match-continuity-composition');cue('causerie',$('task-causerie'),'match-continuity-causerie');cue('report',$('after-match'),'match-continuity-report');}
-  window.matchContinuity={autoEntry,events,suggested,findEvent,sourceFor,reportPayload,reportMatches,openEvent,refresh:schedule,boardKey};
+  window.matchContinuity={matchName,autoEntry,events,suggested,findEvent,sourceFor,reportPayload,reportMatches,openEvent,refresh:schedule,boardKey};
   document.addEventListener('DOMContentLoaded',()=>{
     for(const name of ['renderMatchPreparation','renderReportContent','renderSaves','renderReportLibrary','renderCoachAgenda']) {
       // Top-level classic-script function bindings are also window properties.
