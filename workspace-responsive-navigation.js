@@ -14,6 +14,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "view-home": '<path d="m3 10 9-7 9 7v10H6V10"/><path d="M9 20v-7h6v7"/>',
     "view-pitch":
       '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>',
+    "view-animations":
+      '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="14" r="2"/><path d="M10 12.5c2-3 4.5-4 7-3"/><path d="m15 7.5 2 2-2.6.8"/>',
     "view-training":
       '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h6"/>',
     "view-coach-agenda":
@@ -71,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!desktop.matches || !["ArrowUp", "ArrowDown"].includes(event.key))
       return;
     const buttons = [
-      ...nav.querySelectorAll(":scope > button:not([disabled])"),
+      ...nav.querySelectorAll(":scope > button:not([disabled]):not([hidden])"),
     ];
     const index = buttons.indexOf(event.target.closest("button"));
     if (index < 0) return;

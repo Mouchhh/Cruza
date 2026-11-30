@@ -125,7 +125,11 @@ document.addEventListener("DOMContentLoaded", () => {
         new Option("Exercices", "exercise"),
       );
       section.append(search, filter, choices);
-      for (const { entry } of entries) {
+      // Les animations rangées dans cette phase (onglet Animations) d'abord, puis les autres.
+      const ordered = [...entries].sort(
+        (a, b) => (b.entry.phase === key) - (a.entry.phase === key),
+      );
+      for (const { entry } of ordered) {
         const label = el("label", "causerie-phase-choice"),
           check = el("input");
         check.type = "checkbox";
@@ -176,7 +180,12 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         label.dataset.kind = "animation";
         label.dataset.title = entry.title.toLocaleLowerCase("fr");
-        label.append(check, document.createTextNode(entry.title));
+        label.append(
+          check,
+          document.createTextNode(
+            entry.title + (entry.phase === key ? " · " + phase.title : ""),
+          ),
+        );
         choices.append(label);
       }
       for (const exercise of exercises) {
@@ -241,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
           el(
             "p",
             "hint",
-            "Enregistrez une animation dans Tactique pour la sélectionner ici.",
+            "Créez une animation dans l’onglet Animations pour la sélectionner ici.",
           ),
         );
       assignments.append(section);

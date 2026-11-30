@@ -1,6 +1,8 @@
 // Bibliothèque de séquences nommées, isolée dans l'espace local de chaque coach.
 let simpleLibrary=[],simpleLegacyLibrary=[];
-function simpleSequenceValid(entry){return entry&&typeof entry.id==='string'&&entry.id.length<=100&&typeof entry.title==='string'&&entry.title.trim().length>0&&entry.title.length<=100&&typeof entry.updatedAt==='string'&&simpleValid(entry.state)&&['0.5','1','2'].includes(entry.speed)&&['forward','back'].includes(entry.choice);}
+// Mêmes clés que causerieEleven.phases ; une animation sans phase reste valide (« Autre / à ranger »).
+const simpleSequencePhases=['defensive','offDef','offensive','defOff','setPiecesFor','setPiecesAgainst'];
+function simpleSequenceValid(entry){return entry&&typeof entry.id==='string'&&entry.id.length<=100&&typeof entry.title==='string'&&entry.title.trim().length>0&&entry.title.length<=100&&typeof entry.updatedAt==='string'&&simpleValid(entry.state)&&['0.5','1','2'].includes(entry.speed)&&['forward','back'].includes(entry.choice)&&(entry.phase===undefined||simpleSequencePhases.includes(entry.phase));}
 function simpleLibraryValid(list){return Array.isArray(list)&&list.length<=200&&list.every(simpleSequenceValid)&&new Set(list.map(s=>s.id)).size===list.length;}
 try{const saved=JSON.parse(coachStorageGet('vestiaire-simple-library')||'[]');if(simpleLibraryValid(saved))simpleLegacyLibrary=saved;}catch{}
 function simpleExplanationValid(payload){return !!payload?.pionExplanation&&simpleSequenceValid(payload.pionExplanation)&&payload.documentId===payload.pionExplanation.id&&payload.pionExplanation.state.sequenceId===payload.documentId;}
@@ -37,7 +39,7 @@ function saveSimpleSequence(copy=false){
  stopAnimation();
  const id=!copy&&simpleState.sequenceId?simpleState.sequenceId:crypto.randomUUID();
  const snapshot=structuredClone(simpleState.scenario==='custom'?customRestoreSnapshot(structuredClone(simpleState),0):(animationStart||simpleState));snapshot.sequenceId=id;snapshot.sequenceTitle=title;
- const entry={id,title,updatedAt:new Date().toISOString(),state:snapshot,speed:$('animation-speed').value,choice:$('animation-choice').value};
+ const entry={id,title,updatedAt:new Date().toISOString(),state:snapshot,speed:$('animation-speed').value,choice:$('animation-choice').value};const phase=$('simple-sequence-phase')?.value;if(phase)entry.phase=phase;
  const next=[entry,...simpleLibrary.filter(s=>s.id!==id)];if(!simpleLibraryValid(next))return notify('200 séquences maximum. Supprimez une ancienne séquence avant de continuer.');
  try{simpleCommitLibrary(next);simpleState.sequenceId=id;simpleState.sequenceTitle=title;saveSimple();renderSimpleLibrary();$('simple-library').value=id;simpleLibraryButtons();notify('Explication « '+title+' » enregistrée'+(typeof clubNetworkBound==='function'&&clubNetworkBound()?' · partage au club en attente de confirmation.':' sur cet appareil. Connectez-vous pour la partager.'));}catch(error){notify(typeof clubNetworkMessage==='function'&&error.code?clubNetworkMessage(error):'Explication non enregistrée : stockage indisponible. Le tableau ouvert reste conservé.');}
 }

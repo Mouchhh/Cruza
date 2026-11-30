@@ -71,6 +71,8 @@
   button.setAttribute("aria-controls", "coach-resources");
   button.setAttribute("aria-pressed", "false");
   nav.insertBefore(button, $("view-club-network"));
+  // Hors du menu : la bibliothèque s'ouvre depuis le bandeau de l'Accueil (le bouton reste pour la navigation).
+  button.hidden = true;
   const root = el("section", "coach-resources");
   root.id = "coach-resources";
   root.hidden = true;
@@ -335,6 +337,44 @@
     true,
   );
   $("resources-search").addEventListener("input", render);
+  // Bandeau de l'Accueil : une ressource différente toutes les 10 secondes, comme une vitrine.
+  const teaser = el("button", "resources-teaser");
+  teaser.id = "home-resources-teaser";
+  teaser.type = "button";
+  const teaserIcon = el("span", "resources-teaser-icon", "📘");
+  teaserIcon.setAttribute("aria-hidden", "true");
+  const teaserCopy = el("span", "resources-teaser-copy");
+  teaser.append(
+    teaserIcon,
+    el("span", "resources-teaser-kicker", "À découvrir · la boîte à outils des coachs"),
+    teaserCopy,
+    el("span", "resources-teaser-more", "Voir les ressources →"),
+  );
+  let teaserIndex = 0;
+  function showTeaser() {
+    const doc = documents[teaserIndex++ % documents.length];
+    teaserCopy.replaceChildren(
+      el("strong", "", "Ressources : " + doc.title),
+      el("small", "", doc.description),
+    );
+    teaserCopy.classList.remove("is-changing");
+    void teaserCopy.offsetWidth; // relance l'animation d'entrée
+    teaserCopy.classList.add("is-changing");
+  }
+  showTeaser();
+  // Pas de changement pendant qu'on lit ou vise le bandeau, ni quand l'Accueil est caché.
+  setInterval(() => {
+    if (!document.hidden && teaser.getClientRects().length && !teaser.matches(":hover,:focus"))
+      showTeaser();
+  }, 10000);
+  teaser.onclick = () => workspaceNavigation.run(button.id);
+  // L'Accueil est réorganisé au chargement : on place le bandeau ensuite, sous la bannière.
+  // (une image plus tard, pour passer avant les widgets du fil du match ajoutés au chargement).
+  document.addEventListener("DOMContentLoaded", () =>
+    requestAnimationFrame(() =>
+      document.querySelector("#club-home .home-hero")?.after(teaser),
+    ),
+  );
   window.coachResources = {
     open,
     render,

@@ -293,6 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "view-resources",
     "view-home",
     "view-pitch",
+    "view-animations",
     "view-training",
     "view-coach-agenda",
     "view-reports",

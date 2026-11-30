@@ -1,6 +1,7 @@
 // Accueil après authentification ; les raccourcis utilisent les outils existants.
 const homeSections=[
  {id:'pitch',button:'view-pitch',title:'Terrain & tactique',intro:'Composer, expliquer et faire vivre vos idées de jeu.'},
+ {id:'animations',button:'view-animations',title:'Animations',intro:'Préparer une fois vos animations, les réutiliser dans chaque causerie.'},
  {id:'training',button:'view-training',title:'Séances de la semaine',intro:'Planifier et adapter les séances à votre groupe.'},
  {id:'agenda',button:'view-coach-agenda',title:'Mon espace · agenda',intro:'Retrouver votre calendrier et vos documents.'},
  {id:'reports',button:'view-reports',title:'Après-match · rapports',intro:'Analyser le match et préparer la suite.'},

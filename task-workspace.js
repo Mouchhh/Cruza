@@ -1,6 +1,6 @@
 // Navigation par tâches : réutilise les mêmes documents, contrôles et sauvegardes.
 document.addEventListener('DOMContentLoaded',()=>{
- const nav=document.querySelector('.app-navigation'),labels={'view-resources':'Ressources','view-home':'Accueil','view-pitch':'Match','view-training':'Séances','view-coach-agenda':'Agenda','view-reports':'Bilans','view-club-network':'Club','workspace-squad-entry':'Votre effectif'};
+ const nav=document.querySelector('.app-navigation'),labels={'view-resources':'Ressources','view-home':'Accueil','view-pitch':'Match','view-animations':'Animations','view-training':'Séances','view-coach-agenda':'Agenda','view-reports':'Bilans','view-club-network':'Club','workspace-squad-entry':'Votre effectif'};
  const before=[...document.querySelectorAll('[id]')].map(e=>e.id);
  for(const [id,label]of Object.entries(labels))if($(id))$(id).textContent=label;
  for(const section of homeSections){section.title=labels[section.button];}
@@ -19,16 +19,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('match-plan-close').textContent='Retour au tableau';$('match-plan-close').className='export';$('match-plan-close').setAttribute('aria-label','Retour au tableau du match');$('match-plan-close').onclick=()=>terrain.go(0);
  const go=(parent,action)=>workspaceNavigation.run(parent,action);
  const composition=()=>{if(activateTerrainBoard('composition'))terrain.go(0);};
- const tactical=()=>{$('mode-simple').click();terrain.go(0);};
  const talk=()=>{if(activateTerrainBoard('composition')){terrain.go(1);renderMatchPreparation();}};
  $('match-plan-open').textContent='Reprendre la rédaction';$('match-plan-open').onclick=()=>go('view-pitch',()=>{if(document.body.classList.contains('simple-mode'))activateTerrainBoard('composition');terrain.go(1);renderMatchPreparation();$('match-plan-context').focus({preventScroll:false});});
  const prepare=()=>{$('training-prepare-tab').click();trainingWizard.go(trainingWizard.step());};
  const report=key=>{reportTab=key;renderReportTabs();renderReportContent();};
  let last='',frame=0;
- const section=()=>document.body.classList.contains('resources-mode')?'view-resources':document.body.classList.contains('squad-mode')?'workspace-squad-entry':document.body.classList.contains('home-mode')?'view-home':document.body.classList.contains('training-mode')?'view-training':document.body.classList.contains('reports-mode')?'view-reports':document.body.classList.contains('coach-agenda-mode')?'view-coach-agenda':document.body.classList.contains('club-network-mode')?'view-club-network':'view-pitch';
+ const section=()=>document.body.classList.contains('resources-mode')?'view-resources':document.body.classList.contains('squad-mode')?'workspace-squad-entry':document.body.classList.contains('home-mode')?'view-home':document.body.classList.contains('training-mode')?'view-training':document.body.classList.contains('reports-mode')?'view-reports':document.body.classList.contains('coach-agenda-mode')?'view-coach-agenda':document.body.classList.contains('club-network-mode')?'view-club-network':document.body.classList.contains('simple-mode')?'view-animations':'view-pitch';
  function refresh(){
   frame=0;const parent=section(),simple=document.body.classList.contains('simple-mode'),kind=terrainBoardKind,index=terrain.index(),trainingPanel=!$('training-library-page').hidden?'library':!$('training-catalogue-drawer').hidden?'bible':'prepare';
-  const counter=document.querySelector('#terrain-flow>.flow-footer>span');if(counter)counter.textContent=index===2?'Enregistrer / exporter':index===1&&!simple?'Causerie':simple?'Tactique · animation':kind==='plan'?'Tactique':'Composition';
+  const counter=document.querySelector('#terrain-flow>.flow-footer>span');if(counter)counter.textContent=index===2?'Enregistrer / exporter':index===1&&!simple?'Causerie':simple?'Animation':kind==='plan'?'Tactique':'Composition';
   $('terrain-next').textContent=index===0?(simple?'Consignes de l’animation →':'Ouvrir la causerie →'):index===1?'Enregistrer / exporter →':'Enregistrer';
   $('terrain-previous').textContent=index===2?(simple?'← Consignes de l’animation':'← Causerie'):'← Retour au tableau';
   const focusId=strip.contains(document.activeElement)?document.activeElement.id:null;
@@ -36,7 +35,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   const items=[];const add=(id,label,action,selected)=>items.push({id,label,action,selected});
   if(parent==='view-pitch'){
    add('task-match-composition','Composition',composition,index!==1&&!simple&&kind==='composition');
-   add('task-match-tactics','Tactique',tactical,simple||index!==1&&kind==='plan');
    add('task-match-causerie','Causerie',talk,index===1&&!simple);
   }else if(parent==='view-training'){
    add('task-training-library','Séances',()=>trainingWizard.openLibrary(),trainingPanel!=='bible'&&!$('training-space').classList.contains('training-assistant-open'));add('task-training-bible','Exercices',()=>trainingWizard.openCatalogue(),trainingPanel==='bible');add('task-training-assistant','Assistant A à Z',()=>window.trainingAssistantAZ?.open(),$('training-space').classList.contains('training-assistant-open'));
@@ -51,7 +49,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   const tabs=el('div','task-section-tabs');for(const item of items){const button=el('button','task-section-tab',item.label);button.id=item.id;button.type='button';button.setAttribute('aria-pressed',String(item.selected));button.onclick=()=>go(parent,item.action);tabs.append(button);}strip.append(tabs);
   strip.append(assistant);
-  // « Placement tactique » retiré : la rubrique Tactique ouvre directement les animations.
+  // Les animations ont leur propre onglet du menu (animations-tab.js) ; Match = Composition → Causerie.
   if(parent==='view-pitch')$('match-plan-dialog-title').textContent=kind==='plan'?'Causerie · vue tactique':'Ma causerie';
   if(focusId&&$(focusId))$(focusId).focus({preventScroll:true});
  }

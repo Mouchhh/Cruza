@@ -1,0 +1,38 @@
+/* Onglet Animations : liste des animations au-dessus du tableau, visible seulement dans cet onglet. */
+/* Plus fort que les règles du menu (mobile-comfort.css) qui forcent display:flex. */
+html body .app-navigation>button[hidden],html body.task-navigation.responsive-navigation #workspace-navigation.app-navigation>button[hidden]{display:none!important}
+body:not(.simple-mode) #animation-shelf{display:none}
+.animation-shelf{background:#fff;border:1px solid #dce5ef;border-radius:14px;padding:16px 18px;margin:0 0 16px;color:#142d50}
+.animation-shelf-head{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.animation-shelf-head h2{margin:0;flex:1 1 160px;font-size:1.25rem}
+.animation-shelf-filter{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
+.animation-shelf select,.animation-shelf button{min-height:44px}
+.animation-shelf-count{margin:10px 0 4px}
+.animation-shelf-list{display:grid;gap:8px;max-height:min(46vh,420px);overflow:auto}
+.animation-shelf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,200px) auto auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5eaf1;border-radius:10px}
+.animation-shelf-row.is-open{border-color:#2855a2;background:#f3f7fd}
+.animation-shelf-row strong{overflow-wrap:anywhere}
+.animation-shelf-open{font-weight:400;color:#2855a2}
+.animation-shelf-delete{color:#b42318}
+@media (max-width:640px){
+ .animation-shelf{padding:12px}
+ .animation-shelf-head h2{flex-basis:100%}
+ .animation-shelf-head>*{flex:1 1 auto}
+ .animation-shelf-row{grid-template-columns:1fr 1fr}
+ .animation-shelf-row strong,.animation-shelf-row select{grid-column:1/-1}
+}
+/* Bandeau Ressources de l'Accueil (coach-resources.js). */
+.resources-teaser{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 16px;width:100%;margin:0 0 16px;padding:16px 20px;text-align:left;border:1px solid #dce5ef;border-radius:16px;background:linear-gradient(100deg,#fff 0%,#f3f7fd 100%);color:#142d50;cursor:pointer;font:inherit}
+.resources-teaser:hover,.resources-teaser:focus-visible{border-color:#2855a2}
+.resources-teaser-icon{grid-row:span 2;font-size:1.8rem}
+.resources-teaser-kicker{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2855a2}
+.resources-teaser-copy{grid-column:2;min-width:0}
+.resources-teaser-copy strong{display:block;font-size:1.05rem}
+.resources-teaser-copy small{display:block;color:#4a5d78;margin-top:2px}
+.resources-teaser-more{grid-column:3;grid-row:1/span 2;font-weight:600;white-space:nowrap;color:#2855a2}
+.resources-teaser-copy.is-changing{animation:resources-teaser-in .5s ease}
+@keyframes resources-teaser-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.resources-teaser-copy.is-changing{animation:none}}
+@media (max-width:640px){.resources-teaser{grid-template-columns:auto minmax(0,1fr)}.resources-teaser-more{grid-column:2;grid-row:auto}}
+/* L’Accueil minimal masque les blocs ajoutés (home-welcome.css) : le bandeau reste visible. */
+body.home-mode #home-page-0>#home-resources-teaser{display:grid!important}
