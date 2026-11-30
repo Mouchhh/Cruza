@@ -130,9 +130,11 @@
     if(root.dataset.context===stamp)return;
     root.dataset.context=stamp;root.replaceChildren();
     const text=el('div','match-continuity-text'), label=el('strong');
-    const opponent=e?.fff?.opponent||p?.match||p?.opponent?.split('\n')[0]||'';
-    label.textContent=opponent ? activeCoachTeam.category+' · '+opponent : 'Votre match · '+activeCoachTeam.category;
-    const details=el('p',''),day=e?.date||p?.date;
+    // Nom du match : « Club × Adversaire (date) ». Le champ « Information adversaire » contient des notes, jamais le nom.
+    const day=e?.date||p?.date,opponent=e?.fff?.opponent||(kind==='report'?p?.opponent?.trim():'')||'',match=opponent?clubDisplayName()+' × '+opponent:p?.match?.trim()||'';
+    const when=day&&trainingDateValid(day)?' ('+day.split('-').reverse().join('/')+')':'';
+    label.textContent=(match||['Votre match',activeCoachTeam.category].filter(Boolean).join(' · '))+when;
+    const details=el('p','');
     details.textContent=[day&&trainingDateValid(day)?agendaCalendarDateLabel(day):'Date à renseigner',e?.time||'',e?'Lié à votre agenda':current.fffFixtureKey||current.agendaSourceKey?'Rendez-vous non retrouvé dans l’agenda':'Préparation manuelle'].filter(Boolean).join(' · ');
     text.append(label,details);
     if(e&&p?.date&&p.date!==e.date)text.append(el('p','match-continuity-warning','La date de l’agenda a changé. Votre document est conservé à sa date initiale.'));
