@@ -102,6 +102,19 @@
   .educator-team-list button {
     min-height: 44px;
   }
+  .educator-team-heading {
+    margin: 16px 0 0;
+    font-size: 13px;
+  }
+  .educator-team-older {
+    margin: 8px 0 12px;
+  }
+  .educator-team-older > summary {
+    padding: 12px 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+  }
   .educator-team-list button[aria-pressed="true"] {
     border-color: var(--club-logo-red, #e41f28);
   }

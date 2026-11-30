@@ -121,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let run = 0,
     signature = "",
     restoringTeam = false,
+    pastTeamsOpen = false,
     pendingRestore =
       window.clubEducatorPendingRestore ||
       history.state?.clubNavigation?.page?.educator ||
@@ -223,26 +224,44 @@ document.addEventListener("DOMContentLoaded", () => {
             (own ? " et de votre configuration." : "."),
         ),
       );
-      const list = el("ul", "educator-team-list");
-      for (const team of teams) {
-        const item = el("li"),
-          choose = el("button", "export", team.label);
-        choose.type = "button";
-        choose.setAttribute(
-          "aria-pressed",
-          String(clubEducatorState.team === team.id),
-        );
-        choose.onclick = () => {
-          clubEducatorState.team = team.id;
-          teamSelect.value = team.id;
-          kind.value = "";
-          clubDocumentReset();
-          clubNetworkRenderRows();
-        };
-        item.append(choose);
-        list.append(item);
+      const teamList = (items) => {
+        const list = el("ul", "educator-team-list");
+        for (const team of items) {
+          const item = el("li"),
+            choose = el("button", "export", team.label);
+          choose.type = "button";
+          choose.setAttribute(
+            "aria-pressed",
+            String(clubEducatorState.team === team.id),
+          );
+          choose.onclick = () => {
+            clubEducatorState.team = team.id;
+            teamSelect.value = team.id;
+            kind.value = "";
+            clubDocumentReset();
+            clubNetworkRenderRows();
+          };
+          item.append(choose);
+          list.append(item);
+        }
+        return list;
+      };
+      // Sur son propre profil : l'équipe de travail d'abord, les autres repliées.
+      const current = own ? teams.filter((t) => t.id === activeCoachTeam.id) : teams,
+        past = own ? teams.filter((t) => t.id !== activeCoachTeam.id) : [];
+      if (current.length) {
+        if (own) profile.append(el("h4", "educator-team-heading", "Équipe actuelle"));
+        profile.append(teamList(current));
       }
-      profile.append(list);
+      if (past.length) {
+        const older = el("details", "educator-team-older"),
+          summary = el("summary", "", "Anciennes équipes · " + past.length);
+        older.open =
+          pastTeamsOpen || past.some((t) => t.id === clubEducatorState.team);
+        older.ontoggle = () => (pastTeamsOpen = older.open);
+        older.append(summary, teamList(past));
+        profile.append(older);
+      }
       if (!teams.length && !clubEducatorState.loading)
         profile.append(
           el(
