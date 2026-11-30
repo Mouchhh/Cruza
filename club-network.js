@@ -167,7 +167,7 @@ function clubNetworkComposition(payload){
  if(payload.squadDirectory&&typeof squadReadOnly==='function')return squadReadOnly(payload);
  const root=el('article','report-document');root.append(el('h2','',payload.title||payload.team),el('p','',payload.team+' · '+(payload.category||'')+' · '+payload.formation));
  const pitch=el('div','club-network-pitch');pitch.setAttribute('aria-label','Composition en lecture seule');
- for(const p of payload.players.filter(p=>p.role!=='sub')){const token=el('div','club-network-player');token.style.left=p.x+'%';token.style.top=p.y+'%';if(p.photo){const img=el('img');img.src=p.photo;img.alt='';token.append(img);}token.append(el('strong','',String(p.number)),el('span','',p.name));pitch.append(token);}root.append(pitch);
+ for(const p of payload.players.filter(p=>p.role!=='sub')){const token=el('div','club-network-player');token.style.left=p.x+'%';token.style.top=p.y+'%';if(p.photo){const img=el('img');img.src=p.photo;img.alt='';token.append(img);}token.append(el('strong','',String(p.number)),el('span','',p.name));pitch.append(token);}if(pitch.children.length)root.append(pitch);else root.append(el('p','hint','Aucun joueur placé sur le terrain dans ce document.'));
  const bench=payload.players.filter(p=>p.role==='sub');if(bench.length)root.append(el('h3','','Impacteurs / Finisseurs'),el('p','',bench.map(p=>p.number+' · '+p.name).join(' / ')));
  if(matchPreparationFilled(payload.matchPreparation))root.append(matchPreparationDocument(payload.matchPreparation));root.append(el('p','',payload.notes));return root;
 }
