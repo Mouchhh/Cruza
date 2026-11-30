@@ -81,9 +81,10 @@ function renderHomeFFF(snapshot) {
   const root=$('home-live-widgets');if(!root)return;
   const data=homeFFFRead();
   const opponent=homeFFFOpponent(snapshot?.match),form=root.querySelector('.home-live-form');
-  if(form){form.append(el('h3','','Face à '+(opponent||'l’adversaire à venir')));const history=homeFFFHistory(opponent,data);
-    if(history.length)for(const match of history)form.append(el('p','home-live-caption',match.date.split('-').reverse().join('/')+' · '+match.home+' '+match.goalsHome+'–'+match.goalsAway+' '+match.away+' · '+match.source));
-    else form.append(el('p','home-live-caption',opponent?'Aucune confrontation connue dans les données FFF importées et les bilans du coach.':'Le prochain adversaire apparaîtra depuis l’agenda.'));
+  // Shown only when past meetings with the next opponent are known.
+  const history=form&&opponent?homeFFFHistory(opponent,data):[];
+  if(history.length){form.append(el('h3','','Face à '+opponent));
+    for(const match of history)form.append(el('p','home-live-caption',match.date.split('-').reverse().join('/')+' · '+match.home+' '+match.goalsHome+'–'+match.goalsAway+' '+match.away+' · '+match.source));
   }
 }
 document.addEventListener('DOMContentLoaded',()=>{
