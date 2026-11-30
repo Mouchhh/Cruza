@@ -185,6 +185,8 @@ L’espace « Après-match · rapports » complète le terrain sans modifier la 
 
 La durée des nouveaux rapports reprend celle renseignée dans le profil d’équipe ; elle reste à saisir si le profil ne la précise pas. « Non évalué » ne signifie pas zéro. Aucune note ni donnée du match d’exemple n’est préremplie.
 
+« Matchs de la saison », en haut de Bilans, liste les matchs joués depuis juillet (agenda et bilans enregistrés) : « Faire le bilan » pour un match sans bilan, « Modifier le bilan » pour mettre à jour ses statistiques. Un match absent de l’agenda se rattrape avec « Nouveau bilan ».
+
 Le brouillon est conservé automatiquement dans le navigateur après modification. « Enregistrer le rapport » ajoute ou met à jour sa version dans « Mes rapports ». Ouvrir ou importer un autre rapport demande confirmation avant de remplacer le brouillon. Export/import JSON permet le transfert entre appareils. Un export PDF complet est disponible via impression et « Enregistrer au format PDF ». Les textes longs peuvent occuper plusieurs pages. Le PDF n’inclut pas l’interface du terrain.
 
 Les observations restent dans le stockage du navigateur et ne sont pas envoyées à GitHub. Leur partage dans l’espace privé Supabase nécessite une activation et une connexion explicites. Exporter les rapports avant de vider les données du navigateur. Le PDF source de référence reste en dehors du dépôt ; il n’est pas publié.

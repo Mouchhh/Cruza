@@ -1,16 +1,24 @@
+// Players of the match: the composition kept with the report plus players already in it.
+// Without a composition linked to the squad, the whole squad stays available.
+function reportConvokedPlayers(report = currentReport) {
+  const roster = squadPlayers(),
+    ids = new Set(
+      (report.preparation?.roster || [])
+        .map((p) => playerStatsResolve(p, roster)?.id)
+        .filter(Boolean),
+    );
+  if (!ids.size && !report.preparation?.imported) return roster;
+  for (const row of report.players)
+    ids.add(playerStatsResolve(row, roster)?.id);
+  return roster.filter((player) => ids.has(player.id));
+}
 // Minimal match entry. Historical analysis remains available in its dedicated tabs.
 let reportQuickDetailed = false; // Retained for saved navigation state compatibility.
 function renderReportQuickMinutes(root) {
   const panel = reportSection("Temps de jeu");
   panel.id = "report-players-panel";
   panel.classList.add("report-quick-minutes");
-  const roster = squadPlayers().filter(
-    (player) =>
-      !currentReport.preparation?.imported ||
-      currentReport.players.some(
-        (row) => playerStatsResolve(row)?.id === player.id,
-      ),
-  );
+  const roster = reportConvokedPlayers();
   const entries = roster.map((player) => ({
     player,
     row: currentReport.players.find(
@@ -31,6 +39,10 @@ function renderReportQuickMinutes(root) {
       "Minutes · " + name,
       entry.row?.minutes || "",
       (value) => {
+        // The card fields of this line may have created the row since rendering.
+        entry.row ||= currentReport.players.find(
+          (row) => playerStatsResolve(row)?.id === entry.player.id,
+        );
         if (!entry.row) {
           if (currentReport.players.length >= 40) return;
           entry.row = {
@@ -59,6 +71,34 @@ function renderReportQuickMinutes(root) {
   }
   if (!entries.length)
     panel.append(el("p", "hint", "Aucun joueur dans l’effectif."));
+  const others = squadPlayers().filter((p) => !roster.includes(p));
+  if (others.length && currentReport.players.length < 40) {
+    const label = el("label", "report-field report-add-player"),
+      select = el("select");
+    select.setAttribute("aria-label", "Ajouter un joueur non prévu");
+    select.append(new Option("+ Ajouter un joueur non prévu", ""));
+    for (const player of others)
+      select.append(new Option(player.name, player.id));
+    select.onchange = () => {
+      const player = others.find((p) => p.id === select.value);
+      if (!player) return;
+      currentReport.players.push({
+        id: crypto.randomUUID(),
+        squadPlayerId: player.id,
+        name: player.name,
+        number: reportMatchNumber(currentReport, player),
+        role: "Impacteur / Finisseur",
+        minutes: "",
+        score: "",
+        note: "",
+        objective: "",
+      });
+      reportAutosave();
+      renderReportContent();
+    };
+    label.append(select);
+    panel.append(label);
+  }
   root.append(panel);
 }
 function renderReportQuick() {

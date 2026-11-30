@@ -14,6 +14,15 @@ with sync_playwright() as p:
  line.get_by_label('Cartons jaunes · Alex',exact=True).fill('1')
  assert page.evaluate('currentReport.players.length')==1
  assert page.evaluate('currentReport.players[0].minutes')=='75'
+ # Card typed before minutes must not create a second row for the same player.
+ page.evaluate("()=>{currentReport.players=[];renderReportContent()}");line=page.locator('.report-minute-line').first
+ line.get_by_label('Cartons jaunes · Alex',exact=True).fill('1');line.get_by_label('Minutes jouées · Alex',exact=True).fill('75')
+ assert page.evaluate('currentReport.players.length')==1 and page.evaluate('reportValid(currentReport)')
+ # A composition kept with the report limits the rows to its players; others can still be added.
+ page.evaluate("()=>{squadSave([{id:'row-a',name:'Alex',number:8,photo:'',position:'Milieu'},{id:'row-b',name:'Noa',number:5,photo:'',position:'Milieu'}]);window.keep=currentReport.players;currentReport.players=[];currentReport.preparation.roster=[{name:'Alex',number:8,role:'starter',squadPlayerId:'row-a'}];renderReportContent()}")
+ assert page.locator('.report-minute-line').count()==1
+ page.get_by_label('Ajouter un joueur non prévu',exact=True).select_option('row-b');assert page.locator('.report-minute-line').count()==2
+ page.evaluate("()=>{squadSave([{id:'row-a',name:'Alex',number:8,photo:'',position:'Milieu'}]);currentReport.players=window.keep;renderReportContent()}");line=page.locator('.report-minute-line').first
  line.locator('.report-row-day select').first.select_option('present')
  assert page.evaluate("playerStatsSeasonSnapshot(2026).players.get('row-a').attendance.rate")==100
  page.evaluate("()=>{reportTab='players';renderReportContent()}")
@@ -28,6 +37,11 @@ with sync_playwright() as p:
  assert page.evaluate("playerStatsSeasonSnapshot(2026).players.get('row-a').attendance.rate")==50
  for width in [390,320]:
   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
+ # Goal entry: tap the scorer among the match players, then the optional passer.
+ page.evaluate("()=>{reportTab='players';renderReportContent()}")
+ page.get_by_role('button',name='⚽ But marqué',exact=True).click();page.locator('.report-event-chip',has_text='Alex').click()
+ page.get_by_role('button',name='Pas de passeur',exact=True).click()
+ assert page.evaluate("currentReport.events.at(-1).playerId")=='row-a' and page.locator('.report-event-chips').count()==0
  assert not errors,errors
  b.close()
 print('Compact player rows, direct minutes/cards, weekday attendance, preserved advanced details, no duplicated player and mobile passed')

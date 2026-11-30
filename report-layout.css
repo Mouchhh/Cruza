@@ -53,3 +53,12 @@
  .report-halftime-separator{color:#8296ae}
  @media(max-width:700px){body.task-navigation.reports-mode #after-match>#report-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}body.task-navigation.reports-mode #after-match>#report-tabs>button{min-height:44px;padding:9px 6px}}
 }
+/* Season catch-up list of played matches. */
+.report-season { margin: 0 0 18px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+.report-season > summary { min-height: 44px; padding: 10px 16px; cursor: pointer; font-weight: 700; align-content: center; }
+.report-season-list { display: grid; padding: 0 16px 12px; }
+.report-season-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid #e5eaf1; }
+.report-season-row > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.report-season-row small, .report-season-state { font-size: 13px; color: #526b88; }
+.report-season-row.is-missing .report-season-state { color: var(--club-logo-red, #e41f28); font-weight: 600; }
+.report-season-row button { min-height: 44px; }
