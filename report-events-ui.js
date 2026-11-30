@@ -188,7 +188,9 @@ function reportEventPlayerChips(event) {
         ?.querySelector(".report-event-participants")
         ?.replaceWith(reportEventParticipants(event));
     });
-  for (const player of reportConvokedPlayers()) {
+  const convoked = reportConvokedPlayers();
+  // A composition whose players are not linked to the squad leaves the whole squad to choose from.
+  for (const player of convoked.length ? convoked : squadPlayers()) {
     if (step === "assisterId" && player.id === event.playerId) continue;
     const number = reportMatchNumber(currentReport, player),
       button = el(
