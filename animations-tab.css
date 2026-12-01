@@ -82,3 +82,19 @@ html body.landscape-mode .tactic-fs #simple-pitch{width:calc((100dvh - 160px) * 
 html body #simple-board #custom-move{display:none!important}
 html body #simple-board #custom-arrow{border:2px solid #2855a2;color:#2855a2;background:#fff;font-weight:700}
 html body #simple-board #custom-arrow[aria-pressed="true"]{background:#2855a2;color:#fff;box-shadow:0 0 0 3px #2855a233}
+/* Barre d'étapes sous le terrain ; « Étape suivante » et « Effacer » quittent la colonne d'outils. */
+html body #simple-board #custom-step-add,html body #simple-board #custom-clear,html body #simple-board .tactic-fs-steps{display:none!important}
+#simple-board .animation-steps{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:8px 0 0}
+#simple-board .animation-steps[hidden],#simple-board .animation-steps-hint[hidden]{display:none}
+#simple-board .animation-steps strong{font-size:.85rem;color:#142d50;margin-right:2px}
+.animation-step-chip{min-width:40px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #cbd8e7;background:#fff;color:#2855a2;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.animation-step-chip[aria-pressed="true"]{background:#2855a2;border-color:#2855a2;color:#fff}
+.animation-step-chip.is-empty:not([aria-pressed="true"]){border-style:dashed}
+.animation-step-chip:disabled{opacity:.4;cursor:default}
+.animation-step-add{border-color:#2855a2}
+.animation-step-clear{color:#b42318;font-weight:600}
+#simple-board .animation-steps-hint{text-align:center;margin:4px 0 0;font-size:.78rem}
+/* Le terrain laisse aussi la place à la barre d'étapes. */
+html body .tactic-fs #simple-pitch{width:calc((100dvh - 250px) * .8095 * var(--fs-zoom))!important}
+html body.landscape-mode .tactic-fs #simple-pitch{width:calc((100dvh - 250px) * 1.2353 * var(--fs-zoom))!important}
+@media (max-width:700px){html body .tactic-fs #simple-pitch,html body.landscape-mode .tactic-fs #simple-pitch{width:min(calc(100vw - 32px),calc(48dvh * .8095))!important}}

@@ -102,6 +102,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(layout&&controls){controls.classList.add('animation-playbar');layout.prepend(controls);}
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
+ // Barre d'étapes sous le terrain : Départ (on place les pions), 1, 2… (on trace les flèches), + Ajouter, Vider.
+ const steps=el('div','animation-steps');steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
+ const stepHint=el('p','hint animation-steps-hint','Une étape = les mouvements qui se font en même temps.');
+ function goStep(index){customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
+ function paintSteps(){
+  const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
+  const arrow=customTool==='arrow',chip=(label,pressed,onclick,cls='')=>{const b=el('button','animation-step-chip '+cls,label);b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=onclick;return b;};
+  steps.replaceChildren(el('strong','','Étapes'),chip('Départ',!arrow,()=>$('custom-move').click()));
+  simpleState.customSteps.forEach((actions,i)=>{const b=chip(String(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
+  const add=chip('+ Ajouter une étape',false,()=>{$('custom-step-add').click();customArrowStep=simpleState.step;},'animation-step-add');
+  add.disabled=simpleState.customSteps.length>=12;
+  const clear=chip('🗑 Vider cette étape',false,()=>$('custom-clear').click(),'animation-step-clear');clear.disabled=!arrow||!simpleState.customSteps[simpleState.step]?.length;
+  steps.append(add,clear);
+ }
+ const toolsBefore=renderCustomTools;
+ renderCustomTools=function(...args){const value=toolsBefore.apply(this,args);paintSteps();return value;};
+ $('simple-pitch').after(steps,stepHint);paintSteps();
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
  syncPhase();syncNavigation();
