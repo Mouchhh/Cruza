@@ -24,7 +24,7 @@ function renderCustomTools(){
  const custom=simpleState.scenario==='custom';$('custom-step-add').hidden=!custom;$('custom-clear').hidden=!custom;
  $('custom-arrow').classList.toggle('active',customTool==='arrow'&&custom);$('custom-arrow').setAttribute('aria-pressed',String(customTool==='arrow'&&custom));
  $('custom-move').classList.toggle('active',customTool==='move'||!custom);$('custom-move').setAttribute('aria-pressed',String(customTool==='move'||!custom));
- $('custom-help').textContent=custom?(customTool==='arrow'?'Flèches allumées : tracez depuis un pion ou le ballon jusqu’à sa destination. Ajoutez une étape pour enchaîner. Rappuyez sur Flèches de déplacement pour revenir au déplacement des pions.':'Déplacez les pions pour placer le départ. Appuyez sur Flèches de déplacement pour tracer les mouvements, puis Lire la séquence.'):'Choisissez Flèches de déplacement pour créer votre propre séquence à partir des pions présents.';
+ $('custom-help').textContent=custom?(customTool==='arrow'?'Flèches allumées : tracez depuis un pion ou le ballon jusqu’à sa destination. Ajoutez une étape pour enchaîner. Rappuyez sur Flèches de déplacement pour revenir au déplacement des pions.':'Placement : déplacez les pions là où ils sont avant l’action. Appuyez sur Flèches de déplacement (ou sur une étape sous le terrain) pour tracer les déplacements, puis Lire la séquence.'):'Choisissez Flèches de déplacement pour créer votre propre séquence à partir des pions présents.';
 }
 const renderSimpleBeforeCustom=renderSimple;
 renderSimple=function(){renderSimpleBeforeCustom();renderCustomTools();};

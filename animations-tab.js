@@ -104,16 +104,23 @@ document.addEventListener('DOMContentLoaded',()=>{
  arrangeTools();requestAnimationFrame(arrangeTools);
  // Barre d'étapes sous le terrain : Départ (on place les pions), 1, 2… (on trace les flèches), + Ajouter, Vider.
  const steps=el('div','animation-steps');steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
- const stepHint=el('p','hint animation-steps-hint','Une étape = les mouvements qui se font en même temps.');
+ const stepHint=el('p','hint animation-steps-hint','Placement : où sont les joueurs avant l’action. Étape : les déplacements qui se font en même temps ; les étapes se jouent l’une après l’autre.');
  function goStep(index){customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
+ // Supprimer l'étape choisie (la seule étape restante est simplement vidée).
+ function deleteStep(){
+  const i=simpleState.step;if(!confirm('Supprimer l’étape '+(i+1)+' et ses flèches ?'))return;
+  stopAnimation(true);
+  if(simpleState.customSteps.length<=1)simpleState.customSteps[0]=[];else simpleState.customSteps.splice(i,1);
+  goStep(Math.min(i,simpleState.customSteps.length-1));
+ }
  function paintSteps(){
   const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
   const arrow=customTool==='arrow',chip=(label,pressed,onclick,cls='')=>{const b=el('button','animation-step-chip '+cls,label);b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=onclick;return b;};
-  steps.replaceChildren(el('strong','','Étapes'),chip('Départ',!arrow,()=>$('custom-move').click()));
-  simpleState.customSteps.forEach((actions,i)=>{const b=chip(String(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
+  steps.replaceChildren(chip('📍 Placement',!arrow,()=>$('custom-move').click(),'animation-step-placement'));
+  simpleState.customSteps.forEach((actions,i)=>{const b=chip('Étape '+(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
   const add=chip('+ Ajouter une étape',false,()=>{$('custom-step-add').click();customArrowStep=simpleState.step;},'animation-step-add');
   add.disabled=simpleState.customSteps.length>=12;
-  const clear=chip('🗑 Vider cette étape',false,()=>$('custom-clear').click(),'animation-step-clear');clear.disabled=!arrow||!simpleState.customSteps[simpleState.step]?.length;
+  const clear=chip('🗑 Supprimer l’étape',false,deleteStep,'animation-step-clear');clear.disabled=!arrow||simpleState.customSteps.length<=1&&!simpleState.customSteps[0]?.length;
   steps.append(add,clear);
  }
  const toolsBefore=renderCustomTools;
