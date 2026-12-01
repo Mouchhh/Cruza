@@ -73,3 +73,9 @@
     .bilan-sheet-player > .bilan-sheet-actions, .bilan-sheet-player > .bilan-sheet-form { justify-content: flex-start; }
   }
 }
+/* Remarque du staff et observation arbitre côte à côte sur ordinateur, l'une sous l'autre sur téléphone. */
+.bilan-staff-referee{display:grid;gap:16px;align-items:start}
+@media (min-width:900px){.bilan-staff-referee{grid-template-columns:1fr 1fr}}
+.bilan-staff-referee .report-field{margin:0}
+.bilan-referee{display:grid;gap:10px;padding:12px 14px;border:1px solid #dce5ef;border-radius:12px;background:#f8fafd}
+.bilan-referee-title{font-weight:700;color:#142d50}

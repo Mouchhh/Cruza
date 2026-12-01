@@ -209,7 +209,19 @@
     const human = reportSection("Suivi humain");
     human.classList.add("bilan-ratings");
     for (const [key, label] of Object.entries(reportHuman)) human.append(ratingRow(key, label, "Observation", "Un comportement observé…"));
-    human.append(reportField("Remarque du staff", currentReport.analysis.staff, (v) => (currentReport.analysis.staff = v), { area: true, rows: 3, placeholder: "Récit du match, ce que le staff veut retenir…" }));
+    // Remarque du staff et, à côté, l'observation de l'arbitre (champs facultatifs, gardés dans le bilan).
+    const notes = el("div", "bilan-staff-referee");
+    const referee = el("div", "bilan-referee");
+    referee.append(
+      el("span", "bilan-referee-title", "Observation arbitre"),
+      reportField("Nom de l’arbitre", currentReport.analysis.refereeName || "", (v) => (currentReport.analysis.refereeName = v), { placeholder: "Ex. M. Martin" }),
+      reportField("Observation", currentReport.analysis.refereeNote || "", (v) => (currentReport.analysis.refereeNote = v), { area: true, rows: 3, placeholder: "Gestion du match, cartons, dialogue… (restez factuel)" }),
+    );
+    const [refereeName, refereeNote] = referee.querySelectorAll("input,textarea");
+    refereeName.maxLength = 100;
+    refereeNote.maxLength = 2000;
+    notes.append(reportField("Remarque du staff", currentReport.analysis.staff, (v) => (currentReport.analysis.staff = v), { area: true, rows: 3, placeholder: "Récit du match, ce que le staff veut retenir…" }), referee);
+    human.append(notes);
     panel.append(game, human);
     const actions = el("div", "report-actions");
     const next = el("button", "primary", "Suivant : moments marquants →");
