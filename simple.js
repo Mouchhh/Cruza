@@ -35,7 +35,8 @@ function customSequenceValid(s){
 }
 let simpleState=null,simpleSelected=null,simpleDrag=null;
 function simpleValid(s){return s&&(s.sequenceId===undefined||(typeof s.sequenceId==='string'&&s.sequenceId.length<=100))&&(s.sequenceTitle===undefined||(typeof s.sequenceTitle==='string'&&s.sequenceTitle.length<=100))&&(s.showOpponents===undefined||typeof s.showOpponents==='boolean')&&Object.hasOwn(simpleScenarios,s.scenario)&&simpleTokensValid(s.tokens)&&coords(s.ball)&&customSequenceValid(s)&&Number.isInteger(s.step)&&s.step>=0&&s.step<(s.scenario==='custom'?s.customSteps.length:3);}
-function coords(t){return t&&Number.isFinite(t.x)&&t.x>=5&&t.x<=95&&Number.isFinite(t.y)&&t.y>=6&&t.y<=93;}
+// Jusqu'aux lignes de but et de touche (CPA : gardien dans son but, tireur au point de corner).
+function coords(t){return t&&Number.isFinite(t.x)&&t.x>=3&&t.x<=97&&Number.isFinite(t.y)&&t.y>=2&&t.y<=98;}
 function saveSimple(){try{coachStorageSet('vestiaire-simple',JSON.stringify(simpleState));return true;}catch{notify('Tableau non sauvegardé : stockage indisponible.');return false;}}
 function loadSimple(scenario,step=0){
  if(scenario==='custom'){if(simpleState?.scenario==='custom')return customSelectStep(step);return createCustomSequence();}
@@ -65,12 +66,12 @@ function renderSimple(){
  $('simple-opponents').textContent='Adversaires : '+(simpleState.showOpponents===false?'non':'oui');$('simple-opponents').setAttribute('aria-pressed',String(simpleState.showOpponents!==false));
  simpleTokens.replaceChildren();[...simpleState.tokens.filter(t=>t.side!=='away'||simpleState.showOpponents!==false),{id:'ball',label:'●',side:'ball',...simpleState.ball}].forEach(t=>{
  const b=el('button','simple-token '+t.side,t.label);b.dataset.id=t.id;b.style.left=t.x+'%';b.style.top=t.y+'%';b.setAttribute('aria-label',t.side==='ball'?'Ballon':(t.side==='own'?'Bleu ':'Adversaire ')+t.label);b.onfocus=()=>selectSimple(t.id);
- b.onkeydown=e=>{const d=boardKeyStep(e.key);if(d){e.preventDefault();const p=t.id==='ball'?simpleState.ball:simpleState.tokens.find(p=>p.id===t.id);p.x=Math.max(5,Math.min(95,p.x+d[0]));p.y=Math.max(6,Math.min(93,p.y+d[1]));b.style.left=p.x+'%';b.style.top=p.y+'%';renderSimpleArrows();saveSimple();}};simpleTokens.append(b);
+ b.onkeydown=e=>{const d=boardKeyStep(e.key);if(d){e.preventDefault();const p=t.id==='ball'?simpleState.ball:simpleState.tokens.find(p=>p.id===t.id);p.x=Math.max(3,Math.min(97,p.x+d[0]));p.y=Math.max(2,Math.min(98,p.y+d[1]));b.style.left=p.x+'%';b.style.top=p.y+'%';renderSimpleArrows();saveSimple();}};simpleTokens.append(b);
  });selectSimple(simpleSelected);renderSimpleArrows();
 }
 function simplePoint(e){const r=$('simple-pitch').getBoundingClientRect();const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height;return document.body.classList.contains('landscape-mode')?[y,100-x]:[x,y];}
 $('simple-pitch').onpointerdown=e=>{if(e.button!==0)return;const b=e.target.closest('.simple-token');if(!b)return;e.preventDefault();selectSimple(b.dataset.id);const p=b.dataset.id==='ball'?simpleState.ball:simpleState.tokens.find(t=>t.id===b.dataset.id);const [x,y]=simplePoint(e);simpleDrag={id:e.pointerId,p,b,dx:p.x-x,dy:p.y-y};$('simple-pitch').setPointerCapture(e.pointerId);};
-$('simple-pitch').onpointermove=e=>{if(!simpleDrag||e.pointerId!==simpleDrag.id)return;const [x,y]=simplePoint(e);const {p,b,dx,dy}=simpleDrag;p.x=Math.max(5,Math.min(95,x+dx));p.y=Math.max(6,Math.min(93,y+dy));b.style.left=p.x+'%';b.style.top=p.y+'%';renderSimpleArrows();};
+$('simple-pitch').onpointermove=e=>{if(!simpleDrag||e.pointerId!==simpleDrag.id)return;const [x,y]=simplePoint(e);const {p,b,dx,dy}=simpleDrag;p.x=Math.max(3,Math.min(97,x+dx));p.y=Math.max(2,Math.min(98,y+dy));b.style.left=p.x+'%';b.style.top=p.y+'%';renderSimpleArrows();};
 for(const type of ['pointerup','pointercancel'])$('simple-pitch').addEventListener(type,e=>{if(simpleDrag?.id===e.pointerId){simpleDrag=null;saveSimple();}});
 function setSimpleMode(on){document.body.classList.remove('focus-mode');$('mode-focus').classList.remove('active');$('mode-focus').setAttribute('aria-pressed','false');document.body.classList.toggle('simple-mode',on);$('simple-board').hidden=!on;$('mode-simple').classList.toggle('active',on);$('mode-team').classList.toggle('active',!on);$('mode-simple').setAttribute('aria-pressed',String(on));$('mode-team').setAttribute('aria-pressed',String(!on));if(on)renderSimple();}
 $('mode-simple').onclick=()=>setSimpleMode(true);$('mode-team').onclick=()=>setSimpleMode(false);

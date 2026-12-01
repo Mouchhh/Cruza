@@ -129,6 +129,25 @@ document.addEventListener('DOMContentLoaded',()=>{
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
  $('simple-pitch').after(steps,stepHint);paintSteps();
+ // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
+ const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
+ const views=el('div','animation-views');views.setAttribute('role','group');views.setAttribute('aria-label','Vue du terrain');
+ function setView(value){
+  body.classList.toggle('animation-half',value!=='full');body.classList.toggle('animation-half-bottom',value==='bottom');
+  for(const b of views.children)b.setAttribute('aria-pressed',String(b.dataset.view===value));
+  requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ }
+ for(const [value,label] of [['full','Terrain entier'],['top','↑ Moitié haute · but adverse'],['bottom','↓ Moitié basse · notre but']]){
+  const b=el('button','animation-view-chip',label);b.type='button';b.dataset.view=value;b.onclick=()=>setView(value);views.append(b);
+ }
+ viewport.before(views);setView('full');
+ document.addEventListener('tactic-fs-closed',()=>setView('full'));
+ // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
+ const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
+ zoneBox?.addEventListener('click',event=>{
+  const tool=event.target.closest('.pitch-annotation-tool');
+  if(tool?.classList.contains('active')&&zoneBox.classList.contains('active')){event.stopImmediatePropagation();$('simple-annotation-off').click();}
+ },true);
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
  syncPhase();syncNavigation();

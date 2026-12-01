@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  terrainMeasure=()=>{const desktop=matchMedia('(min-width:1000px) and (min-height:650px)').matches,page=terrainFlow.pages[0];terrain.style.setProperty('--terrain-pane-height',page.clientHeight+'px');for(const [pitch,container]of [[$('pitch'),workspace.querySelector('.board')],[$('simple-pitch'),simple]]){if(!desktop){pitch.style.removeProperty('width');continue;}if(!pitch.getClientRects().length||terrainFlow.index()!==0)continue;
   // The compact tactical editor accounts for the controls around its pitch.
   // Do not overwrite its sizing when the board's ResizeObserver fires.
-  if(pitch.id==='pitch'&&container.classList.contains('tactic-plan')&&typeof tacticFullscreen!=='undefined')continue;
+  if((pitch.id==='simple-pitch'||container.classList.contains('tactic-plan'))&&typeof tacticFullscreen!=='undefined')continue; // tactic-fullscreen.js (fit) sait compter la barre de lecture et les étapes autour du terrain
   // Measure controls themselves, never scrollHeight minus the current pitch size:
   // grid columns can make that value grow each time the pitch is resized.
   const team=pitch.id==='pitch',footer=team?container.querySelector('.board-footer'):null;

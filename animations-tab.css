@@ -98,3 +98,15 @@ html body #simple-board #custom-step-add,html body #simple-board #custom-clear,h
 html body .tactic-fs #simple-pitch{width:calc((100dvh - 250px) * .8095 * var(--fs-zoom))!important}
 html body.landscape-mode .tactic-fs #simple-pitch{width:calc((100dvh - 250px) * 1.2353 * var(--fs-zoom))!important}
 @media (max-width:700px){html body .tactic-fs #simple-pitch,html body.landscape-mode .tactic-fs #simple-pitch{width:min(calc(100vw - 32px),calc(48dvh * .8095))!important}}
+/* « Fermer les zones » : rappuyer sur l'outil actif suffit. */
+html body #simple-board #simple-annotation-off{display:none!important}
+/* Vue demi-terrain pour les CPA, seulement dans l'éditeur en grand et en portrait. */
+.animation-views{display:none}
+.tactic-fs .animation-views{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 6px}
+body.landscape-mode .tactic-fs .animation-views{display:none}
+.animation-view-chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #cbd8e7;background:#fff;color:#142d50;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.animation-view-chip[aria-pressed="true"]{background:#142d50;border-color:#142d50;color:#fff}
+body.animation-half:not(.landscape-mode) .tactic-fs .simple-pitch-viewport{width:fit-content;max-width:100%;margin:0 auto;aspect-ratio:680/420;overflow:hidden;border-radius:6px}
+body.animation-half:not(.landscape-mode) .tactic-fs #simple-pitch{width:min(calc(100vw - 440px),calc((100dvh - 290px) * 1.619 * var(--fs-zoom)))!important}
+body.animation-half-bottom:not(.landscape-mode) .tactic-fs #simple-pitch{transform:translateY(-50%)}
+@media (max-width:700px){body.animation-half:not(.landscape-mode) .tactic-fs #simple-pitch{width:calc(100vw - 32px)!important}}

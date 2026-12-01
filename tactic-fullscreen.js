@@ -180,7 +180,8 @@
       for (let pass = 0; pass < 2; pass++) {
         const height = pitch.getBoundingClientRect().height;
         if (!height) break;
-        const section = host.closest(".tactic-plan-section");
+        // Animations too: measuring the real content lets the pitch grow back, not only shrink.
+        const section = host.closest(".tactic-plan-section, .terrain-simple-section");
         // scrollHeight is at least clientHeight: subtracting the pitch from it
         // prevents growth after a resize. Measure the actual flow children,
         // including the closed settings drawer, rather than that minimum.

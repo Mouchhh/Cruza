@@ -47,7 +47,7 @@ $('custom-step-add').onclick=()=>{
 };
 $('custom-clear').onclick=()=>{if(!confirm('Effacer les flèches de cette étape ?'))return;stopAnimation(true);simpleState.customSteps[simpleState.step]=[];customSelectStep(simpleState.step);};
 function customSetAction(id,x,y){
- const actions=simpleState.customSteps[simpleState.step],next={id,x:Math.max(5,Math.min(95,x)),y:Math.max(6,Math.min(93,y)),type:id==='ball'?'pass':'move'};
+ const actions=simpleState.customSteps[simpleState.step],next={id,x:Math.max(3,Math.min(97,x)),y:Math.max(2,Math.min(98,y)),type:id==='ball'?'pass':'move'};
  const index=actions.findIndex(a=>a.id===id);if(index<0)actions.push(next);else actions[index]=next;
 }
 $('simple-pitch').addEventListener('pointerdown',event=>{
@@ -61,7 +61,7 @@ $('simple-pitch').addEventListener('pointerdown',event=>{
  simpleLines.append(line);customArrowDrag={pointer:event.pointerId,id,line};$('simple-pitch').setPointerCapture(event.pointerId);
 },true);
 $('simple-pitch').addEventListener('pointermove',event=>{
- if(!customArrowDrag||customArrowDrag.pointer!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const [x,y]=simplePoint(event);customArrowDrag.line.setAttribute('x2',Math.max(5,Math.min(95,x)));customArrowDrag.line.setAttribute('y2',Math.max(6,Math.min(93,y)));
+ if(!customArrowDrag||customArrowDrag.pointer!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const [x,y]=simplePoint(event);customArrowDrag.line.setAttribute('x2',Math.max(3,Math.min(97,x)));customArrowDrag.line.setAttribute('y2',Math.max(2,Math.min(98,y)));
 },true);
 for(const type of ['pointerup','pointercancel'])$('simple-pitch').addEventListener(type,event=>{
  if(customArrowDrag?.pointer===event.pointerId){event.preventDefault();event.stopImmediatePropagation();if(type==='pointerup'){const [x,y]=simplePoint(event);customSetAction(customArrowDrag.id,x,y);}customArrowDrag=null;renderSimpleArrows();saveSimple();}
