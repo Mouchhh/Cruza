@@ -32,3 +32,11 @@ body.reports-mode .match-editor-bar:not(.report-editor-bar){display:none!importa
 /* Un bilan validé masque tout sauf son pavé (document-completion.css) : la liste doit passer devant. */
 html body.report-list.document-completed-report #after-match>#report-shelf{display:block!important}
 html body.report-list.document-completed-report #after-match>:not(#report-shelf){display:none!important}
+/* Séances : page « Mes séances » (training-shelf.js), même bandeau et mêmes filtres que Match et Bilans. */
+.training-shelf{margin:0 0 14px}
+.training-shelf>h2{margin:0 0 10px;font-size:1.25rem}
+#training-library-page>.training-step-heading,#training-library-page>.report-library,#training-library-page>.report-library+.hint{display:none!important}
+.training-shelf-todo-card{border-left:4px solid #b42318}
+.training-shelf-todo-card .primary{min-height:44px}
+#training-library-page>#training-shelf{grid-column:1/-1;width:100%}
+#training-library-page #training-create-session{display:none!important}
