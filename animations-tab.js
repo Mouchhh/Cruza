@@ -40,15 +40,19 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.querySelector('.terrain-simple-section').prepend(bar);
  // La liste de toutes les animations (écran d'arrivée de l'onglet).
  const panel=el('section','animation-shelf');panel.id='animation-shelf';panel.setAttribute('aria-labelledby','animation-shelf-title');
- const head=el('div','animation-shelf-head'),title=el('h2','','Mes animations');title.id='animation-shelf-title';
- const filterLabel=el('label','animation-shelf-filter','Phase'),filter=el('select');
- filter.append(new Option('Toutes les phases','all'),...phaseOptions());filterLabel.append(filter);
+ // Bandeau du haut : créer une animation. Dessous : la bibliothèque, filtrée par phase.
+ const banner=el('div','animation-shelf-banner'),bannerText=el('div','animation-shelf-banner-text');
+ bannerText.append(el('p','eyebrow','ANIMATIONS TACTIQUES'),el('h1','','Créer une animation'),el('p','','Préparez-la une fois, réutilisez-la dans toutes vos causeries.'));
  const create=el('button','primary','+ Créer une animation');create.type='button';
- create.onclick=()=>{$('tactical-animation-new').click();setEditing(true);};
+ // Créer ouvre directement l'éditeur en grand (« Ouvrir en grand pour modifier »).
+ create.onclick=()=>{$('tactical-animation-new').click();setEditing(true);$('simple-board').querySelector('.tactic-fs-open-button')?.click();};
+ banner.append(bannerText,create);
+ const title=el('h2','','Bibliothèque d’animations');title.id='animation-shelf-title';
+ let filter='all';
+ const chips=el('div','animation-shelf-filters');chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtrer par phase');
  const count=el('p','hint animation-shelf-count'),list=el('div','animation-shelf-list');
- head.append(title,filterLabel,create);panel.append(head,count,list);
+ panel.append(banner,title,chips,count,list);
  document.querySelector('.terrain-simple-section').prepend(panel);
- filter.onchange=paint;
  function pick(entry,control){$('simple-library').value=entry.id;simpleLibraryButtons();$(control).click();}
  function setPhase(entry,select){
   const next=simpleLibrary.map(e=>{if(e.id!==entry.id)return e;const copy={...e,updatedAt:new Date().toISOString()};if(select.value)copy.phase=select.value;else delete copy.phase;return copy;});
@@ -59,11 +63,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   simpleRefreshLibrary();
   const opened=simpleLibrary.find(e=>e.id===simpleState.sequenceId);
   current.textContent=opened?'Animation ouverte : '+opened.title:'Nouvelle animation · pas encore enregistrée';
-  const rows=simpleLibrary.filter(e=>filter.value==='all'||(e.phase||'')===filter.value);
-  count.textContent=simpleLibrary.length?rows.length+' animation'+(rows.length>1?'s':'')+(filter.value==='all'?'':' dans cette phase'):'';
+  chips.replaceChildren();
+  for(const [key,label] of [['all','Toutes'],...Object.entries(phases),['',OTHER]]){
+   const n=simpleLibrary.filter(e=>key==='all'||(e.phase||'')===key).length;
+   const chip=el('button','animation-shelf-chip',label+' · '+n);chip.type='button';chip.classList.toggle('is-empty',!n);chip.setAttribute('aria-pressed',String(key===filter));
+   chip.onclick=()=>{filter=key;paint();};chips.append(chip);
+  }
+  const rows=simpleLibrary.filter(e=>filter==='all'||(e.phase||'')===filter);
+  count.textContent=simpleLibrary.length?rows.length+' animation'+(rows.length>1?'s':'')+(filter==='all'?'':' dans cette phase'):'';
   list.replaceChildren();
   for(const entry of rows){
    const row=el('article','animation-shelf-row'),name=el('strong','',entry.title),select=el('select');
+   row.dataset.phase=entry.phase||'other';
    if(entry.id===simpleState.sequenceId){row.classList.add('is-open');name.append(el('span','animation-shelf-open',' · ouverte'));}
    select.append(...phaseOptions());select.value=entry.phase||'';select.setAttribute('aria-label','Phase · '+entry.title);select.onchange=()=>setPhase(entry,select);
    const edit=el('button','export','Modifier'),remove=el('button','export animation-shelf-delete','Supprimer');edit.type=remove.type='button';
@@ -71,7 +82,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    // Déjà ouverte : pas de confirmation, on la montre simplement.
    edit.onclick=()=>{if(simpleState.sequenceId!==entry.id)pick(entry,'simple-sequence-open');if(simpleState.sequenceId===entry.id)setEditing(true);};
    remove.onclick=()=>pick(entry,'simple-sequence-delete');
-   row.append(name,select,edit,remove);list.append(row);
+   const actions=el('div','animation-shelf-actions');actions.append(edit,remove);
+   row.append(name,select,actions);list.append(row);
   }
   if(!rows.length)list.append(el('p','hint',simpleLibrary.length?'Aucune animation dans cette phase.':'Aucune animation enregistrée. Créez-en une : elle servira dans toutes vos causeries.'));
  }

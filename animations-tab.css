@@ -7,25 +7,32 @@ body.animations-list #terrain-flow>.flow-footer,body.animations-list #landscape-
 .animation-editor-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;color:#142d50}
 .animation-editor-bar button{min-height:40px}
 .animation-editor-current{overflow-wrap:anywhere}
-.animation-shelf{background:#fff;border:1px solid #dce5ef;border-radius:14px;padding:16px 18px;margin:0 0 16px;color:#142d50}
-.animation-shelf-head{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
-.animation-shelf-head h2{margin:0;flex:1 1 160px;font-size:1.25rem}
-.animation-shelf-filter{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
-.animation-shelf select,.animation-shelf button{min-height:44px}
-.animation-shelf-count{margin:10px 0 4px}
-.animation-shelf-list{display:grid;gap:8px}
-.animation-shelf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,200px) auto auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5eaf1;border-radius:10px}
-.animation-shelf-row.is-open{border-color:#2855a2;background:#f3f7fd}
-.animation-shelf-row strong{overflow-wrap:anywhere}
+.animation-shelf{color:#142d50;margin:0 0 16px}
+.animation-shelf-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:22px 24px;margin:0 0 22px;border-radius:16px;background:linear-gradient(110deg,#142d50 0%,#2855a2 100%);color:#fff}
+.animation-shelf-banner-text{min-width:0;flex:1 1 260px}
+.animation-shelf-banner .eyebrow{margin:0 0 4px;color:#c9d8f0;font-size:.72rem;letter-spacing:.08em;font-weight:700}
+.animation-shelf-banner h1{margin:0;font-size:1.6rem;color:#fff}
+.animation-shelf-banner p{margin:4px 0 0;color:#e3ecf8}
+html body .animation-shelf .animation-shelf-banner button.primary{min-height:48px;padding:0 22px;background:#fff;color:#142d50;border-color:#fff;font-weight:700}
+.animation-shelf>h2{margin:0 0 10px;font-size:1.25rem}
+.animation-shelf-filters{display:flex;flex-wrap:wrap;gap:8px}
+.animation-shelf-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #cbd8e7;background:#fff;color:#142d50;font:inherit;font-size:.9rem;cursor:pointer}
+.animation-shelf-chip[aria-pressed="true"]{background:#2855a2;border-color:#2855a2;color:#fff}
+.animation-shelf-count{margin:12px 0 8px}
+.animation-shelf-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.animation-shelf-row{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #dce5ef;border-left:4px solid #8aa0bd;border-radius:12px;background:#fff}
+.animation-shelf-row[data-phase="defensive"]{border-left-color:#e31b23}
+.animation-shelf-row[data-phase="offDef"]{border-left-color:#b45309}
+.animation-shelf-row[data-phase="offensive"]{border-left-color:#0055a5}
+.animation-shelf-row[data-phase="defOff"]{border-left-color:#247342}
+.animation-shelf-row[data-phase="setPiecesFor"],.animation-shelf-row[data-phase="setPiecesAgainst"]{border-left-color:#6b3fa0}
+.animation-shelf-row.is-open{background:#f3f7fd}
+.animation-shelf-row strong{overflow-wrap:anywhere;font-size:1.02rem}
+.animation-shelf select,.animation-shelf-actions button{min-height:44px}
+.animation-shelf-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .animation-shelf-open{font-weight:400;color:#2855a2}
 .animation-shelf-delete{color:#b42318}
-@media (max-width:640px){
- .animation-shelf{padding:12px}
- .animation-shelf-head h2{flex-basis:100%}
- .animation-shelf-head>*{flex:1 1 auto}
- .animation-shelf-row{grid-template-columns:1fr 1fr}
- .animation-shelf-row strong,.animation-shelf-row select{grid-column:1/-1}
-}
+@media (max-width:640px){.animation-shelf-banner{padding:18px}.animation-shelf-banner .primary{width:100%}.animation-shelf-banner h1{font-size:1.35rem}}
 /* Bandeau Ressources de l'Accueil (coach-resources.js). */
 .resources-teaser{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 16px;width:100%;margin:0 0 16px;padding:16px 20px;text-align:left;border:1px solid #dce5ef;border-radius:16px;background:linear-gradient(100deg,#fff 0%,#f3f7fd 100%);color:#142d50;cursor:pointer;font:inherit}
 .resources-teaser:hover,.resources-teaser:focus-visible{border-color:#2855a2}
@@ -41,3 +48,5 @@ body.animations-list #terrain-flow>.flow-footer,body.animations-list #landscape-
 @media (max-width:640px){.resources-teaser{grid-template-columns:auto minmax(0,1fr)}.resources-teaser-more{grid-column:2;grid-row:auto}}
 /* L’Accueil minimal masque les blocs ajoutés (home-welcome.css) : le bandeau reste visible. */
 body.home-mode #home-page-0>#home-resources-teaser{display:grid!important}
+.animation-shelf-chip.is-empty:not([aria-pressed="true"]){color:#7a8aa3;border-style:dashed}
+@media (max-width:640px){.animation-shelf-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.animation-shelf-chip{flex:0 0 auto}}
