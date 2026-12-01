@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Deux écrans : la liste seule, puis l'animation ouverte en grand (le terrain garde toute la hauteur).
  // Tout autre accès aux animations (liens, restauration, « Créer une animation » de la causerie) ouvre l'éditeur.
  let editing=true;
- function setEditing(value){editing=value;syncNavigation();paint();window.scrollTo({top:0});}
+ function setEditing(value){editing=value;syncNavigation();paint();window.scrollTo({top:0});requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));} // recalcule la taille du terrain (barre de lecture au-dessus)
  $('mode-simple').addEventListener('click',()=>{editing=true;});
  function syncNavigation(){
   const on=inAnimations();body.classList.toggle('animations-list',on&&!editing);
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  // Éditeur compact : la bibliothèque est la page d'arrivée, donc ni « Nouvelle animation », ni « Mes animations
  // enregistrées », ni PDF ici. Annuler / Rétablir / Réinitialiser rejoignent les outils de dessin.
- for(const button of document.querySelectorAll('#simple-board .tactic-compact-actions button'))if(button.textContent.includes('PDF'))button.hidden=true;
+ for(const button of document.querySelectorAll('#simple-board .tactic-compact-actions button'))if(/PDF|Lire/.test(button.textContent))button.hidden=true; // la lecture est au-dessus du terrain
  $('simple-sequence-save').textContent='Enregistrer';
  function arrangeTools(){
   const tools=document.querySelector('#simple-board .custom-sequence-tools'),history=document.querySelector('[data-terrain-history="simple"]');
@@ -97,6 +97,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const row=el('div','animation-edit-history');row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
   $('simple-reset').title='Remet le terrain de départ (les animations enregistrées sont conservées)';
   row.append(history,$('simple-reset'));tools.prepend(row);
+  // Lecture (lire, cette étape, pause, revenir au départ) : collée au-dessus du terrain, jamais dans la colonne qui défile.
+  const layout=document.querySelector('#simple-board .simple-layout'),controls=document.querySelector('#simple-board .animation-controls');
+  if(layout&&controls){controls.classList.add('animation-playbar');layout.prepend(controls);}
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
  const savesBefore=renderSaves;

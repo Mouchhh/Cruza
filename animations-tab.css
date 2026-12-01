@@ -65,3 +65,16 @@ body.home-mode #home-page-0>#home-resources-teaser{display:grid!important}
 /* Barre vide une fois Annuler/Rétablir/Réinitialiser déplacés (ses autres boutons sont déjà masqués). */
 #simple-board>.simple-toolbar{display:none!important}
 .animation-edit-history button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:400px){.animation-edit-history button{font-size:.8rem}}
+/* Barre de lecture au-dessus du terrain (déplacée dans .simple-layout). */
+#simple-board .animation-playbar{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:0 0 8px;padding:6px 0;border:0}
+#simple-board .animation-playbar button{min-height:40px;padding:0 12px;font-size:.85rem;font-weight:600;border-radius:999px}
+#simple-board .animation-playbar label{display:none!important}
+/* Le terrain laisse la place à la barre de lecture en plein écran. */
+html body .tactic-fs #simple-pitch{width:calc((100dvh - 160px) * .8095 * var(--fs-zoom))!important}
+html body.landscape-mode .tactic-fs #simple-pitch{width:calc((100dvh - 160px) * 1.2353 * var(--fs-zoom))!important}
+@media (max-width:700px){html body .tactic-fs #simple-pitch,html body.landscape-mode .tactic-fs #simple-pitch{width:min(calc(100vw - 32px),calc(50dvh * .8095))!important}#simple-board .animation-playbar button{padding:0 10px;font-size:.8rem}}
+/* Encart nom / phase plus petit. */
+#simple-board .simple-library-panel{padding:10px 12px!important;gap:6px 8px}
+#simple-board .simple-library-panel label{font-size:.8rem}
+#simple-board .simple-library-panel input,#simple-board .simple-library-panel select{min-height:38px!important;height:38px;padding:0 10px!important;font-size:.92rem!important;margin-top:3px}
+#simple-board .simple-library-panel #simple-sequence-save{min-height:38px;height:38px;padding:0 12px;font-size:.85rem}
