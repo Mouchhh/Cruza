@@ -33,6 +33,25 @@ function squadIdentityBadges(player, stats = null) {
   strip.append(status);
   return strip;
 }
+function squadSessionAttendance(entries) {
+  const pointed = entries.filter((entry) => entry.status === "present" || entry.status === "absent");
+  if (!pointed.length) return null;
+  const details = el("details", "squad-session-attendance");
+  const present = pointed.filter((entry) => entry.status === "present").length;
+  details.append(el("summary", "", "Séances · " + present + "/" + pointed.length + " présences"));
+  const list = el("ul");
+  const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+  for (const entry of pointed.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))) {
+    const line = el("li");
+    line.append(
+      el("span", "", date.format(new Date(entry.date + "T12:00:00Z")) + " · " + entry.time),
+      el("strong", "", entry.status === "present" ? "Présent" : "Absent"),
+    );
+    list.append(line);
+  }
+  details.append(list);
+  return details;
+}
 document.addEventListener("DOMContentLoaded", () => {
   const categoryLabel = el("label", "report-field", "Catégorie principale"),
     category = el("input");
@@ -111,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     filterLabel.hidden = values.length < 2;
     const statistics = playerStatsSeasonSnapshot(
       playerStatsCurrentSeason(),
+      { includeUpcomingAttendance: true },
     ).players;
     for (const card of squadList.querySelectorAll(
       "[data-player-id], [data-composition-player-id]",
@@ -122,9 +142,17 @@ document.addEventListener("DOMContentLoaded", () => {
           );
       if (!player) continue;
       card.querySelector(".squad-identity-badges")?.remove();
-      card
-        .querySelector(".squad-player-info")
-        ?.append(squadIdentityBadges(player, statistics.get(player.id)));
+      const previous = card.querySelector(".squad-session-attendance");
+      const wasOpen = previous?.open;
+      previous?.remove();
+      const info = card.querySelector(".squad-player-info");
+      const stats = statistics.get(player.id);
+      info?.append(squadIdentityBadges(player, stats));
+      const attendance = stats && squadSessionAttendance(stats.attendance.entries);
+      if (attendance) {
+        attendance.open = !!wasOpen;
+        info?.append(attendance);
+      }
       card.hidden =
         !!filter.value && squadPlayerCategory(player) !== filter.value;
     }

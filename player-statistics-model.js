@@ -190,6 +190,7 @@ function playerStatsSeasonSnapshot(
     reports = reportLibrary,
     trainings = trainingLibrary,
     now = playerStatsNow(),
+    includeUpcomingAttendance = false,
   } = {},
 ) {
   const rosterIds = new Set(roster.map((p) => p.id));
@@ -272,7 +273,7 @@ function playerStatsSeasonSnapshot(
       a.date !== session.date ||
       a.time !== session.time ||
       !playerStatsInSeason(session.date, year) ||
-      session.date + "T" + session.time > now.day + "T" + now.time
+      (!includeUpcomingAttendance && session.date + "T" + session.time > now.day + "T" + now.time)
     )
       continue;
     const key = session.date + "T" + session.time,

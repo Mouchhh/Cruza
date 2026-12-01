@@ -72,3 +72,25 @@
     font-size: 16px;
   }
 }
+
+.squad-session-attendance {
+  margin-top: 6px;
+  color: #284564;
+  font-size: 12px;
+}
+.squad-session-attendance summary {
+  cursor: pointer;
+  padding: 5px 0;
+  font-weight: 600;
+}
+.squad-session-attendance ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.squad-session-attendance li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 3px 0;
+}
