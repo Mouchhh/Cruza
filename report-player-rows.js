@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!events.length) {
       const empty = el('div', 'report-panel report-row-attendance-empty');
       empty.setAttribute('role', 'status');
-      const end = options.cutoff.split('-').reverse().join('/');
+      const end = (options.cutoff || options.to).split('-').reverse().join('/'); // week() donne « to », pas « cutoff »
       empty.append(el('p', '', 'Aucune séance de l’agenda pour cette équipe du ' + options.from.split('-').reverse().join('/') + ' au ' + end + '. Les jours de présence apparaissent quand les entraînements sont programmés sur cette semaine.'));
       if (!trainingDateValid(currentReport.info.date)) empty.append(el('p', 'hint', 'Le bilan n’a pas encore de date de match : la semaine actuelle est affichée. Renseignez la date du match pour retrouver ses séances.'));
       const configure = el('button', 'export', 'Configurer les jours de séance');

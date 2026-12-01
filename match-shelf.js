@@ -10,7 +10,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const inMatch = () => !otherViews.some((c) => body.classList.contains(c));
   let listing = false;
   const sync = () => body.classList.toggle("match-list", listing && inMatch());
-  new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => {
+    sync();
+    // L'ancien pavé « Causerie enregistrée » est retiré : une causerie validée ouverte par l'agenda ou l'Accueil
+    // passe en « Relire / modifier » au lieu d'afficher une page vide.
+    if (!listing && inMatch() && body.classList.contains("document-completed-causerie")) documentCompletionBeginEdit("causerie");
+  }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("document-completed", (event) => {
+    if (event.detail?.kind === "causerie") showList();
+  });
   function showList() {
     listing = true;
     paint();
@@ -47,10 +55,22 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const dateLabel = (day, options = { weekday: "short", day: "numeric", month: "short" }) =>
-    day ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(new Date(day + "T12:00:00Z")) : "Date à préciser";
+    /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(new Date(day + "T12:00:00Z")) : "Date à préciser";
+  const norm = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  // Le champ « adversaire » sert souvent de notes (« 3e du classement… ») : on lit d'abord l'intitulé du match.
   const opponentOf = (board) => {
-    const p = board.matchPreparation || {};
-    return (p.opponent || p.match || board.title || "").split("\n")[0].trim() || "Match sans adversaire";
+    const p = board.matchPreparation || {},
+      own = [board.team, typeof clubDisplayName === "function" ? clubDisplayName() : ""].map(norm).filter(Boolean),
+      label = String(p.match || board.title || "").split("\n")[0].replace(/\s*\(\d{2}\/\d{2}\/\d{4}\)\s*$/, "").trim(),
+      parts = label.split(/\s+(?:–|—|-|\/|×|x|vs\.?)\s+/i).map((t) => t.trim()).filter(Boolean),
+      other = parts.length > 1 ? parts.find((t) => !own.includes(norm(t))) : "";
+    return other || (parts.length === 1 ? parts[0] : "") || String(p.opponent || "").split("\n")[0].trim() || "Match sans adversaire";
+  };
+  const eventOpponent = (event) => {
+    const f = event.fff;
+    // Import FFF : « opponent », ou domicile/extérieur, ou seulement un titre (CSV).
+    const fromFixture = f && (f.opponent || (f.home && f.away ? (f.home === f.team ? f.away : f.home) : "") || f.title);
+    return fromFixture || String(event.title || "").split(" / ").pop() || "Match";
   };
   const completed = (board) => typeof documentCompletionIsCompleted === "function" && documentCompletionIsCompleted("causerie", board);
   function causeries() {
@@ -110,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const f = match.fff,
-      opponent = f ? f.opponent || (f.home === f.team ? f.away : f.home) : String(match.title || "").split(" / ").pop(),
+      opponent = eventOpponent(match),
       home = f ? f.home === f.team : null;
     let board = null;
     try {
@@ -119,7 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
       board = null;
     }
     bannerText.append(
-      el("h1", "", board ? opponentOf(board) : opponent || "Prochain match"),
+      el("h1", "", f ? opponent : board ? opponentOf(board) : opponent || "Prochain match"),
       el("p", "", [dateLabel(match.date, { weekday: "long", day: "numeric", month: "long" }), match.time, home === null ? "" : home ? "Domicile" : "Extérieur"].filter(Boolean).join(" · ")),
     );
     const prepare = el("button", "primary", board ? (completed(board) ? "Ouvrir la causerie" : "Reprendre la causerie") : "Préparer la causerie");
@@ -131,18 +151,41 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     bannerActions.append(prepare);
   }
+  // Matchs à venir de l'agenda qui n'ont pas encore de causerie.
+  function toPrepare(today) {
+    let events = [];
+    try {
+      events = agendaCalendarAllEvents({ from: today, to: agendaCalendarAdd(today, 180) }).filter((e) => e.kind === "match" && e.date >= today);
+    } catch {
+      events = [];
+    }
+    return events.filter((e) => {
+      try {
+        return !agendaEventBoard(e);
+      } catch {
+        return true;
+      }
+    });
+  }
+  function prepare(event) {
+    showEditor();
+    if (typeof agendaEventCauserie === "function") agendaEventCauserie(event, event.date);
+    else event.open?.();
+  }
   function paint() {
     paintBanner();
     const today = homeClubNow().day,
+      todo = toPrepare(today),
       rows = causeries(),
       upcoming = (b) => !b.matchPreparation?.date || b.matchPreparation.date >= today;
     chips.replaceChildren();
-    for (const [key, label, test] of [
-      ["upcoming", "À venir", upcoming],
-      ["past", "Passées", (b) => !upcoming(b)],
-      ["all", "Toutes", () => true],
+    for (const [key, label, test, extra] of [
+      ["upcoming", "À venir", upcoming, todo.length],
+      ["todo", "À préparer", () => false, todo.length],
+      ["past", "Passées", (b) => !upcoming(b), 0],
+      ["all", "Toutes", () => true, todo.length],
     ]) {
-      const n = rows.filter(test).length,
+      const n = rows.filter(test).length + extra,
         chip = el("button", "animation-shelf-chip", label + " · " + n);
       chip.type = "button";
       chip.classList.toggle("is-empty", !n);
@@ -153,9 +196,20 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       chips.append(chip);
     }
-    const shown = rows.filter((b) => filter === "all" || (filter === "upcoming" ? upcoming(b) : !upcoming(b)));
-    count.textContent = shown.length + " causerie" + (shown.length > 1 ? "s" : "");
+    const shown = filter === "todo" ? [] : rows.filter((b) => filter === "all" || (filter === "upcoming" ? upcoming(b) : !upcoming(b))),
+      planned = ["upcoming", "todo", "all"].includes(filter) ? todo : [];
+    count.textContent = shown.length + planned.length + " match" + (shown.length + planned.length > 1 ? "s" : "");
     list.replaceChildren();
+    for (const event of planned) {
+      const row = el("article", "animation-shelf-row match-shelf-row"),
+        action = el("button", "primary", "Préparer la causerie");
+      row.dataset.phase = "todo";
+      action.type = "button";
+      action.setAttribute("aria-label", "Préparer la causerie · " + eventOpponent(event));
+      action.onclick = () => prepare(event);
+      row.append(el("strong", "", eventOpponent(event)), el("p", "match-shelf-meta", [dateLabel(event.date), event.time, "Agenda"].filter(Boolean).join(" · ")), el("span", "match-shelf-status is-todo", "À préparer"), action);
+      list.append(row);
+    }
     for (const board of shown) {
       const done = completed(board),
         row = el("article", "animation-shelf-row match-shelf-row");
@@ -170,8 +224,8 @@ document.addEventListener("DOMContentLoaded", () => {
       row.append(name, meta, status, openButton);
       list.append(row);
     }
-    if (!shown.length)
-      list.append(el("p", "hint", filter === "upcoming" ? "Aucune causerie pour un match à venir. Préparez celle du prochain match avec le bandeau ci-dessus." : "Aucune causerie ici."));
+    if (!shown.length && !planned.length)
+      list.append(el("p", "hint", filter === "past" ? "Aucune causerie passée." : "Aucun match à venir : ajoutez vos matchs dans l’agenda."));
   }
 
   // ---------- Barre de l'éditeur ----------

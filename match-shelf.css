@@ -29,3 +29,6 @@ body.reports-mode .match-editor-bar:not(.report-editor-bar){display:none!importa
 #document-completion-report,#report-season{display:none!important}
 /* Dans un bilan ouvert : la page d'arrivée remplace « Mes bilans » (menu) et « Nouveau bilan ». */
 #after-match .report-header-library,#after-match #report-new{display:none!important}
+/* Un bilan validé masque tout sauf son pavé (document-completion.css) : la liste doit passer devant. */
+html body.report-list.document-completed-report #after-match>#report-shelf{display:block!important}
+html body.report-list.document-completed-report #after-match>:not(#report-shelf){display:none!important}

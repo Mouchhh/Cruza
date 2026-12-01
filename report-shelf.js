@@ -8,7 +8,15 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!root || !reportsButton) return;
   let listing = false;
   const sync = () => body.classList.toggle("report-list", listing && body.classList.contains("reports-mode"));
-  new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => {
+    sync();
+    // L'ancien pavé « Bilan enregistré » est retiré : un bilan validé ouvert passe en « Relire / modifier »
+    // au lieu d'une page vide (document-completion.css masque tout le reste quand il est validé).
+    if (!listing && body.classList.contains("reports-mode") && body.classList.contains("document-completed-report")) documentCompletionBeginEdit("report");
+  }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("document-completed", (event) => {
+    if (event.detail?.kind === "report") showList();
+  });
   function showList() {
     listing = true;
     paint();
@@ -41,10 +49,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const dateLabel = (day, options = { weekday: "short", day: "numeric", month: "short" }) =>
-    day ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(new Date(day + "T12:00:00Z")) : "Date à préciser";
+    /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(new Date(day + "T12:00:00Z")) : "Date à préciser";
   const eventOpponent = (event) => {
     const f = event.fff;
-    if (f) return f.opponent || (f.home === f.team ? f.away : f.home);
+    if (f) return f.opponent || (f.home && f.away ? (f.home === f.team ? f.away : f.home) : "") || f.title || "Match";
     let board = null;
     try {
       board = agendaEventBoard(event);
