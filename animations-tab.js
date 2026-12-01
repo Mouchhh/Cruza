@@ -118,6 +118,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  const toolsBefore=renderCustomTools;
  renderCustomTools=function(...args){const value=toolsBefore.apply(this,args);paintSteps();return value;};
+ // Une flèche tracée est enregistrée sans repeindre les outils : on remet la barre à jour (« Vider » cliquable tout de suite).
+ const saveBeforeSteps=saveSimple;
+ saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
  $('simple-pitch').after(steps,stepHint);paintSteps();
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
