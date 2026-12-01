@@ -1,0 +1,18 @@
+/* Match : page d'arrivée « Mes causeries » (match-shelf.js), mêmes cartes que l'onglet Animations. */
+#match-shelf,.match-editor-bar{display:none}
+body.match-list #match-shelf{display:block}
+body.match-list #terrain-flow,body.match-list #task-section-navigation,body.match-list #landscape-toggle{display:none!important}
+body:not(.match-list):not(.simple-mode):not(.home-mode):not(.training-mode):not(.reports-mode):not(.coach-agenda-mode):not(.club-network-mode):not(.resources-mode):not(.squad-mode) .match-editor-bar{display:flex}
+.match-shelf-banner-actions{display:flex;flex-wrap:wrap;gap:10px}
+.match-shelf-row[data-phase="done"]{border-left-color:#247342}
+.match-shelf-row[data-phase="open"]{border-left-color:#b45309}
+.match-shelf-meta{margin:0;color:#4a5d78;font-size:.9rem}
+.match-shelf-status{align-self:flex-start;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.match-shelf-status.is-done{background:#e6f4ea;color:#1d5e33}
+.match-shelf-status.is-open{background:#fdf1e3;color:#8a4a06}
+.match-shelf-row .primary{min-height:44px}
+.match-shelf-loose{margin-top:14px;min-height:44px}
+/* La bibliothèque remplace le pavé « Causerie enregistrée », le menu « Mes causeries enregistrées » et « Nouveau match ». */
+#document-completion-causerie,#causerie-archive-strip>label,#causerie-archive-resume,#match-new{display:none!important}
+.match-editor-bar{flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;color:#142d50}
+.match-editor-bar button{min-height:40px}
