@@ -16,3 +16,16 @@ body:not(.match-list):not(.simple-mode):not(.home-mode):not(.training-mode):not(
 #document-completion-causerie,#causerie-archive-strip>label,#causerie-archive-resume,#match-new{display:none!important}
 .match-editor-bar{flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;color:#142d50}
 .match-editor-bar button{min-height:40px}
+/* Bilans : page d'arrivée « Mes bilans » (report-shelf.js), même présentation que « Mes causeries ». */
+#report-shelf,.report-editor-bar{display:none!important}
+body.report-list #report-shelf{display:block!important}
+html body.report-list.reports-mode.task-navigation #after-match>:not(#report-shelf),body.report-list #after-match>:not(#report-shelf),body.report-list #task-section-navigation,body.report-list .report-flow-footer{display:none!important}
+body.reports-mode:not(.report-list) .report-editor-bar{display:flex!important}
+body.reports-mode .match-editor-bar:not(.report-editor-bar){display:none!important}
+.match-shelf-row[data-phase="todo"]{border-left-color:#b42318}
+.match-shelf-status.is-todo{background:#fdecea;color:#8f1d15}
+.match-shelf-missing{background:transparent!important;color:#fff!important;border:1px solid #ffffff99!important;min-height:48px}
+/* La page d'arrivée remplace le pavé « Bilan enregistré » et la liste « Matchs de la saison ». */
+#document-completion-report,#report-season{display:none!important}
+/* Dans un bilan ouvert : la page d'arrivée remplace « Mes bilans » (menu) et « Nouveau bilan ». */
+#after-match .report-header-library,#after-match #report-new{display:none!important}
