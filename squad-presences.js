@@ -2,7 +2,7 @@
 // Il écrit dans le même pointage que les séances (session.attendance), donc les statistiques et le suivi des joueurs le lisent.
 document.addEventListener("DOMContentLoaded", () => {
   const tabs = document.querySelector(".squad-followup-tabs");
-  if (!tabs || typeof squadPlayers !== "function" || typeof agendaCalendarAllEvents !== "function") return;
+  if (!tabs || typeof squadPlayers !== "function" || !window.playerAttendanceSessions) return;
   const [rosterTab, followTab] = [...tabs.querySelectorAll("button")];
   const presenceTab = el("button", "export", "Présences");
   presenceTab.type = "button";
@@ -28,44 +28,37 @@ document.addEventListener("DOMContentLoaded", () => {
       ? a.getUTCDate() + " — " + fmt(end, { day: "numeric", month: "long", year: "numeric" })
       : fmt(start, { day: "numeric", month: "long" }) + " — " + fmt(end, { day: "numeric", month: "long", year: "numeric" });
   }
-  const isKeeper = (player) => /gard|gb|goal/i.test(squadPlayerPositions(player).join(" "));
-  // Séances enregistrées de la semaine (celles qui peuvent porter un pointage).
+  const attendance = window.playerAttendanceSessions;
   function sessions() {
-    try {
-      return agendaCalendarAllEvents({ from: weekStart, to: agendaCalendarAdd(weekStart, 6) })
-        .filter((e) => e.kind === "training" && e.session && !e.recurring && e.date >= weekStart && e.date <= agendaCalendarAdd(weekStart, 6))
-        .map((e) => e.session)
-        .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i)
-        .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
-    } catch {
-      return [];
-    }
+    return attendance.events({ from: weekStart, to: agendaCalendarAdd(weekStart, 6), includeFuture: true })
+      .reverse()
+      .map((event) => ({
+        ...event,
+        id: attendance.occurrenceKey(event),
+        session: attendance.sessionFor(event),
+      }));
   }
-  const statusOf = (session, player) => session.attendance?.rows?.find((r) => r.squadPlayerId === player.id || r.id === player.id)?.status || "uncertain";
-  function save(session, changes) {
-    if (!session.time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(session.time)) return notify("Ajoutez un horaire à cette séance pour pointer les présences.");
-    const players = squadPlayers(),
-      rows = players.map((p) => ({
-        id: p.id,
-        squadPlayerId: p.id,
-        name: String(p.name || "").slice(0, 100),
-        status: changes.has(p.id) ? changes.get(p.id) : statusOf(session, p),
-        keeper: isKeeper(p),
-        included: true,
-      })),
-      record = { version: 1, source: "manual", date: session.date, time: session.time, validatedAt: new Date().toISOString(), rows };
-    if (!trainingAttendanceValid(record)) return notify("Pointage non enregistré : vérifiez les noms des joueurs.");
-    const old = trainingLibrary,
-      next = old.map((s) => (s.id === session.id ? { ...s, attendance: record, updatedAt: new Date().toISOString() } : s));
+  function statusOf(slot, player) {
+    const record = slot.session?.attendance;
+    if (record?.date !== slot.date || record.time !== slot.time) return "uncertain";
+    return record.rows.find((row) => row.included && (row.squadPlayerId === player.id || row.id === player.id))?.status || "uncertain";
+  }
+  function save(slot, changes, expectedOwner) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time)) return notify("Ajoutez un horaire à cette séance pour pointer les présences.");
     try {
-      coachStorageSet("vestiaire-training-library", JSON.stringify(next));
-      trainingLibrary = next;
-      if (currentTraining.id === session.id) currentTraining = { ...currentTraining, attendance: record };
-      document.dispatchEvent(new CustomEvent("training-library-updated"));
-    } catch {
-      return notify("Pointage non enregistré : le stockage est indisponible.");
+      attendance.commit({
+        options: { date: slot.date, includeFuture: true },
+        expectedOwner,
+        batches: [{
+          key: slot.id,
+          baseline: JSON.stringify(slot.session || null),
+          responses: [...changes].map(([playerId, status]) => ({ playerId, status })),
+        }],
+      });
+    } catch (error) {
+      notify(error.message || "Le pointage n’a pas pu être enregistré.");
+      paint();
     }
-    paint();
   }
   function paint() {
     if (!active) return;
@@ -95,14 +88,15 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     head.append(prev, label, next, today);
     panel.append(el("h3", "squad-presences-title", "Chaque joueur compte."), el("p", "hint", "Les séances de la semaine, pour tout l’effectif. Touchez P (présent) ou A (absent) ; un second toucher efface."), head);
-    const players = squadPlayers(),
+    const expectedOwner = activeCoach.id + ":" + activeCoachTeam.id,
+      players = squadPlayers(),
       list = sessions();
     if (!players.length) {
       panel.append(el("p", "report-panel", "Aucun joueur dans cette équipe : ajoutez-les dans l’onglet Effectif."));
       return;
     }
     if (!list.length) {
-      panel.append(el("p", "report-panel", "Aucune séance enregistrée cette semaine. Préparez-en une depuis l’agenda."));
+      panel.append(el("p", "report-panel", "Aucune séance prévue cette semaine."));
       return;
     }
     if (phoneQuery.matches) {
@@ -129,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         top = el("div", "squad-presences-cardhead"),
         all = el("button", "squad-presences-allbtn", "Tous présents");
       all.type = "button";
-      all.onclick = () => save(session, new Map(players.map((p) => [p.id, "present"])));
+      all.onclick = () => save(session, new Map(players.map((p) => [p.id, "present"])), expectedOwner);
       const titles = el("div", "squad-presences-cardtitle");
       titles.append(el("strong", "", session.title || "Séance"), el("small", "", present + "/" + players.length + " présents"));
       top.append(titles, all);
@@ -144,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
           button.type = "button";
           button.setAttribute("aria-pressed", String(current === status));
           button.setAttribute("aria-label", name + " · " + player.name);
-          button.onclick = () => save(session, new Map([[player.id, current === status ? "uncertain" : status]]));
+          button.onclick = () => save(session, new Map([[player.id, current === status ? "uncertain" : status]]), expectedOwner);
           buttons.append(button);
         }
         row.append(buttons);
@@ -162,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
         present = players.filter((p) => statusOf(session, p) === "present").length,
         all = el("button", "squad-presences-all", "Tous présents");
       all.type = "button";
-      all.onclick = () => save(session, new Map(players.map((p) => [p.id, "present"])));
+      all.onclick = () => save(session, new Map(players.map((p) => [p.id, "present"])), expectedOwner);
       col.append(el("b", "", fmt(session.date, { weekday: "short", day: "numeric", month: "short" }) + (session.time ? " · " + session.time : "")), el("small", "", present + "/" + players.length + " présents"), all);
       header.append(col);
     }
@@ -178,7 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
           button.type = "button";
           button.setAttribute("aria-pressed", String(current === status));
           button.setAttribute("aria-label", name + " · " + player.name + " · " + session.date);
-          button.onclick = () => save(session, new Map([[player.id, current === status ? "uncertain" : status]]));
+          button.onclick = () => save(session, new Map([[player.id, current === status ? "uncertain" : status]]), expectedOwner);
           cell.append(button);
         }
         row.append(cell);
@@ -205,10 +199,17 @@ document.addEventListener("DOMContentLoaded", () => {
   rosterTab?.addEventListener("click", () => active && setActive(false));
   // Un clic() imbriqué sur le même bouton est ignoré par le navigateur : le Suivi s'est déjà affiché lui-même.
   followTab?.addEventListener("click", () => active && setActive(false));
+  document.addEventListener("attendance-saved", (event) => {
+    const slot = event.detail?.latest;
+    if (slot) {
+      weekStart = mondayOf(slot.date);
+      phoneSession = attendance.occurrenceKey(slot);
+    }
+    paint();
+  });
   document.addEventListener("training-library-updated", () => active && paint());
   document.addEventListener("coach-teams-updated", () => active && paint());
   // Premier onglet : la page s'ouvre sur les présences.
-  const open = typeof openCoachSquad === "function" ? openCoachSquad : null;
   setActive(true);
   rosterTab?.setAttribute("aria-pressed", "false");
 });

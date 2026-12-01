@@ -26,12 +26,12 @@
         ))
     );
   }
-  function events({ year, date, cutoff, from, includeFuture = false }) {
+  function events({ year, date, cutoff, from, to, includeFuture = false }) {
     const now = playerStatsNow(),
       end = year + 1 + "-06-30";
     const range = {
       from: date || from || year + "-07-01",
-      to: date || (cutoff && cutoff < end ? cutoff : end),
+      to: date || to || (cutoff && cutoff < end ? cutoff : end),
     };
     const merged = new Map();
     // Use the same resolved appointments as the calendar: exceptions, edits and team scope included.
@@ -78,6 +78,10 @@
           "Des présences sont modifiées dans la séance ouverte. Enregistrez-les avant de poursuivre.",
         );
       const session = stored ? structuredClone(stored) : newTraining();
+      if (!stored) {
+        delete session.agendaLink;
+        if (event.recurring) trainingAgendaAttach(session, event);
+      }
       session.date = event.date;
       session.time = event.time;
       session.title = event.title.slice(0, 100);
@@ -154,7 +158,10 @@
     renderTrainingLibrary();
     renderCoachAgenda();
     if (typeof playerStatsRefresh === "function") playerStatsRefresh();
-    document.dispatchEvent(new Event("attendance-saved"));
+    const latest = updated.reduce((a, b) => occurrenceKey(a) > occurrenceKey(b) ? a : b);
+    document.dispatchEvent(new CustomEvent("attendance-saved", {
+      detail: { latest: { date: latest.date, time: latest.time } },
+    }));
   }
   function open(options = {}) {
     if ($("player-attendance-sessions")?.open) return;
