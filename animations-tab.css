@@ -50,3 +50,18 @@ html body .animation-shelf .animation-shelf-banner button.primary{min-height:48p
 body.home-mode #home-page-0>#home-resources-teaser{display:grid!important}
 .animation-shelf-chip.is-empty:not([aria-pressed="true"]){color:#7a8aa3;border-style:dashed}
 @media (max-width:640px){.animation-shelf-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.animation-shelf-chip{flex:0 0 auto}}
+/* Éditeur d'animation compact : nom, phase et « Enregistrer » ; le reste est dans la bibliothèque. */
+#simple-board #tactical-animation-new,#simple-board .tactical-library-more,html body #simple-board #simple-pdf{display:none!important}
+#simple-board .simple-library-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end}
+#simple-board .simple-library-panel>*{margin:0!important;min-width:0}
+#simple-board .simple-library-panel>label:first-of-type{grid-column:1/-1}
+#simple-board .simple-library-panel .report-actions{display:flex;margin:0;padding:0}
+#simple-board .simple-library-panel #simple-sequence-save{min-height:44px;padding:0 14px;font-size:.9rem;white-space:nowrap}
+/* Annuler / Rétablir / Réinitialiser : trois boutons clairs au-dessus des outils de dessin. */
+.animation-edit-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.animation-edit-history .terrain-history{display:contents}
+.animation-edit-history button{min-height:44px;padding:0 6px;border:1px solid #cbd8e7;border-radius:10px;background:#fff;color:#142d50;font:inherit;font-size:.88rem;font-weight:600;opacity:1}
+.animation-edit-history button:disabled{opacity:.4;cursor:default}
+/* Barre vide une fois Annuler/Rétablir/Réinitialiser déplacés (ses autres boutons sont déjà masqués). */
+#simple-board>.simple-toolbar{display:none!important}
+.animation-edit-history button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:400px){.animation-edit-history button{font-size:.8rem}}

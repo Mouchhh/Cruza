@@ -87,6 +87,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   if(!rows.length)list.append(el('p','hint',simpleLibrary.length?'Aucune animation dans cette phase.':'Aucune animation enregistrée. Créez-en une : elle servira dans toutes vos causeries.'));
  }
+ // Éditeur compact : la bibliothèque est la page d'arrivée, donc ni « Nouvelle animation », ni « Mes animations
+ // enregistrées », ni PDF ici. Annuler / Rétablir / Réinitialiser rejoignent les outils de dessin.
+ for(const button of document.querySelectorAll('#simple-board .tactic-compact-actions button'))if(button.textContent.includes('PDF'))button.hidden=true;
+ $('simple-sequence-save').textContent='Enregistrer';
+ function arrangeTools(){
+  const tools=document.querySelector('#simple-board .custom-sequence-tools'),history=document.querySelector('[data-terrain-history="simple"]');
+  if(!tools||!history||tools.querySelector('.animation-edit-history'))return;
+  const row=el('div','animation-edit-history');row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
+  $('simple-reset').title='Remet le terrain de départ (les animations enregistrées sont conservées)';
+  row.append(history,$('simple-reset'));tools.prepend(row);
+ }
+ arrangeTools();requestAnimationFrame(arrangeTools);
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
  syncPhase();syncNavigation();
