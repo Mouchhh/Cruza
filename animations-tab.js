@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('simple-sequence-name').closest('label').after(phaseLabel);
  const syncPhase=()=>{phase.value=simpleLibrary.find(e=>e.id===simpleState.sequenceId)?.phase||'';paint();};
  const openBefore=simpleExplanationOpen;
- simpleExplanationOpen=function(...args){const result=openBefore.apply(this,args);syncPhase();return result;};
+ simpleExplanationOpen=function(...args){const result=openBefore.apply(this,args);customTool='move';customArrowStep=0;renderCustomTools();syncPhase();return result;}; // on ouvre en déplacement des pions
  for(const id of ['tactical-animation-new','simple-eleven','mode-simple'])$(id)?.addEventListener('click',syncPhase); // après leur onclick, posé plus tôt
 
  // Bandeau de l'éditeur : retour à la liste et nom de l'animation ouverte.

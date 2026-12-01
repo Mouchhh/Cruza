@@ -1,5 +1,5 @@
 // Séquences créées par le coach : un départ et jusqu'à 12 étapes de déplacements.
-let customTool=simpleState.scenario==='custom'?'arrow':'move',customArrowDrag=null,customLayoutDrag=false;
+let customTool='move',customArrowStep=0,customArrowDrag=null,customLayoutDrag=false;
 function customRestoreSnapshot(snapshot,step){
  snapshot.tokens=structuredClone(snapshot.customBase.tokens);snapshot.ball=structuredClone(snapshot.customBase.ball);
  for(let i=0;i<step;i++)for(const action of snapshot.customSteps[i]){const p=action.id==='ball'?snapshot.ball:snapshot.tokens.find(t=>t.id===action.id);if(p){p.x=action.x;p.y=action.y;}}
@@ -17,13 +17,14 @@ function createCustomSequence({fresh=false}={}){
  if(source.sequenceTitle)simpleState.sequenceTitle=source.sequenceTitle+' · personnalisée';
  if(fresh){simpleState.sequenceTitle='';$('animation-speed').value='1';$('animation-choice').value='forward';if($('simple-library')){$('simple-library').value='';if(typeof simpleLibraryButtons==='function')simpleLibraryButtons();}}
  if(simpleState.sequenceTitle)simpleState.sequenceTitle=simpleState.sequenceTitle.slice(0,100);
- customTool='arrow';simpleSelected=null;renderSimple();saveSimple();
+ // Par défaut on déplace les pions ; « Flèches de déplacement » s'allume pour tracer.
+ customTool='move';customArrowStep=0;simpleSelected=null;renderSimple();saveSimple();
 }
 function renderCustomTools(){
  const custom=simpleState.scenario==='custom';$('custom-step-add').hidden=!custom;$('custom-clear').hidden=!custom;
  $('custom-arrow').classList.toggle('active',customTool==='arrow'&&custom);$('custom-arrow').setAttribute('aria-pressed',String(customTool==='arrow'&&custom));
  $('custom-move').classList.toggle('active',customTool==='move'||!custom);$('custom-move').setAttribute('aria-pressed',String(customTool==='move'||!custom));
- $('custom-help').textContent=custom?'Tracez depuis un pion ou le ballon jusqu’à sa destination. Ajoutez une étape pour enchaîner, puis cliquez sur Lire la séquence. Pour replacer les pions au départ, choisissez Déplacer les pions.':'Choisissez Flèches de déplacement pour créer votre propre séquence à partir des pions présents.';
+ $('custom-help').textContent=custom?(customTool==='arrow'?'Flèches allumées : tracez depuis un pion ou le ballon jusqu’à sa destination. Ajoutez une étape pour enchaîner. Rappuyez sur Flèches de déplacement pour revenir au déplacement des pions.':'Déplacez les pions pour placer le départ. Appuyez sur Flèches de déplacement pour tracer les mouvements, puis Lire la séquence.'):'Choisissez Flèches de déplacement pour créer votre propre séquence à partir des pions présents.';
 }
 const renderSimpleBeforeCustom=renderSimple;
 renderSimple=function(){renderSimpleBeforeCustom();renderCustomTools();};
@@ -37,8 +38,9 @@ saveSimple=function(){
  }
  return saveSimpleBeforeCustom();
 };
-$('custom-arrow').onclick=()=>{if(simpleState.scenario!=='custom')createCustomSequence();else customSelectStep(simpleState.step);customTool='arrow';renderCustomTools();};
-$('custom-move').onclick=()=>{if(simpleState.scenario==='custom')customSelectStep(0);customTool='move';renderCustomTools();};
+// Interrupteur : un appui allume les flèches (on reprend l'étape où on traçait), un second revient au déplacement.
+$('custom-arrow').onclick=()=>{if(customTool==='arrow'&&simpleState.scenario==='custom')return $('custom-move').click();if(simpleState.scenario!=='custom')createCustomSequence();customSelectStep(Math.min(customArrowStep,simpleState.customSteps.length-1));customTool='arrow';renderCustomTools();};
+$('custom-move').onclick=()=>{if(simpleState.scenario==='custom'){if(customTool==='arrow')customArrowStep=simpleState.step;customSelectStep(0);}customTool='move';renderCustomTools();};
 $('custom-step-add').onclick=()=>{
  if(simpleState.customSteps.length>=12)return notify('12 étapes maximum par séquence.');
  stopAnimation(true);simpleState.customSteps.push([]);customTool='arrow';customSelectStep(simpleState.customSteps.length-1);
