@@ -5,9 +5,10 @@ function squadReminderSeason(day) {
   return day.slice(5) >= "07-01" ? year : year - 1; // la saison commence le 1er juillet
 }
 // Dû si on a passé le 30 septembre de la saison en cours et que le rappel n'a pas déjà été vu cette saison.
+// Premier rappel à la saison 2027/2028 (décision du club : pas de rappel en cours de saison 2026/2027).
 function squadReminderDue(day, seenSeason) {
   const season = squadReminderSeason(day);
-  return day >= season + "-09-30" && seenSeason !== String(season);
+  return season >= 2027 && day >= season + "-09-30" && seenSeason !== String(season);
 }
 if (typeof document !== "undefined")
   window.addEventListener("load", () => {
