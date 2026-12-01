@@ -13,7 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
   squadList.before(panel);
   let active = false,
     phoneSession = null, // téléphone : id de la séance affichée
-    weekStart = mondayOf(agendaCalendarToday());
+    weekStart = mondayOf(agendaCalendarToday()),
+    manualWeek = false;
   const phoneQuery = window.matchMedia("(max-width: 700px)");
   phoneQuery.addEventListener?.("change", () => active && paint());
   function mondayOf(day) {
@@ -60,6 +61,21 @@ document.addEventListener("DOMContentLoaded", () => {
       paint();
     }
   }
+  function showPointedWeek() {
+    if (manualWeek) return;
+    let latest, latestAt = -Infinity;
+    for (const session of trainingLibrary) {
+      const record = session.attendance;
+      if (!record || record.date !== session.date || record.time !== session.time || !playerStatsOwns(session)) continue;
+      const savedAt = Date.parse(record.validatedAt);
+      if (savedAt > latestAt) {
+        latest = record;
+        latestAt = savedAt;
+      }
+    }
+    weekStart = mondayOf(latest?.date || agendaCalendarToday());
+    phoneSession = latest ? attendance.occurrenceKey(latest) : null;
+  }
   function paint() {
     if (!active) return;
     panel.replaceChildren();
@@ -72,16 +88,19 @@ document.addEventListener("DOMContentLoaded", () => {
     prev.setAttribute("aria-label", "Semaine précédente");
     next.setAttribute("aria-label", "Semaine suivante");
     prev.onclick = () => {
+      manualWeek = true;
       weekStart = agendaCalendarAdd(weekStart, -7);
       phoneSession = null;
       paint();
     };
     next.onclick = () => {
+      manualWeek = true;
       weekStart = agendaCalendarAdd(weekStart, 7);
       phoneSession = null;
       paint();
     };
     today.onclick = () => {
+      manualWeek = true;
       weekStart = mondayOf(agendaCalendarToday());
       phoneSession = null;
       paint();
@@ -188,7 +207,10 @@ document.addEventListener("DOMContentLoaded", () => {
     squadDialog.classList.toggle("squad-presences-mode", on);
     panel.hidden = !on;
     presenceTab.setAttribute("aria-pressed", String(on));
-    if (on) paint();
+    if (on) {
+      showPointedWeek();
+      paint();
+    }
   }
   presenceTab.onclick = () => {
     rosterTab?.click(); // remet l'onglet Effectif dans un état propre (cache le suivi), puis on affiche les présences
@@ -202,13 +224,22 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("attendance-saved", (event) => {
     const slot = event.detail?.latest;
     if (slot) {
+      manualWeek = false;
       weekStart = mondayOf(slot.date);
       phoneSession = attendance.occurrenceKey(slot);
     }
     paint();
   });
-  document.addEventListener("training-library-updated", () => active && paint());
-  document.addEventListener("coach-teams-updated", () => active && paint());
+  const refresh = () => {
+    showPointedWeek();
+    paint();
+  };
+  document.addEventListener("training-library-updated", refresh);
+  document.addEventListener("coach-teams-updated", () => {
+    manualWeek = false;
+    refresh();
+  });
+  document.addEventListener("squad-workspace-opened", refresh);
   // Premier onglet : la page s'ouvre sur les présences.
   setActive(true);
   rosterTab?.setAttribute("aria-pressed", "false");

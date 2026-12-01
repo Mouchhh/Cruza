@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function week() {
     const anchor = trainingDateValid(currentReport.info.date) ? currentReport.info.date : playerStatsNow().day;
     const from = trainingWeekStart(anchor);
-    return {includeFuture: true, year: playerStatsSeason(anchor), from, cutoff: agendaCalendarAdd(from, 6)};
+    return {includeFuture: true, from, to: agendaCalendarAdd(from, 6)};
   }
   function attendanceControls(player, events, options, reportRow) {
     const group = el('div', 'report-row-attendance');
@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     panel.querySelector('.report-row-period')?.remove();
     panel.querySelector('.report-row-attendance-empty')?.remove();
     {
-      const caption = el('p', 'hint report-row-period', 'Présences · semaine du ' + options.from.split('-').reverse().join('/') + ' · « Tous présents », puis cliquez sur les absents');
+      const caption = el('p', 'hint report-row-period', 'Présences enregistrées à chaque clic et visibles dans Votre effectif · semaine du ' + options.from.split('-').reverse().join('/') + ' · « Tous présents », puis cliquez sur les absents');
       panel.prepend(caption);
     }
     panel.querySelector('.report-row-all-present')?.remove();
