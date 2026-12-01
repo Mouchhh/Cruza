@@ -7,6 +7,28 @@ from pathlib import Path
 SOURCE = 'https://www.sportcorico.com/clubs/st-mayennais-fc/mayenne-stade-fc-17'
 OUTPUT = Path(__file__).resolve().parents[1] / 'data/sportcorico-u17.json'
 
+def pick_table(tables, competitions, games, now=None):
+    """Several tables (phase 1 + phase 2, cup pool…): keep the current one, else fail closed."""
+    if len(tables) == 1:
+        return tables[0]
+    def phase(table):
+        found = {int(m[1]) for c in competitions if isinstance(c, dict) and c.get('fullName') == table.get('championship_name')
+                 and str(c.get('name', '')).casefold() == str(table.get('pool_name', '')).casefold()
+                 for m in [re.fullmatch(r'phase-(\d+)', str(c.get('phaseSlug', '')))] if m}
+        return found.pop() if len(found) == 1 else None
+    phases = [phase(t) for t in tables]
+    if phases and None not in phases and phases.count(max(phases)) == 1:
+        return tables[phases.index(max(phases))]
+    # Fallback: the championship of the latest game already played, if it names exactly one table.
+    now = now if now is not None else datetime.now(timezone.utc).timestamp()
+    played = [g for g in games if isinstance(g, dict) and isinstance(g.get('begin_date_timestamp'), int) and g['begin_date_timestamp'] <= now]
+    if played:
+        latest = max(played, key=lambda g: g['begin_date_timestamp']).get('championship_name')
+        matching = [t for t in tables if t.get('championship_name') == latest]
+        if len(matching) == 1:
+            return matching[0]
+    raise ValueError('Sportcorico: missing or ambiguous championship')
+
 def parse_page(html):
     match = re.search(r'<script\b[^>]*\bid="__NUXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not match:
@@ -38,9 +60,7 @@ def parse_page(html):
     if team['slug'] != 'mayenne-stade-fc-17' or team['category']['name'] != 'U17':
         raise ValueError('Sportcorico: unexpected team')
     tables = [table for table in team_data['rankings'] if any(line.get('team_id') == team['id'] for line in table['lines'])]
-    if len(tables) != 1:
-        raise ValueError('Sportcorico: missing or ambiguous championship')
-    table = tables[0]
+    table = pick_table(tables, team.get('competitions') or [], team_data.get('games') or [])
     rows = []
     for line in table['lines']:
         row = {key: line[key] for key in ('rank', 'points', 'games_played', 'difference', 'team', 'team_id')}
