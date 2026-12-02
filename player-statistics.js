@@ -273,6 +273,24 @@ function playerStatsMetric(key, label, value) {
     item.classList.add("player-stat-discipline");
   return item;
 }
+function playerStatsPriorityFields(player) {
+  const role = squadPlayerPositions(player)[0];
+  const attack = role === "Milieu" ? ["assists", "goals"] : ["goals", "assists"];
+  const discipline = ["yellowCards", "redCards"];
+  return role === "Défenseur" ? [...discipline, ...attack] : [...attack, ...discipline];
+}
+function playerStatsRoleMetrics(stats) {
+  if (playerIsKeeper(stats.player)) {
+    const keeper = playerKeeperStats(stats);
+    return [
+      ["conceded", "Buts encaissés", keeper.matches ? String(keeper.conceded) : "—"],
+      ["cleanSheets", "Matchs sans encaisser", keeper.matches ? String(keeper.cleanSheets) : "—"],
+    ];
+  }
+  return playerStatsPriorityFields(stats.player)
+    .filter((key) => key === "goals" || key === "assists")
+    .map((key) => [key, playerStatsFields[key], playerStatsDisplay(stats, key)]);
+}
 function playerStatsPresenceBar(attendance) {
   const box = el("div", "player-stat-attendance"),
     label = el(
@@ -338,12 +356,12 @@ function playerStatsDecorateCards() {
     const badges = el("div", "player-stat-badges");
     const minutes = playerStatsMetric(
       "minutes",
-      "min",
+      "Minutes jouées",
       playerStatsDisplay(stats, "minutes"),
     );
     const presence = playerStatsMetric(
       "attendance",
-      "Présence",
+      "Présence aux séances",
       stats.attendance.rate === null ? "—" : stats.attendance.rate + " %",
     );
     minutes.title = "Temps de jeu total";
@@ -355,35 +373,12 @@ function playerStatsDecorateCards() {
     if (stats.attendance.rate !== null)
       presence.setAttribute("aria-valuenow", String(stats.attendance.rate));
     else presence.setAttribute("aria-valuetext", "Non renseignée");
-    const pair = (key, label, fields) => {
-      const metric = playerStatsMetric(key, label, "");
-      const value = el("div", "player-stat-pair");
-      fields.forEach(([field, suffix], index) => {
-        if (index) value.append(document.createTextNode(" / "));
-        const part = el("span");
-        part.dataset.stat = field;
-        part.append(el("strong", "", playerStatsDisplay(stats, field)));
-        if (suffix) part.append(document.createTextNode(" " + suffix));
-        value.append(part);
-      });
-      metric.querySelector("strong").replaceWith(value);
-      return metric;
-    };
-    let contributions;
-    if (playerIsKeeper(stats.player)) {
-      const keeper = playerKeeperStats(stats);
-      contributions = playerStatsMetric(
-        "keeper",
-        "enc. / clean sh.",
-        keeper.matches ? keeper.conceded + " / " + keeper.cleanSheets : "—",
-      );
-      contributions.title = "Buts encaissés / clean sheets";
-    } else {
-      contributions = pair("contributions", "b / p", [
-        ["goals", ""],
-        ["assists", ""],
-      ]);
-      contributions.title = "Buts / passes décisives";
+    const contributions = el("div", "player-stat-metric player-stat-pair");
+    for (const [field, label, value] of playerStatsRoleMetrics(stats)) {
+      const part = el("span", "player-stat-figure");
+      part.dataset.stat = field;
+      part.append(el("strong", "", value), el("span", "", label));
+      contributions.append(part);
     }
     const discipline = el("div", "player-stat-metric player-stat-cards");
     discipline.dataset.stat = "discipline";
@@ -401,7 +396,8 @@ function playerStatsDecorateCards() {
       item.append(rectangle, el("strong", "", value));
       discipline.append(item);
     }
-    badges.append(minutes, presence, contributions, discipline);
+    const defender = squadPlayerPositions(stats.player)[0] === "Défenseur" && !playerIsKeeper(stats.player);
+    badges.append(minutes, presence, ...(defender ? [discipline, contributions] : [contributions, discipline]));
     const position = card.querySelector(".squad-player-info small");
     if (position)
       position.textContent = squadPositionsLabel(stats.player);
@@ -561,12 +557,12 @@ function playerStatsPaintDetail() {
     grid.append(
       playerStatsMetric("keeperMatches", "matchs joués", String(keeper.matches)),
       playerStatsMetric("conceded", "buts encaissés", keeper.matches ? String(keeper.conceded) : "—"),
-      playerStatsMetric("cleanSheets", "clean sheets", keeper.matches ? String(keeper.cleanSheets) : "—"),
-      playerStatsMetric("concededAverage", "encaissés par match", keeper.average),
+      playerStatsMetric("cleanSheets", "matchs sans encaisser", keeper.matches ? String(keeper.cleanSheets) : "—"),
+      playerStatsMetric("concededAverage", "buts encaissés par match", keeper.average),
     );
-  for (const [key, label] of Object.entries(playerStatsFields))
+  for (const key of playerStatsPriorityFields(player))
     if (!keeper || !["goals", "assists"].includes(key))
-      grid.append(playerStatsMetric(key, label, playerStatsDisplay(stats, key)));
+      grid.append(playerStatsMetric(key, playerStatsFields[key], playerStatsDisplay(stats, key)));
   dialog.append(grid, playerStatsPresenceBar(stats.attendance));
   const a = stats.attendance;
   const source =

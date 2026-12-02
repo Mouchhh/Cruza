@@ -391,9 +391,6 @@
   font-size: 10px;
   line-height: 1.4;
 }
-.squad-page .player-stat-badges [data-stat="attendance"] > span {
-  display: none;
-}
 .squad-page .player-stat-badges > .player-stat-cards {
   gap: 12px;
 }
@@ -475,5 +472,45 @@
   }
   .player-stats-dialog .player-stat-profile-head h2 {
     font-size: 22px;
+  }
+}
+
+
+.squad-page .squad-card .player-stat-badges {
+  gap: 8px 14px;
+}
+.squad-page .player-stat-badges > .player-stat-metric {
+  align-items: baseline;
+}
+.squad-page .player-stat-badges > .player-stat-pair {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.squad-page .player-stat-figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: normal;
+}
+.squad-page .player-stat-badges .player-stat-metric > span {
+  font-size: 11px;
+}
+@media (max-width: 580px) {
+  .squad-followup-metrics.player-stat-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .squad-followup-metrics .player-stat-metric {
+    padding: 10px;
+  }
+}
+@media (max-width: 580px) {
+  .squad-page .squad-card .player-stat-badges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .squad-page .player-stat-badges > .player-stat-metric {
+    flex-wrap: wrap;
   }
 }

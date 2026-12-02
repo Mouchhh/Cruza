@@ -121,8 +121,24 @@ document.addEventListener('DOMContentLoaded', () => {
     back.onclick=()=>{selected=null;paint();};
     const head=el('div','squad-followup-head');head.append(squadCardAvatar(stats.player),el('h3','',stats.player.name));
     content.append(back,head);
-    const metrics=el('p','squad-followup-metrics');const keeper=playerIsKeeper(stats.player)&&playerKeeperStats(stats);
-    metrics.textContent=playerStatsDisplay(stats,'minutes')+' min · Présence '+(stats.attendance.rate===null?'—':stats.attendance.rate+' %')+' · '+(keeper?keeper.matches+' match(s) joué(s) · '+keeper.conceded+' buts encaissés · '+keeper.cleanSheets+' clean sheet(s) · '+keeper.average+' encaissé(s) par match':playerStatsDisplay(stats,'goals')+' buts · '+playerStatsDisplay(stats,'assists')+' passes')+' · Jaunes '+playerStatsDisplay(stats,'yellowCards')+' / Rouges '+playerStatsDisplay(stats,'redCards');content.append(metrics);
+    const keeper=playerIsKeeper(stats.player)&&playerKeeperStats(stats);
+    const metrics=el('div','player-stat-detail-grid squad-followup-metrics');
+    const attendance=stats.attendance.rate===null?'—':stats.attendance.rate+' %';
+    const shared=[
+      ['minutes','Minutes jouées',playerStatsDisplay(stats,'minutes')],
+      ['attendance','Présence aux séances',attendance],
+    ];
+    const discipline=['yellowCards','redCards'].map(key=>[key,playerStatsFields[key],playerStatsDisplay(stats,key)]);
+    const role=playerStatsRoleMetrics(stats);
+    if(keeper){
+      role.unshift(['keeperMatches','Matchs joués',String(keeper.matches)]);
+      role.push(['concededAverage','Buts encaissés par match',keeper.average]);
+    }
+    const defender=primaryPosition(stats.player)==='Défenseur'&&!keeper;
+    for(const [key,label,value] of [...shared,...(defender?[...discipline,...role]:[...role,...discipline])]) {
+      metrics.append(playerStatsMetric(key,label,value));
+    }
+    content.append(metrics);
     content.append(el('h4','','Historique des bilans'));
     for(const report of [...stats.reports].reverse())content.append(el('p','squad-followup-history',report.date+' · '+report.title+' · '+(report.minutes||'—')+' min · '+(keeper?(report.kind==='match'?'Encaissés '+(report.goalsAgainst===''?'—':report.goalsAgainst)+' · ':''):'Buts '+(report.goals||'—')+' / Passes '+(report.assists||'—')+' · ')+'Jaunes '+(report.yellowCards||'—')+' / Rouges '+(report.redCards||'—')));
     if(!stats.reports.length)content.append(el('p','hint','Aucun bilan enregistré pour cette saison.'));
