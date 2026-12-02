@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
     content.append(general, individual);
   }
   function paint() {
-    const players=squadPlayers(), snapshot=playerStatsSeasonSnapshot(playerStatsCurrentSeason());
+    const players=squadPlayers(), snapshot=playerStatsSeasonSnapshot(playerStatsCurrentSeason(), {includeUpcomingAttendance:true});
     content.replaceChildren();
     if(!players.length){content.append(el('p','hint','Aucun joueur dans cette équipe : ajoutez vos joueurs depuis « Ajouter mes joueurs ».'));return;}
     const stats=selected&&snapshot.players.get(selected);

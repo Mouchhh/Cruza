@@ -307,7 +307,7 @@ function playerStatsCurrentSeason() {
 }
 function playerStatsDecorateCards() {
   const season = playerStatsCurrentSeason(),
-    snapshot = playerStatsSeasonSnapshot(season),
+    snapshot = playerStatsSeasonSnapshot(season, {includeUpcomingAttendance:true}),
     select = $("player-stats-season");
   if (select) {
     select.replaceChildren(
@@ -479,7 +479,7 @@ function playerStatsPaintDetail() {
     current.dialog.close();
     return;
   }
-  const snapshot = playerStatsSeasonSnapshot(playerStatsCurrentSeason()),
+  const snapshot = playerStatsSeasonSnapshot(playerStatsCurrentSeason(), {includeUpcomingAttendance:true}),
     stats = snapshot.players.get(player.id),
     dialog = current.dialog;
   dialog.replaceChildren();

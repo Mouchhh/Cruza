@@ -3,7 +3,13 @@ function playerMonthlySnapshot(month,year=playerStatsSeason(month+'-01')){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('Mois invalide');
  const now=playerStatsNow(),roster=squadPlayers();
  const reports=playerStatsUniqueEvents(reportLibrary.filter(r=>reportValid(r)&&playerStatsOwns(r)&&documentCompletionIsCompleted('report',r)&&playerStatsInSeason(r.info.date,year)&&r.info.date<=now.day&&(!r.info.time||r.info.date<now.day||r.info.time<=now.time)));
- const season=playerStatsSeasonSnapshot(year,{roster,reports}),monthly=playerStatsSeasonSnapshot(year,{roster,reports:reports.filter(r=>r.info.date.startsWith(month)),trainings:trainingLibrary.filter(s=>s.date.startsWith(month))});
+ const options={roster,reports,includeUpcomingAttendance:true};
+ const season=playerStatsSeasonSnapshot(year,options);
+ const monthly=playerStatsSeasonSnapshot(year,{
+  ...options,
+  reports:reports.filter(r=>r.info.date.startsWith(month)),
+  trainings:trainingLibrary.filter(s=>s.date.startsWith(month)),
+ });
  const result=new Map();
  for(const player of roster){
   const seasonStats=season.players.get(player.id),monthStats=monthly.players.get(player.id);

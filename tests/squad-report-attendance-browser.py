@@ -10,11 +10,13 @@ with sync_playwright() as playwright:
         page.route(f"**/{script}*", lambda route: route.fulfill(content_type="application/javascript", body=""))
     page.goto("http://127.0.0.1:3016/?mode=local")
     page.locator("#view-reports").click()
-    page.evaluate("""() => {
+    page.evaluate('window.reportShelf.showEditor()')
+    pointed_month = page.evaluate("""() => {
       const roster = [{id:'squad-attendance-alex',name:'Alex',number:8,photo:'',position:'Milieu'},
         {id:'squad-attendance-noe',name:'Noé',number:9,photo:'',position:'Attaquant'}];
       squadSave(roster);
       const today = agendaCalendarToday();
+      playerStatsNow = () => ({day:'2026-07-01',time:'00:00'});
       const lastMonday = agendaCalendarAdd(today, -7 - (new Date(today + 'T12:00:00Z').getUTCDay()+6)%7);
       const dayOfMatch = agendaCalendarAdd(lastMonday, 6);
       coachStorageSet(agendaRecurringKey, JSON.stringify({
@@ -27,7 +29,7 @@ with sync_playwright() as playwright:
       reportTab = 'players';
       renderReportTabs();
       renderReportContent();
-      return lastMonday;
+      return lastMonday.slice(0,7);
     }""")
     alex_badge = page.locator('.report-presence-badge[aria-label^="Alex · lun"]')
     alex_badge.click()
@@ -42,6 +44,17 @@ with sync_playwright() as playwright:
     noe = squad.locator('[data-player-id="squad-attendance-noe"] .squad-session-attendance')
     expect(alex.locator("summary")).to_have_text("Séances · 1/1 présences")
     expect(noe.locator("summary")).to_have_text("Séances · 0/1 présences")
+    month = squad.locator("#player-monthly-month")
+    month.fill(pointed_month)
+    month.dispatch_event("change")
+    for player, rate in [("alex", "100 %"), ("noe", "0 %")]:
+        metrics = squad.locator(f'[data-player-id="squad-attendance-{player}"] .player-monthly-attendance')
+        expect(metrics.filter(has_text="Présence ce mois").locator("strong")).to_have_text(rate)
+        expect(metrics.filter(has_text="Présence Saison").locator("strong")).to_have_text(rate)
+    squad.get_by_role("button", name="Suivi des joueurs").click()
+    expect(squad.locator(".squad-followup-player").filter(has_text="Alex")).to_contain_text("100 %")
+    expect(squad.locator(".squad-followup-player").filter(has_text="Noé")).to_contain_text("0 %")
+    squad.get_by_role("button", name="Effectif", exact=True).click()
     expect(squad.get_by_role("button", name="Présences", exact=True)).to_have_count(0)
     alex.locator("summary").click()
     expect(alex.locator("li")).to_contain_text("Présent")

@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const now = playerStatsNow();
       const future = event.date + 'T' + event.time > now.day + 'T' + now.time;
       if (future) badge.dataset.upcoming = 'true';
-      label.title = agendaCalendarDateLabel(event.date) + ' · ' + event.time + (future ? ' · À venir, hors statistiques jusqu’à la séance' : '');
+      label.title = agendaCalendarDateLabel(event.date) + ' · ' + event.time + (future ? ' · Séance à venir' : '');
       const select = el('select');
       select.classList.add('report-presence-native');
       select.tabIndex = -1;

@@ -3,6 +3,7 @@ function monthlyPlayerSnapshot(month) {
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   if (!validMonth) throw new Error('Mois invalide');
   const snapshot = playerStatsSeasonSnapshot(playerStatsSeason(month + '-01'), {
+    includeUpcomingAttendance: true,
     reports: reportLibrary.filter(r => r.info?.date?.startsWith(month)),
     trainings: trainingLibrary.filter(s => s.date?.startsWith(month)),
   });

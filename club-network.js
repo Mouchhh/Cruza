@@ -210,7 +210,7 @@ function clubNetworkSetLibrary(kind,list){
  list=list.filter(coachTeamOwns);
  const next=kind==='composition'?list.map(state=>({date:new Date().toISOString(),state})):list;
  clubNetworkOriginalStorageSet(clubNetworkLibraryKey(kind),JSON.stringify(next));clubSaveLocalErrors.delete(clubNetworkLibraryKey(kind));clubSaveLocalConflicts.delete(clubNetworkLibraryKey(kind));
- if(kind==='training'){trainingLibrary=next;renderTrainingLibrary();}else if(kind==='report'){reportLibrary=next;renderReportLibrary();}else{saves=next;renderSaves();renderSimpleLibrary();if(typeof squadLibraryChanged==='function')squadLibraryChanged();}
+ if(kind==='training'){trainingLibrary=next;renderTrainingLibrary();if(typeof playerStatsRefresh==='function')playerStatsRefresh();}else if(kind==='report'){reportLibrary=next;renderReportLibrary();if(typeof playerStatsRefresh==='function')playerStatsRefresh();}else{saves=next;renderSaves();renderSimpleLibrary();if(typeof squadLibraryChanged==='function')squadLibraryChanged();}
 }
 function clubNetworkPayloadId(kind,payload){return kind==='composition'?payload.documentId:payload.id;}
 function clubNetworkPendingPrefix(){return coachStorageKey('vestiaire-cloud-pending:');}
