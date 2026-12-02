@@ -4,7 +4,7 @@
   const owner = () => activeCoach.id + ":" + activeCoachTeam.id;
   const occurrenceKey = (s) => s.date + "T" + s.time;
   function sessionFor(event) {
-    const exact = trainingLibrary
+    const versions = trainingLibrary
       .filter(
         (s) =>
           trainingValid(s) &&
@@ -17,7 +17,12 @@
           (Date.parse(b.attendance?.validatedAt) || 0) -
             (Date.parse(a.attendance?.validatedAt) || 0) ||
           playerStatsStamp(b) - playerStatsStamp(a),
-      )[0];
+      );
+    const exact = versions[0];
+    if (versions.length > 1) {
+      const attendance = playerStatsMergeAttendance(versions);
+      if (attendance) return { ...exact, attendance };
+    }
     return (
       exact ||
       (event.session &&
@@ -70,7 +75,7 @@
       if (
         stored?.id === currentTraining.id &&
         (JSON.stringify(currentTraining.attendance) !==
-          JSON.stringify(stored.attendance) ||
+          JSON.stringify(trainingLibrary.find((session) => session.id === stored.id)?.attendance) ||
           currentTraining.date !== stored.date ||
           currentTraining.time !== stored.time)
       )
@@ -92,6 +97,7 @@
         ? structuredClone(old.rows).map((r) => ({
             ...r,
             status: matching ? r.status : "uncertain",
+            pointedAt: matching ? r.pointedAt : undefined,
           }))
         : roster.map((p) => ({
             id: p.id,
@@ -100,6 +106,7 @@
             keeper: squadPlayerPositions(p).some((x) => /gardien/i.test(x)),
             included: true,
           }));
+      const validatedAt = new Date().toISOString();
       for (const response of batch.responses) {
         const player = roster.find((p) => p.id === response.playerId);
         if (
@@ -126,6 +133,7 @@
         }
         row.status = response.status;
         row.included = true;
+        row.pointedAt = validatedAt;
       }
       session.attendance = {
         version: 1,
@@ -133,7 +141,7 @@
         validationScope: "individual",
         date: event.date,
         time: event.time,
-        validatedAt: new Date().toISOString(),
+        validatedAt,
         rows,
       };
       session.updatedAt = new Date().toISOString();

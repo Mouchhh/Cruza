@@ -183,6 +183,30 @@ function playerStatsEmpty(player) {
     },
   };
 }
+// Two devices can save distinct documents for the same scheduled occurrence.
+function playerStatsMergeAttendance(sessions) {
+  const versions = sessions.filter(({ attendance, date, time }) =>
+    attendance?.date === date && attendance.time === time && Number.isFinite(Date.parse(attendance.validatedAt))
+  ).sort((a, b) => Date.parse(a.attendance.validatedAt) - Date.parse(b.attendance.validatedAt) || a.id.localeCompare(b.id));
+  const latest = versions.at(-1)?.attendance;
+  if (versions.length < 2) return latest;
+  const players = new Map();
+  for (const { attendance } of versions) {
+    for (const row of attendance.rows) {
+      const key = row.squadPlayerId || row.id;
+      const timestamp = Date.parse(row.pointedAt);
+      // Older records contain unmarked roster rows. Those must not erase a saved response.
+      const touched = Number.isFinite(timestamp);
+      const priority = touched ? timestamp : row.included && row.status !== "uncertain" ? Date.parse(attendance.validatedAt) : -Infinity;
+      const previous = players.get(key);
+      if (!previous || priority >= previous.priority) {
+        const merged = Number.isFinite(priority) ? { ...row, pointedAt: new Date(priority).toISOString() } : row;
+        players.set(key, { row: merged, priority });
+      }
+    }
+  }
+  return { ...latest, rows: [...players.values()].map(({ row }) => row) };
+}
 function playerStatsSeasonSnapshot(
   year,
   {
@@ -276,17 +300,14 @@ function playerStatsSeasonSnapshot(
       (!includeUpcomingAttendance && session.date + "T" + session.time > now.day + "T" + now.time)
     )
       continue;
-    const key = session.date + "T" + session.time,
-      old = occurrences.get(key);
-    if (
-      !old ||
-      Date.parse(a.validatedAt) > Date.parse(old.attendance.validatedAt)
-    )
-      occurrences.set(key, session);
+    const key = session.date + "T" + session.time;
+    if (!occurrences.has(key)) occurrences.set(key, []);
+    occurrences.get(key).push(session);
   }
-  for (const session of occurrences.values()) {
+  for (const versions of occurrences.values()) {
+    const session = versions[0];
     const seen = new Set();
-    for (const row of identityFirst(session.attendance.rows)) {
+    for (const row of identityFirst(playerStatsMergeAttendance(versions).rows)) {
       if (!row.included) continue;
       const player = playerStatsResolve(row, roster);
       if (!player || seen.has(player.id)) continue;

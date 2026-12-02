@@ -80,7 +80,28 @@ with sync_playwright() as playwright:
     month.dispatch_event("change")
     expect(alex_metrics.filter(has_text="Présence du mois").locator("strong")).to_have_text("—")
     expect(alex_metrics.filter(has_text="Présence de la saison").locator("strong")).to_have_text("50 %")
-    assert page.evaluate("trainingLibrary.length") == 2
+    # Simulate the library arriving from a second device with a partial copy of Monday.
+    page.evaluate("""() => {
+      const first = trainingLibrary.find(s => s.attendance.rows.some(row => row.status === 'present'));
+      const other = structuredClone(first);
+      other.id = crypto.randomUUID();
+      other.attendance.validatedAt = new Date(Date.parse(first.attendance.validatedAt) + 60000).toISOString();
+      other.attendance.rows = other.attendance.rows.map(({pointedAt, ...row}) => ({
+        ...row, status: row.id === 'squad-attendance-noe' ? 'present' : 'uncertain',
+      }));
+      clubNetworkSetLibrary('training', [other, ...trainingLibrary]);
+    }""")
+    month.fill(pointed_month)
+    month.dispatch_event("change")
+    expect(alex_metrics.filter(has_text="Présence du mois")).to_contain_text("1/2 aux séances")
+    noe_metrics = squad.locator('[data-player-id="squad-attendance-noe"] .player-monthly-attendance')
+    expect(noe_metrics.filter(has_text="Présence de la saison")).to_contain_text("1/2 aux séances")
+    assert page.evaluate("""() => {
+      const day = trainingLibrary[0].date;
+      const event = playerAttendanceSessions.events({date:day,includeFuture:true})[0];
+      return playerAttendanceSessions.sessionFor(event).attendance.rows.every(row => row.status === 'present');
+    }""")
+    assert page.evaluate("trainingLibrary.length") == 3
     browser.close()
 
 print("Bilan attendance appears on roster cards and survives reload")
