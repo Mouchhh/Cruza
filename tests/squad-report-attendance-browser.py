@@ -17,7 +17,9 @@ with sync_playwright() as playwright:
       squadSave(roster);
       const today = agendaCalendarToday();
       playerStatsNow = () => ({day:'2026-07-01',time:'00:00'});
-      const lastMonday = agendaCalendarAdd(today, -7 - (new Date(today + 'T12:00:00Z').getUTCDay()+6)%7);
+      const previousMonth = agendaCalendarMonth(today.slice(0,7), -1);
+      const tenth = previousMonth+'-10';
+      const lastMonday = agendaCalendarAdd(tenth, -(new Date(tenth+'T12:00:00Z').getUTCDay()+6)%7);
       const dayOfMatch = agendaCalendarAdd(lastMonday, 6);
       coachStorageSet(agendaRecurringKey, JSON.stringify({
         version:1,scope:'month',revision:1,enabled:true,from:lastMonday,to:dayOfMatch,category:'U17',
@@ -45,12 +47,11 @@ with sync_playwright() as playwright:
     expect(alex.locator("summary")).to_have_text("Séances · 1/1 présences")
     expect(noe.locator("summary")).to_have_text("Séances · 0/1 présences")
     month = squad.locator("#player-monthly-month")
-    month.fill(pointed_month)
-    month.dispatch_event("change")
+    expect(month).to_have_value(pointed_month)
     for player, rate in [("alex", "100 %"), ("noe", "0 %")]:
         metrics = squad.locator(f'[data-player-id="squad-attendance-{player}"] .player-monthly-attendance')
-        expect(metrics.filter(has_text="Présence ce mois").locator("strong")).to_have_text(rate)
-        expect(metrics.filter(has_text="Présence Saison").locator("strong")).to_have_text(rate)
+        expect(metrics.filter(has_text="Présence du mois").locator("strong")).to_have_text(rate)
+        expect(metrics.filter(has_text="Présence de la saison").locator("strong")).to_have_text(rate)
     squad.get_by_role("button", name="Suivi des joueurs").click()
     expect(squad.locator(".squad-followup-player").filter(has_text="Alex")).to_contain_text("100 %")
     expect(squad.locator(".squad-followup-player").filter(has_text="Noé")).to_contain_text("0 %")
@@ -66,6 +67,13 @@ with sync_playwright() as playwright:
     page.locator("#workspace-squad-entry").click()
     expect(alex.locator("summary")).to_have_text("Séances · 1/1 présences")
     expect(noe.locator("summary")).to_have_text("Séances · 0/1 présences")
+    expect(month).to_have_value(pointed_month)
+    alex_metrics = squad.locator('[data-player-id="squad-attendance-alex"] .player-monthly-attendance')
+    expect(alex_metrics.filter(has_text="Présence du mois")).to_contain_text("1/1 aux séances")
+    month.fill(page.evaluate("agendaCalendarToday().slice(0,7)"))
+    month.dispatch_event("change")
+    expect(alex_metrics.filter(has_text="Présence du mois").locator("strong")).to_have_text("—")
+    expect(alex_metrics.filter(has_text="Présence de la saison").locator("strong")).to_have_text("100 %")
     assert page.evaluate("trainingLibrary.length") == 2
     browser.close()
 

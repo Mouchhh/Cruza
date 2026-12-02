@@ -4,22 +4,57 @@ document.addEventListener('DOMContentLoaded',()=>{
  const rate=a=>a.rate===null?'—':a.rate+' %';
  const owner=()=>activeCoach.id+':'+activeCoachTeam.id;
  function data(){return playerMonthlySnapshot(month.value);}
- function indicator(title,a){const part=el('div','player-monthly-attendance');part.append(el('small','',title),el('strong','',rate(a)),el('span','',a.present+'/'+a.known+' séances & matchs pointés'));part.title=a.unknown+' présence(s) à confirmer, exclue(s) du taux';const meter=document.createElement('progress');meter.max=100;meter.value=a.rate||0;meter.setAttribute('aria-label',title);if(a.rate===null)meter.setAttribute('aria-valuetext','Aucun pointage connu');part.append(meter);return part;}
+ let selectedMonthOwner=null;
+ function indicator(title,a,period=''){
+  const part=el('div','player-monthly-attendance');
+  const label=el('small','',title);
+  if(period)label.append(el('span','player-monthly-period',' · '+period));
+  const training=a.entries.filter(entry=>entry.kind==='training'&&entry.status!=='uncertain');
+  const trainingPresent=training.filter(entry=>entry.status==='present').length;
+  part.append(label,el('strong','',rate(a)),el('span','',a.present+'/'+a.known+' présences · '+trainingPresent+'/'+training.length+' aux séances'));
+  part.title='Taux sur les séances et matchs pointés. '+a.unknown+' présence(s) à confirmer.';
+  const meter=document.createElement('progress');meter.max=100;meter.value=a.rate||0;
+  meter.setAttribute('aria-label',title);
+  if(a.rate===null)meter.setAttribute('aria-valuetext','Aucun pointage connu');
+  part.append(meter);
+  return part;
+ }
  function decorate(){
-  const year=playerStatsCurrentSeason();if(month.value&&playerStatsSeason(month.value+'-01')!==year)month.value=year===playerStatsSeason()?playerStatsNow().day.slice(0,7):year+'-07';
-  if(!month.value||!month.validity.valid)return;const snapshot=data();
-  for(const card of squadList.querySelectorAll('[data-player-id]')){
+  const cards=squadList.querySelectorAll('[data-player-id]');
+  if(!cards.length)return;
+  const year=playerStatsCurrentSeason();
+  const defaultMonth=year===playerStatsSeason()?playerStatsNow().day.slice(0,7):year+'-07';
+  const automatic=selectedMonthOwner!==owner()||!month.value||playerStatsSeason(month.value+'-01')!==year;
+  if(automatic){
+   selectedMonthOwner=null;
+   month.value=defaultMonth;
+  }
+  let snapshot=data();
+  if(automatic){
+   const pointedMonths=new Set();
+   for(const row of snapshot.values()){
+    for(const entry of row.season.entries){
+     if(entry.kind==='training'&&entry.status!=='uncertain')pointedMonths.add(entry.date.slice(0,7));
+    }
+   }
+   if(pointedMonths.size&&!pointedMonths.has(month.value)){
+    month.value=[...pointedMonths].sort().at(-1);
+    snapshot=data();
+   }
+  }
+  const monthLabel=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month.value+'-01T12:00:00Z'));
+  for(const card of cards){
    card.querySelector('.player-monthly-row')?.remove();const row=snapshot.get(card.dataset.playerId);if(!row)continue;
    // L'ancien indicateur ne concernait que les entraînements : les deux nouveaux le remplacent.
    const old=card.querySelector('.player-stat-badges [data-stat="attendance"]');if(old)old.hidden=true;
    const strip=el('div','player-monthly-row'),button=el('button','player-monthly-pdf');button.type='button';button.innerHTML=icon;button.append(document.createTextNode('Bilan Mensuel (PDF)'));button.setAttribute('aria-label','Bilan Mensuel (PDF) · '+row.player.name);button.onclick=e=>{e.stopPropagation();printPlayer(data().get(row.player.id));};
    const edit=el('button','player-monthly-review-edit');edit.type='button';edit.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4ZM14 6l4 4"/></svg>';edit.append(document.createTextNode('Appréciations'));edit.setAttribute('aria-label','Appréciations mensuelles · '+row.player.name);edit.title='Rédiger les appréciations du mois';edit.onclick=e=>{e.stopPropagation();open(row.player.id);};
    const actions=el('div','player-monthly-row-actions');actions.append(button,edit);
-   strip.append(indicator('Présence ce mois',row.attendance),indicator('Présence Saison',row.season),actions);card.append(strip);
+   strip.append(indicator('Présence du mois',row.attendance,monthLabel),indicator('Présence de la saison',row.season),actions);card.append(strip);
   }
  }
  const panel=el('section','player-monthly-editor');panel.hidden=true;panel.id='player-monthly-editor';controls.after(panel);let selected=null,expectedOwner=null;
- function open(id,period=null){if(period&&/^\d{4}-(0[1-9]|1[0-2])$/.test(period)){month.value=period;playerStatsSelectedSeason=playerStatsSeason(period+'-01');}const row=data().get(id);if(!row)return;selected=id;expectedOwner=owner();let baseline=JSON.stringify(row.player.monthlyReviews?.[month.value]||null);panel.replaceChildren();panel.hidden=false;
+ function open(id,period=null){if(period&&/^\d{4}-(0[1-9]|1[0-2])$/.test(period)){month.value=period;selectedMonthOwner=owner();playerStatsSelectedSeason=playerStatsSeason(period+'-01');}const row=data().get(id);if(!row)return;selected=id;expectedOwner=owner();let baseline=JSON.stringify(row.player.monthlyReviews?.[month.value]||null);panel.replaceChildren();panel.hidden=false;
   const header=el('div','player-monthly-editor-head'),close=el('button','export','Retour à l’effectif');close.type='button';close.onclick=()=>{panel.hidden=true;};header.append(el('h3','','Bilan mensuel · '+row.player.name+' · '+month.value),close);panel.append(header);
   const stats=el('p','player-monthly-editor-stats');stats.textContent='Présence : '+rate(row.attendance)+' ('+row.attendance.present+'/'+row.attendance.known+') · '+playerStatsDisplay(row.stats,'minutes')+' min · ⚽ '+playerStatsDisplay(row.stats,'goals')+' · 👟 '+playerStatsDisplay(row.stats,'assists');panel.append(stats);
   const fields=el('div','player-monthly-editor-fields'),inputs={};
@@ -61,7 +96,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const render=squadRender;squadRender=function(...args){const result=render.apply(this,args);decorate();return result;};
  const renderReport=renderReportContent;renderReportContent=function(...args){const result=renderReport.apply(this,args);matchControls();return result;};
  const renderMinutes=renderReportQuickMinutes;renderReportQuickMinutes=function(...args){const result=renderMinutes.apply(this,args);matchControls();return result;};
- month.onchange=()=>{panel.hidden=true;if(month.value&&month.validity.valid){playerStatsSelectedSeason=playerStatsSeason(month.value+'-01');squadRender();}};document.addEventListener('attendance-saved',decorate);document.addEventListener('report-saved',decorate);
+ month.onchange=()=>{panel.hidden=true;if(month.value&&month.validity.valid){selectedMonthOwner=owner();playerStatsSelectedSeason=playerStatsSeason(month.value+'-01');squadRender();}};document.addEventListener('attendance-saved',decorate);document.addEventListener('report-saved',decorate);
  const monthlyRoot=document.querySelector('.monthly-review-content');
  function monthlyButtons(){for(const row of document.querySelectorAll('.monthly-player-row[data-monthly-player]')){if(row.querySelector('.player-monthly-pdf'))continue;const b=el('button','player-monthly-pdf');b.type='button';b.innerHTML=icon;b.append(document.createTextNode('Bilan Mensuel (PDF)'));b.onclick=()=>{const period=$('monthly-review-month').value;printPlayer(playerMonthlySnapshot(period).get(row.dataset.monthlyPlayer));};row.append(b);}}
  if(monthlyRoot)new MutationObserver(monthlyButtons).observe(monthlyRoot,{childList:true});monthlyButtons();
