@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const source=fs.readFileSync('club-network.js','utf8');
-const queue=source.slice(source.indexOf('function clubNetworkQueueSync('),source.indexOf('async function clubNetworkSync(){'));
+const queue=source.slice(source.indexOf('let clubNetworkSyncAfterWrite='),source.indexOf('async function clubNetworkSync(){'));
 let calls=0,release;
 const ctx=vm.createContext({Date,Promise,clubNetworkQueue:null,clubNetworkRetryAfter:0,clubNetworkSync:()=>{calls++;return new Promise(r=>release=r);}});
 vm.runInContext(queue,ctx);
@@ -16,3 +16,16 @@ ctx.clubNetworkRetryAfter=0;ctx.clubNetworkSync=()=>{calls++;return Promise.reje
 await assert.rejects(ctx.clubNetworkQueueSync(),/offline/);assert.equal(ctx.clubNetworkQueue,null);
 ctx.clubNetworkSync=()=>{calls++;return Promise.resolve();};await ctx.clubNetworkQueueSync();assert.equal(calls,4);
 console.log('PASS sync coalescing, cooldown, failure cleanup and later retry');
+
+let finish;
+ctx.clubNetworkSync=()=>{calls++;return new Promise(resolve=>{finish=resolve;});};
+const syncing=ctx.clubNetworkQueueSync();
+await Promise.resolve();
+assert.equal(calls,5);
+for(let i=0;i<5;i++)assert.equal(ctx.clubNetworkQueueSync({afterWrite:true}),syncing);
+finish();
+await new Promise(setImmediate);
+assert.equal(calls,6,'Writes made during a sync get one immediate follow-up');
+finish();
+await syncing;
+assert.equal(calls,6,'The follow-up ends once those writes have been read');

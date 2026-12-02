@@ -417,11 +417,21 @@ async function clubNetworkFlushPending(){
  };
  if(navigator.locks)await navigator.locks.request('vestiaire-sync:'+clubNetworkBase+':'+activeCoach.id,execute);else await execute();
 }
-function clubNetworkQueueSync({force=false}={}){
- // Focus, visibility and periodic events share one outstanding request.
- if(clubNetworkQueue)return clubNetworkQueue;
+let clubNetworkSyncAfterWrite=false;
+function clubNetworkQueueSync({force=false,afterWrite=false}={}){
+ // Focus and timer events coalesce, but a write can arrive after the outbox was read.
+ if(clubNetworkQueue){
+  if(afterWrite)clubNetworkSyncAfterWrite=true;
+  return clubNetworkQueue;
+ }
  if(!force&&Date.now()<clubNetworkRetryAfter)return Promise.resolve();
- clubNetworkQueue=Promise.resolve().then(()=>clubNetworkSync()).finally(()=>{clubNetworkQueue=null;});return clubNetworkQueue;
+ clubNetworkQueue=Promise.resolve().then(async()=>{
+  do{
+   clubNetworkSyncAfterWrite=false;
+   await clubNetworkSync();
+  }while(clubNetworkSyncAfterWrite&&Date.now()>=clubNetworkRetryAfter);
+ }).finally(()=>{clubNetworkQueue=null;});
+ return clubNetworkQueue;
 }
 async function clubNetworkSync(){
  if(!clubNetworkBound())return;if(clubNetworkSyncPromise)return clubNetworkSyncPromise;
@@ -616,7 +626,7 @@ coachStorageSet=function(key,value){
   clubNetworkOriginalStorageSet(key,value);clubSaveLocalErrors.delete(key);clubSaveLocalConflicts.delete(key);
  }catch(error){if(staged){try{localStorage.removeItem(clubNetworkSaveJournalKey(key));}catch{}}clubSaveLocalErrors.add(key);clubSaveStatus('error',clubNetworkLocalSaveMessage(error,key));throw error;}
  if(!kind||!clubNetworkBound())return;
- try{clubNetworkRepairSaves();clubNetworkStatus('Enregistré sur cet appareil · synchronisation avec le club…');clubNetworkQueueSync();}
+ try{clubNetworkRepairSaves();clubNetworkStatus('Enregistré sur cet appareil · synchronisation avec le club…');clubNetworkQueueSync({afterWrite:true});}
  catch{clubSaveLocalErrors.add('queue:'+key);clubSaveStatus('error','Enregistré sur cet appareil, mais la préparation du partage a échoué. Le journal est conservé ; utilisez Réessayer après avoir libéré de l’espace.');clubNetworkStatus('Enregistré sur cet appareil ; partage non confirmé.');}
 };
 
