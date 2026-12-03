@@ -243,12 +243,26 @@
       if (img.getAttribute("src") !== original) img.setAttribute("src", original);
     }
   }
+  function applyTabIcon(details) {
+    const uploaded = /^data:image\/(jpeg|png|webp);base64,/.test(details?.logo || "") ? details.logo : "";
+    const bound = document.documentElement.classList.contains("club-authenticated");
+    for (const link of document.querySelectorAll('link[rel~="icon"]')) {
+      if (!link.dataset.clubLogoOriginal) link.dataset.clubLogoOriginal = link.getAttribute("href");
+      const href = (bound && uploaded) || link.dataset.clubLogoOriginal;
+      if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+    }
+  }
+  document.addEventListener("club-binding-changed", () => {
+    const details = typeof coachClubDetailsRead === "function" ? coachClubDetailsRead() : null;
+    applyTabIcon(details);
+  });
   function applyLogo(details) {
     const uploaded = /^data:image\/(jpeg|png|webp);base64,/.test(details?.logo || "") ? details.logo : "";
     const clubName = typeof clubDisplayName === "function" ? clubDisplayName() : details?.name || "";
     const logo = uploaded || (/stade mayennais/i.test(clubName) ? "" : initialsBadge(clubName, shirtColor || DEFAULTS.primary));
     for (const img of document.querySelectorAll("img")) swapLogo(img, logo);
-    for (const link of document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')) {
+    applyTabIcon(details);
+    for (const link of document.querySelectorAll('link[rel="apple-touch-icon"]')) {
       if (!link.dataset.clubLogoOriginal) link.dataset.clubLogoOriginal = link.getAttribute("href");
       link.setAttribute("href", uploaded || link.dataset.clubLogoOriginal);
     }

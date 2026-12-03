@@ -189,6 +189,7 @@ function clubNetworkRenderState(){
  $('club-auth-gate').hidden=!clubNetworkPrivateRequested||bound;$('club-network-setup').hidden=clubNetworkReady;$('club-network-connected').hidden=!bound;$('club-account-bar').hidden=!bound;$('club-connected').hidden=!bound;
  if(bound){renderCoachSelector();$('coach-profile').querySelector('p').textContent='Profil lié à votre compte. Consultez les autres éducateurs dans « Travail du club ».';$('club-account-name').textContent=clubNetworkMember.display_name;$('club-network-identity').textContent=clubNetworkMember.display_name;$('club-network-shortcut').textContent='Travail du club';clubNetworkRenderSources();}
  else $('club-network-shortcut').textContent='Connexion éducateurs';
+ document.dispatchEvent(new Event('club-binding-changed'));
 }
 function clubNetworkClear(){
  $('workspace-recovery-dialog')?.close();
