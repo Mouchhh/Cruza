@@ -103,9 +103,48 @@
   try{const result=demo?{payload:demoPayload(doc)}:await rpc('club_management_document',{p_document_id:doc.id});if(generation!==requestGeneration||!$('document-dialog').open)return;payloadPreview(result.payload);}
   catch(error){if(generation===requestGeneration)$('preview-content').replaceChildren(node('p','empty',error.message));}
  }
+ let affiliationsBusy=false,affiliationsGeneration=0;
+ async function loadAffiliations(){
+  const panel=$('affiliations'),list=$('affiliations-list');
+  if(!panel||affiliationsBusy||demo||data?.access?.role!=='director')return;
+  const generation=affiliationsGeneration;
+  affiliationsBusy=true;
+  try{
+   const requests=await rpc('cruza_pending_affiliations');
+   if(generation!==affiliationsGeneration||!Array.isArray(requests))return;
+   $('affiliations-title').textContent='Demandes de rattachement ('+requests.length+')';
+   list.replaceChildren();
+   panel.hidden=false;
+   if(!requests.length)list.append(node('p','hint','Aucune demande en attente.'));
+   for(const request of requests){
+    const row=node('p',''),identity=node('strong','',request.name||'Éducateur');
+    const accept=node('button','button primary','Accepter'),refuse=node('button','button','Refuser');
+    const decide=async acceptRequest=>{
+     if(affiliationsBusy)return;
+     affiliationsBusy=true;accept.disabled=refuse.disabled=true;
+     try{
+      await rpc('cruza_decide_affiliation',{p_user:request.id,p_accept:acceptRequest});
+      affiliationsBusy=false;
+      await load();
+     }catch(error){
+      row.append(node('span','hint',error.message));accept.disabled=refuse.disabled=false;
+     }finally{affiliationsBusy=false;}
+    };
+    accept.type=refuse.type='button';
+    accept.onclick=()=>decide(true);refuse.onclick=()=>decide(false);
+    row.append(identity,document.createTextNode(' · '+request.email+' '),accept,document.createTextNode(' '),refuse);
+    list.append(row);
+   }
+  }catch{
+   if(generation===affiliationsGeneration){
+    panel.hidden=false;list.replaceChildren(node('p','hint','Demandes indisponibles. Utilisez Actualiser pour réessayer.'));
+   }
+  }finally{affiliationsBusy=false;}
+ }
  async function load(){
   if(pending)return;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
   // Do not leave stale private data visible if authorization or connectivity changed.
+  affiliationsGeneration++;if($('affiliations'))$('affiliations').hidden=true;
   data=null;$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
   try{
    const result=demo?fixtures():await rpc('club_management_overview');if(!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
@@ -115,6 +154,7 @@
    if(!demo){$('scope').replaceChildren(new Option(data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
    if(data.truncated){setStatus('La vue présente les 500 derniers documents autorisés sur '+data.total_documents+'. Les indicateurs concernent ces documents chargés, pas tout l’historique du club.');}
    render();
+   await loadAffiliations();
   }catch(error){setStatus(error.message,error.code==='login');$('data-date').textContent='Données indisponibles';}
   finally{pending=false;$('refresh').disabled=false;}
  }
@@ -129,6 +169,7 @@
  $('close-document').onclick=()=>{requestGeneration++;$('document-dialog').close();};
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
  document.addEventListener('visibilitychange',()=>{if(!demo&&document.visibilityState==='visible')load();});
+ if(!demo)setInterval(()=>{if(!document.hidden)loadAffiliations();},30000);
  window.cruzaManager=Object.freeze({request:rpc,context:()=>data?{demo,access:data.access,educators:data.educators,scope:demo?$('scope').value:'assigned',key:data.generated_at,tab}:null});
  setTab(new URLSearchParams(location.search).get('view')==='statistics'?'statistics':'overview');load();
 })();

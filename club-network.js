@@ -344,9 +344,39 @@ function clubNetworkRenderSources(){
  const select=$('club-network-source'),previous=select.value;select.replaceChildren();const empty=el('option','',clubNetworkSources.length?'Choisir un document enregistré…':'Enregistrez une séance, une composition ou un rapport');empty.value='';select.append(empty);
  clubNetworkSources.forEach((s,i)=>{const o=el('option','',(s.payload.squadDirectory?'Effectif':s.payload.pionExplanation?'Explication · pions':clubNetworkKinds[s.kind])+' · '+s.title);o.value=String(i);select.append(o);});if([...select.options].some(x=>x.value===previous))select.value=previous;
 }
+async function clubNetworkOpenTrial(){
+ let trial;
+ try{
+  trial=await clubNetworkRequest('/rest/v1/rpc/cruza_open_trial',{method:'POST',body:{}});
+ }catch(error){
+  if(error.code==='PGRST202')return false;
+  throw error;
+ }
+ if(typeof trial!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(trial))return false;
+ if(clubNetworkConfig.trial)return trial===clubNetworkClubId;
+ clubNetworkSwitchTrial(trial);
+ return true;
+}
+function clubNetworkSwitchTrial(trial){
+ if(!flushCoachWorkspace())throw Error('Impossible de préserver le travail ouvert.');
+ const target=trial||clubNetworkConfig.affiliationClubId;
+ const url=new URL(location.href);
+ if(trial)url.searchParams.set('essai',trial);else url.searchParams.delete('essai');
+ url.searchParams.delete('auth');
+ url.hash='';
+ sessionStorage.setItem('vestiaire-private-session:'+clubNetworkBase+'/'+target,JSON.stringify({session:clubNetworkSession}));
+ sessionStorage.removeItem(clubNetworkSessionKey);
+ location.replace(url.href);
+}
 async function clubNetworkLoadMember(){
+ if(clubNetworkConfig.trial&&!await clubNetworkOpenTrial())throw clubNetworkError('Compte non autorisé',403);
  const members=await clubNetworkRequest('/rest/v1/club_members?select=user_id,display_name,active&order=display_name');
- if(!Array.isArray(members))throw Error('Réponse invalide');const member=members.find(m=>m.user_id===clubNetworkSession.user.id&&m.active===true);if(!member)throw clubNetworkError('Compte non autorisé',403);
+ if(!Array.isArray(members))throw Error('Réponse invalide');
+ const member=members.find(m=>m.user_id===clubNetworkSession.user.id&&m.active===true);
+ if(!member){
+  if(!clubNetworkConfig.trial&&clubNetworkClubId&&await clubNetworkOpenTrial())return false;
+  throw clubNetworkError('Compte non autorisé',403);
+ }
  if(clubNetworkConfig.preserveLegacyDrafts){
   const previousId=await clubNetworkRequest('/rest/v1/rpc/cruza_legacy_storage_id',{method:'POST',body:{}});
   if(typeof previousId==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(previousId))member.storageCoachId='account-'+previousId;
@@ -511,7 +541,7 @@ function clubNetworkShowView(on=true){
 }
 function clubNetworkRequestPrivate(){
  if(!clubNetworkPrivateRequested&&!flushCoachWorkspace())return;
- clubNetworkPrivateRequested=true;history.replaceState(null,'','#educateurs');clubNetworkRenderState();clubNetworkStatus(clubNetworkReady?'Connectez-vous ou créez votre compte avec une adresse autorisée par le club.':'Service du club non configuré.');
+ clubNetworkPrivateRequested=true;history.replaceState(null,'','#educateurs');clubNetworkRenderState();clubNetworkStatus(clubNetworkReady?'Connectez-vous ou créez votre espace d’essai personnel.':'Service du club non configuré.');
 }
 async function clubNetworkOpen(metadata,previewOnly=false){
  const rows=await clubNetworkRequest('/rest/v1/club_documents?select=*&id=eq.'+encodeURIComponent(metadata.id)+'&limit=1'),row=rows?.[0];if(!row||!clubNetworkPayloadValid(row.kind,row.payload)||clubNetworkPayloadId(row.kind,row.payload)!==row.source_id)throw clubNetworkError('Document incompatible',400);
@@ -578,7 +608,7 @@ $('club-network-login').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=>
 function clubAuthChoose(mode){
  const signup=mode==='signup';$('club-network-login').hidden=signup;$('club-network-signup').hidden=!signup;$('club-auth-show-signup').hidden=signup;
  const url=new URL(location.href);url.searchParams.set('auth',signup?'signup':'login');history.replaceState(null,'',url.href);
- if(signup)clubNetworkStatus('Créez votre compte avec votre adresse e-mail. Vous devrez la confirmer avant de vous connecter.');
+ if(signup)clubNetworkStatus('Confirmez votre adresse e-mail pour ouvrir votre espace d’essai personnel.');
 }
 $('club-signup-terms-link').href=CRUZA_TERMS.url;
 $('club-auth-show-signup').onclick=()=>clubAuthChoose('signup');
@@ -642,7 +672,7 @@ for(const profile of coachProfiles){const option=el('option','',profile.name);op
 clubNetworkRenderState();
 if(new URLSearchParams(location.search).get('auth')==='signup')clubAuthChoose('signup');
 if(clubNetworkReady&&!clubNetworkLocalMode){
- try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session));else if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Créez votre compte avec votre adresse e-mail. Vous devrez la confirmer avant de vous connecter.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}catch{clubNetworkClear();}
+ try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session));else if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Confirmez votre adresse e-mail pour ouvrir votre espace d’essai personnel.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}catch{clubNetworkClear();}
 }
 
 function clubNetworkCoachActivity(person){

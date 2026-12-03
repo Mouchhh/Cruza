@@ -25,7 +25,7 @@ def api(route):
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);ctx=b.new_context(viewport={'width':1366,'height':900})
  ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE) else r.abort())
- ctx.route('**/club-cloud-config.js',lambda r:r.fulfill(content_type='application/javascript',body="window.CLUB_CLOUD_CONFIG={url:'https://club-test.supabase.co',publishableKey:'sb_publishable_test'};window.CRUZA_TERMS={url:'conditions-utilisation.html',version:'test'};"));ctx.route('https://club-test.supabase.co/**',api)
+ ctx.route('**/club-cloud-config.js*',lambda r:r.fulfill(content_type='application/javascript',body="window.CLUB_CLOUD_CONFIG={url:'https://club-test.supabase.co',publishableKey:'sb_publishable_test'};window.CRUZA_TERMS={url:'conditions-utilisation.html',version:'test'};"));ctx.route('https://club-test.supabase.co/**',api)
  page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE+'/?auth=login');page.wait_for_selector('#club-auth-forgot')
  # Signup submits only credentials and profile data, then waits for email verification.
  page.goto(BASE+'/index.html?auth=signup')
