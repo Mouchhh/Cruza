@@ -87,12 +87,13 @@ function clubNetworkMessage(error){
  if(error?.code==='weak_password')return 'Choisissez un mot de passe plus solide, avec au moins 12 caractères, et évitez les mots de passe courants.';
  if(error?.code==='same_password')return 'Choisissez un mot de passe différent de l’ancien.';
  if(error?.code==='otp_expired')return 'Ce lien est expiré ou déjà utilisé. Demandez un nouveau lien.';
- if(error?.code==='signup_disabled')return 'La création des comptes doit être activée par le responsable après installation de la liste des adresses autorisées.';
+ if(['email_address_not_authorized','over_email_send_rate_limit'].includes(error?.code))return 'L’e-mail de confirmation n’a pas pu être envoyé. Réessayez plus tard ou contactez votre responsable.';
+ if(error?.code==='signup_disabled')return 'Les inscriptions sont fermées. Contactez le responsable de Cruza.';
  if(error?.code==='PGRST202')return 'La mise à jour des inscriptions privées doit être installée par le responsable dans Supabase.';
  if(error?.status>=500)return 'Le service Supabase est indisponible — '+(error.diagnostic||('HTTP '+error.status))+'. Vérifiez l’état du projet dans Supabase puis réessayez. Vos données locales sont conservées.';
  if(error?.code==='network_unreachable'||error?.code==='request_timeout')return (error.code==='request_timeout'?'Le service de connexion ne répond pas dans le délai prévu':'Impossible de joindre le service de connexion')+' — '+error.diagnostic+'. Vérifiez votre accès Internet et l’état du projet Supabase. Vos données locales sont conservées.';
  if(error?.code==='invalid_response')return 'Le service a renvoyé une réponse illisible — '+error.diagnostic+'. Réessayez puis transmettez cette référence si le problème persiste.';
- if(error?.code==='signup_not_allowed'||error?.code==='unexpected_failure')return 'Création du compte refusée : vérifiez que le responsable a installé les inscriptions privées et autorisé votre adresse, puis fourni un code d’invitation valide. Si le compte existe déjà, utilisez « Se connecter ».';
+ if(error?.code==='signup_not_allowed'||error?.code==='unexpected_failure')return 'La création du compte a échoué. Si vous avez déjà un compte, connectez-vous. Sinon, réessayez ou contactez votre responsable.';
  if(error?.code==='email_not_confirmed')return 'Votre adresse doit être confirmée. Consultez votre messagerie ou contactez le responsable du club.';
  if(error?.status===401)return 'Connexion expirée. Reconnectez-vous ; vos brouillons locaux sont conservés.';
  if(error?.status===403||error?.code==='42501')return 'Ce compte n’est pas autorisé. Le responsable doit autoriser cette adresse dans le club.';
@@ -197,7 +198,7 @@ function clubNetworkClear(){
  clubNetworkGeneration++;clearInterval(clubNetworkTimer);clubNetworkTimer=null;clubNetworkSession=null;clubNetworkMember=null;clubNetworkMembers=[];clubNetworkRows=[];clubNetworkPreview=null;clubNetworkSources=[];clubNetworkCachedVersions.clear();clubNetworkConnected=[];clubNetworkActivity=[];clubNetworkActivityState='loading';clubNetworkPresenceState='loading';clubNetworkPresenceWriteState='loading';if(typeof clubAccountClear==='function')clubAccountClear();$('club-connected-names').replaceChildren();$('club-connected-count').textContent='';$('club-connected-status').textContent='';
  sessionStorage.removeItem(clubNetworkSessionKey);sessionStorage.removeItem(clubNetworkBindingKey);
  $('club-network-preview').close();$('club-network-preview-content').replaceChildren();$('club-network-preview-title').textContent='';$('club-network-preview-author').textContent='';$('club-network-list').replaceChildren();$('club-network-source').replaceChildren();$('club-network-author').replaceChildren();$('club-account-name').textContent='';
- for(const id of ['club-network-password','club-network-old-password','club-network-new-password','club-network-confirm-password','club-signup-password','club-signup-confirm','club-signup-code','club-signup-first-name','club-signup-last-name'])$(id).value='';
+ for(const id of ['club-network-password','club-network-old-password','club-network-new-password','club-network-confirm-password','club-signup-password','club-signup-confirm','club-signup-first-name','club-signup-last-name'])$(id).value='';
  clubNetworkRenderState();
 }
 function clubNetworkVersionKey(kind,id){return 'vestiaire-private-version:'+clubNetworkBase+':'+activeCoach.id+':'+kind+':'+id;}
@@ -576,7 +577,7 @@ $('club-network-login').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=>
 function clubAuthChoose(mode){
  const signup=mode==='signup';$('club-network-login').hidden=signup;$('club-network-signup').hidden=!signup;$('club-auth-show-signup').hidden=signup;
  const url=new URL(location.href);url.searchParams.set('auth',signup?'signup':'login');history.replaceState(null,'',url.href);
- if(signup)clubNetworkStatus('Renseignez votre prénom, votre nom et les accès autorisés par le club.');
+ if(signup)clubNetworkStatus('Créez votre compte avec votre adresse e-mail. Vous devrez la confirmer avant de vous connecter.');
 }
 $('club-signup-terms-link').href=CRUZA_TERMS.url;
 $('club-auth-show-signup').onclick=()=>clubAuthChoose('signup');
@@ -585,11 +586,13 @@ $('club-network-signup').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=
  const firstName=$('club-signup-first-name').value.trim(),lastName=$('club-signup-last-name').value.trim();if(!firstName||!lastName||(firstName+' '+lastName).length>70)return clubNetworkStatus('Renseignez un prénom et un nom, avec 70 caractères maximum au total.');
  if(!$('club-signup-terms').checked)return clubNetworkStatus('Cochez la case des CGU pour créer votre compte.');
  const email=$('club-signup-email').value.trim(),password=$('club-signup-password').value;if(password!==$('club-signup-confirm').value)return clubNetworkStatus('Les deux mots de passe doivent être identiques.');
- const ready=await clubNetworkRequest('/rest/v1/rpc/club_profile_registration_ready',{method:'POST',auth:false,body:{}});if(ready!==true)throw clubNetworkError('Installation nécessaire',400,'PGRST202');
- const settings=await clubNetworkRequest('/auth/v1/settings',{auth:false});if(settings.disable_signup)throw clubNetworkError('Inscriptions fermées',400,'signup_disabled');
- // L'autorisation de l'adresse est vérifiée par les triggers serveur, jamais dans le navigateur.
- const session=await clubNetworkRequest('/auth/v1/signup'+(typeof clubAccountReturnURL==='function'?'?redirect_to='+encodeURIComponent(clubAccountReturnURL('login')):''),{method:'POST',auth:false,body:{email,password,data:{club_activation_code:$('club-signup-code').value.trim(),first_name:firstName,last_name:lastName,terms_accepted:true,terms_version:CRUZA_TERMS.version}}});$('club-signup-code').value='';$('club-signup-password').value='';$('club-signup-confirm').value='';
- if(session.access_token)await clubNetworkAfterLogin(session);else{$('club-auth-show-login').click();$('club-network-email').value=email;clubNetworkStatus('Compte demandé. Confirmez votre adresse avec le message reçu avant de vous connecter. Si vous ne recevez rien, contactez le responsable.');}
+ const redirect=new URL('index.html',location.href);
+ await clubNetworkRequest('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect.href),{
+  method:'POST',auth:false,body:{email,password,data:{first_name:firstName,last_name:lastName,terms_accepted:true,terms_version:CRUZA_TERMS.version}},
+ });
+ $('club-signup-password').value='';$('club-signup-confirm').value='';
+ clubAuthChoose('login');$('club-network-email').value=email;
+ clubNetworkStatus('Consultez votre messagerie et vos indésirables pour confirmer votre adresse. Si vous avez déjà un compte confirmé, connectez-vous.');
 });};
 $('club-network-password-form').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=>{
  const password=$('club-network-old-password').value,next=$('club-network-new-password').value;if(next.length<12||next!==$('club-network-confirm-password').value)return clubNetworkStatus('Choisissez deux mots de passe identiques de 12 caractères minimum.');
@@ -638,7 +641,7 @@ for(const profile of coachProfiles){const option=el('option','',profile.name);op
 clubNetworkRenderState();
 if(new URLSearchParams(location.search).get('auth')==='signup')clubAuthChoose('signup');
 if(clubNetworkReady&&!clubNetworkLocalMode){
- try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session));else if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Renseignez votre prénom, votre nom et le code d’invitation remis par le club.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}catch{clubNetworkClear();}
+ try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session));else if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Créez votre compte avec votre adresse e-mail. Vous devrez la confirmer avant de vous connecter.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}catch{clubNetworkClear();}
 }
 
 function clubNetworkCoachActivity(person){

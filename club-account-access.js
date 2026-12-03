@@ -24,7 +24,7 @@ function clubAccountInstall(){
   try{const user=await clubNetworkRequest('/auth/v1/user',{method:'PUT',body:{password}});if(user.id!==clubNetworkSession.user.id)throw clubNetworkError('Compte différent',403);clubAccountClear();clubNetworkStatus('Mot de passe enregistré. Ouverture de votre espace…');await clubNetworkAfterLogin(clubNetworkSession);}finally{for(const id of ['club-recovery-password','club-recovery-confirm'])$(id).value='';}
  });};
  $('club-network-signup').after(recover,reset);const oldChoose=clubAuthChoose;clubAuthChoose=function(mode){oldChoose(mode);recover.hidden=reset.hidden=true;};
- const hint=$('club-auth-gate').querySelector(':scope > .hint');if(hint)hint.textContent='Pour une nouvelle autorisation ou un code d’invitation, contactez le responsable du club.';
+ const hint=$('club-auth-gate').querySelector(':scope > .hint');if(hint)hint.textContent='L’accès à un club est accordé par son responsable.';
  for(const input of document.querySelectorAll('#club-auth-gate input[type=password],#club-network-password-form input[type=password]'))clubAccountPasswordToggle(input);
 }
 async function clubAccountAcceptReturn(params,type){

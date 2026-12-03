@@ -11,6 +11,7 @@ def api(route):
  def reply(obj,status=200):route.fulfill(status=status,headers=headers,content_type='application/json',body=json.dumps(obj))
  if req.method=='OPTIONS':return reply(None,204)
  if path in ['/auth/v1/recover','/auth/v1/resend']:return reply({})
+ if path=='/auth/v1/signup':return reply({'id':uid,'email':'coach@example.test'})
  if path=='/auth/v1/user':
   if req.headers.get('authorization')=='Bearer expired':return reply({'code':'otp_expired'},401)
   if req.method=='PUT' and weak:weak=False;return reply({'code':'weak_password'},422)
@@ -23,8 +24,29 @@ def api(route):
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);ctx=b.new_context(viewport={'width':1366,'height':900})
- ctx.route('**/club-cloud-config.js',lambda r:r.fulfill(content_type='application/javascript',body="window.CLUB_CLOUD_CONFIG={url:'https://club-test.supabase.co',publishableKey:'sb_publishable_test'};"));ctx.route('https://club-test.supabase.co/**',api)
+ ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE) else r.abort())
+ ctx.route('**/club-cloud-config.js',lambda r:r.fulfill(content_type='application/javascript',body="window.CLUB_CLOUD_CONFIG={url:'https://club-test.supabase.co',publishableKey:'sb_publishable_test'};window.CRUZA_TERMS={url:'conditions-utilisation.html',version:'test'};"));ctx.route('https://club-test.supabase.co/**',api)
  page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE+'/?auth=login');page.wait_for_selector('#club-auth-forgot')
+ # Signup submits only credentials and profile data, then waits for email verification.
+ page.goto(BASE+'/index.html?auth=signup')
+ signup=page.locator('#club-network-signup')
+ assert signup.locator('#club-signup-code').count()==0
+ for field,value in [('first-name','Camille'),('last-name','Laurent'),('email','new@example.test'),('password','Example-test-9845'),('confirm','Example-test-9845')]:
+  signup.locator('#club-signup-'+field).fill(value)
+ signup.locator('#club-signup-terms').check()
+ signup.locator('button[type=submit]').click()
+ page.wait_for_function("document.querySelector('#club-network-status').textContent.includes('indésirables')")
+ payload=next(c[2] for c in calls if c[0]=='/auth/v1/signup')
+ assert payload['email']=='new@example.test' and payload['data']['first_name']=='Camille'
+ assert 'club_activation_code' not in payload['data']
+ assert not page.evaluate('clubNetworkBound()')
+ page.goto(BASE+'/index.html#access_token=confirmed&refresh_token=refresh&type=signup')
+ page.wait_for_function("document.querySelector('#club-network-status').textContent.includes('pas autorisé')")
+ assert not page.evaluate('clubNetworkBound()')
+ assert 'access_token' not in page.url
+ calls.clear()
+ page.goto(BASE+'/?auth=login');page.wait_for_selector('#club-auth-forgot')
+
  # Real response parsing: modern and legacy Auth errors, plus safe diagnostics.
  for payload,expected in [
   ({'code':400,'error_code':'invalid_credentials'},'incorrect'),
