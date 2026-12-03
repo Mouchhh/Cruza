@@ -5,7 +5,7 @@ function clubAccountReturnURL(mode='recovery'){const url=new URL('index.html',lo
 function clubAccountClear(){clubAccountPendingReturn=null;clubAccountRecoveryActive=false;try{sessionStorage.removeItem(clubAccountRecoveryKey());}catch{}for(const id of ['club-recovery-password','club-recovery-confirm'])if($(id))$(id).value='';}
 function clubAccountBusy(busy){for(const form of document.querySelectorAll('#club-auth-gate form,#club-network-password-form')){form.setAttribute('aria-busy',String(busy));for(const button of form.querySelectorAll('button'))button.disabled=busy;}}
 function clubAccountMode(mode){
- clubAccountInstall();clubAuthChoose('login');$('club-network-login').hidden=mode!=='login';$('club-network-recover').hidden=mode!=='recover';$('club-network-reset').hidden=mode!=='reset';$('club-auth-show-signup').hidden=mode!=='login'||!!clubNetworkClubId;
+ clubAccountInstall();clubAuthChoose('login');$('club-network-login').hidden=mode!=='login';$('club-network-recover').hidden=mode!=='recover';$('club-network-reset').hidden=mode!=='reset';$('club-auth-show-signup').hidden=mode!=='login';
  const url=new URL(location.href);url.searchParams.delete('mode');url.searchParams.set('auth',mode==='login'?'login':mode==='recover'?'forgot':clubAccountFirstAccess?'activation':'recovery');url.hash='';history.replaceState(null,'',url.href);
 }
 function clubAccountBack(){clubAccountFirstAccess=false;clubNetworkClear();clubAccountMode('login');clubNetworkStatus('Connectez-vous avec votre compte personnel.');$('club-network-email').focus();}
