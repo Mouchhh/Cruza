@@ -45,8 +45,8 @@ function renderHomeSportcorico(card){
  }else card.append(el('p','',homeSportcoricoError?'Classement indisponible ici pour le moment. Le lien Sportcorico reste accessible.':'Chargement du classement…'));
  const link=el('a','home-live-open','Voir sur Sportcorico ↗');link.href=homeSportcoricoSourceURL();link.target='_blank';link.rel='noopener noreferrer';card.append(link);homeSportcoricoSettings(card);
 }
-async function refreshHomeSportcorico(){
- if(!homeSportcoricoConfigured()||homeSportcoricoLoading||Date.now()-homeSportcoricoChecked<60000)return;
+async function refreshHomeSportcorico(force=false){
+ if(!homeSportcoricoConfigured()||homeSportcoricoLoading||(force!==true&&Date.now()-homeSportcoricoChecked<60000))return;
  homeSportcoricoLoading=true;homeSportcoricoChecked=Date.now();
  try{
   const source=homeSportcoricoSourceURL(),gateway=window.CLUB_RANKING_GATEWAY||window.CLUB_CANVA_GATEWAY;

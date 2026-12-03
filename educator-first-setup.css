@@ -1,0 +1,61 @@
+dialog.educator-first-setup {
+  width: min(940px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(14px, 3vw, 28px);
+  color: #142d50;
+  background: #f0f3f8;
+  border: 1px solid #ccd9eb;
+  border-radius: 18px;
+}
+.educator-first-setup::backdrop { background: #112846be; }
+.educator-setup-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.educator-setup-progress li {
+  font-size: clamp(10px, 2.4vw, 14px);
+  padding: 8px 4px;
+  text-align: center;
+  font-weight: 700;
+}
+.educator-setup-progress [aria-current=step] {
+  background: #e1ebff;
+  color: #163d77;
+  border-radius: 8px;
+}
+.educator-setup-header {
+  background: #132d51;
+  color: #fff;
+  padding: 18px 22px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.educator-setup-header h1 { margin: 4px 0; font-size: clamp(23px, 5vw, 37px); }
+.educator-setup-header .eyebrow { color: #e2edff; }
+.educator-setup-body { display: flex; flex-wrap: wrap; gap: 12px; }
+.educator-setup-card {
+  flex: 1 1 280px;
+  min-width: 0;
+  background: white;
+  padding: 16px;
+  border: 1px solid #cfdced;
+  border-radius: 12px;
+}
+.educator-setup-card h2 { margin: 0 0 12px; font-size: 19px; }
+.educator-setup-card button { margin: 6px 6px 0 0; min-height: 44px; }
+.educator-setup-card li + li { margin-top: 6px; }
+.educator-setup-card input { max-width: 100%; }
+.educator-setup-check { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; }
+.educator-setup-check input { flex: none; }
+.educator-setup-footer { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
+.educator-setup-footer button { min-height: 44px; }
+.educator-setup-check span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

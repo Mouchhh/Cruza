@@ -87,12 +87,13 @@ function coachFFFOpen({add=false}={}){
  const owner=trainingAgendaIdentity(),userId=clubNetworkSession.user.id;
  const panel=el('section','coach-fff-setup');panel.id='coach-fff-setup';panel.setAttribute('aria-labelledby','coach-fff-title');
  const form=el('form');form.noValidate=true;const head=el('div','coach-fff-heading'),title=el('h1','',add?'Ajouter mes équipes':'Bienvenue · choisissons vos équipes');title.id='coach-fff-title';
- const later=el('button','export','Plus tard');later.type='button';later.onclick=()=>panel.remove();head.append(title,later);form.append(head,el('p','','Ajoutez une ou plusieurs équipes, confirmez leur lien FFF puis choisissez celle à ouvrir. Chaque équipe conserve ses propres données et son classement.'));
+ const firstTeam=!add&&activeCoachTeam.id==='unassigned'&&!coachTeams.some(coachFFFProfileValid);
+ const later=el('button','export',firstTeam?'Se déconnecter':'Plus tard');later.type='button';later.onclick=()=>firstTeam?$('club-network-logout').click():panel.remove();head.append(title,later);form.append(head,el('p','','Ajoutez une ou plusieurs équipes, confirmez leur lien FFF puis choisissez celle à ouvrir. Chaque équipe conserve ses propres données et son classement.'));
  const grid=el('div','coach-fff-fields');form.append(grid);
  function field(label,type,value,options){const wrap=el('label','',label),input=el(options?'select':'input');if(options)input.append(...options.map(v=>new Option(v,v)));else input.type=type;input.value=value;input.required=true;input.setAttribute('aria-label',label);if(!options)input.maxLength=80;wrap.append(input);grid.append(wrap);return input;}
  const previous=!add&&coachFFFProfileValid(activeCoachTeam)?activeCoachTeam.fffProfile:null;
  const now=new Date(),year=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
- const club=field('Club','text','Stade Mayennais');club.readOnly=true;
+ const club=field('Club','text',coachClubDetailsRead().name||activeCoachTeam.team||'');club.maxLength=50;
  const category=field('Catégorie','text',add?'':activeCoachTeam.category||'', ['U6','U7','U8','U9','U10','U11','U12','U13','U14','U15','U16','U17','U18','U19','U20','Seniors','Vétérans']);category.prepend(new Option('Choisir…',''));if(add||!activeCoachTeam.category)category.value='';
  const gender=field('Groupe','text',previous?.gender||'Masculin',['Masculin','Féminin','Mixte']);
  const number=field('Numéro de l’équipe','number',String(previous?.number||1));number.min='1';number.max='20';
@@ -128,8 +129,10 @@ function coachFFFOpen({add=false}={}){
  url.oninput=()=>{chosen=null;};officialName.oninput=()=>{chosen=null;};
  search.onclick=async()=>{
   if(!checkOwner()||!checkFields())return;
-  const currentRun=++run,signature=context();chosen=null;results.replaceChildren();search.disabled=true;status.textContent='Recherche dans les équipes officielles du Stade Mayennais…';
-  const clubURL=agendaFFFDefault.split('/equipe/')[0];
+  const source=previous?.sourceURL||(/^(?:stade mayennais|smfc)$/i.test(club.value.trim())?agendaFFFDefault:'');
+  if(!source){fallback.open=true;url.focus();status.textContent='Collez le lien FFF de cette équipe, ou choisissez-la depuis Sportcorico.';return;}
+  const currentRun=++run,signature=context();chosen=null;results.replaceChildren();search.disabled=true;status.textContent='Recherche dans les équipes officielles du club…';
+  const clubURL=source.split('/equipe/')[0];
   try{
    const response=await clubNetworkRequest('/functions/v1/fff-standings',{method:'POST',body:{sourceURL:clubURL}});
    if(!isOwner()||currentRun!==run||signature!==context())return;
@@ -149,7 +152,7 @@ function coachFFFOpen({add=false}={}){
   const [start,end]=season.value.split('-').map(Number);if(end!==start+1){status.textContent='La saison doit couvrir deux années consécutives.';return null;}
   const sameIdentity=!previous||(previous.number===Number(number.value)&&previous.gender===gender.value&&previous.format===format.value);
   const existing=canEditActive&&sameIdentity&&activeCoachTeam.id!=='unassigned'&&coachTeamNormalize(category.value)===coachTeamNormalize(activeCoachTeam.category)?activeCoachTeam:null;
-  const entry={id:existing?.id||draftId,label:(category.value+(gender.value==='Féminin'?' Féminines':gender.value==='Mixte'?' Mixte':'')+(format.value==='Futsal'?' Futsal':'')+(Number(number.value)>1?' · Équipe '+number.value:'')).slice(0,60),category:category.value,team:club.value,fffProfile:{version:1,gender:gender.value,number:Number(number.value),format:format.value,level:level.value.trim(),season:season.value,officialName:name,sourceURL}};
+  const entry={id:existing?.id||draftId,...(!existing?{cruzaSetup:'pending'}:existing.cruzaSetup?{cruzaSetup:existing.cruzaSetup}:{}),label:(category.value+(gender.value==='Féminin'?' Féminines':gender.value==='Mixte'?' Mixte':'')+(format.value==='Futsal'?' Futsal':'')+(Number(number.value)>1?' · Équipe '+number.value:'')).slice(0,60),category:category.value,team:club.value,fffProfile:{version:1,gender:gender.value,number:Number(number.value),format:format.value,level:level.value.trim(),season:season.value,officialName:name,sourceURL}};
   if(!coachFFFProfileValid(entry)){status.textContent='Vérifiez les informations de cette équipe.';return null;}
   if(pending.some(p=>p.id===entry.id||coachFFFIdentity(p)===coachFFFIdentity(entry)||sourceURL&&p.fffProfile.sourceURL===sourceURL&&p.fffProfile.season===season.value)){status.textContent='Cette équipe figure déjà dans votre sélection.';return null;}
   return entry;

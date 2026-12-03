@@ -226,6 +226,7 @@
       season = /(\d{4})\D+(\d{4})/.exec(data.season || ""),
       entry = {
         id: "team-" + crypto.randomUUID(),
+        cruzaSetup: "pending",
         label: (category + (gender === "Féminin" ? " Féminines" : "") + (number > 1 ? " · Équipe " + number : "")).slice(0, 60),
         category,
         team: String(clubName).slice(0, 50),
