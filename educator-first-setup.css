@@ -29,6 +29,7 @@ dialog.educator-first-setup {
   border-radius: 8px;
 }
 .educator-setup-header {
+  display: block;
   background: #132d51;
   color: #fff;
   padding: 18px 22px;
@@ -50,8 +51,24 @@ dialog.educator-first-setup {
 .educator-setup-card button { margin: 6px 6px 0 0; min-height: 44px; }
 .educator-setup-card li + li { margin-top: 6px; }
 .educator-setup-card input { max-width: 100%; }
-.educator-setup-check { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; }
-.educator-setup-check input { flex: none; }
+.educator-first-setup .educator-setup-check {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.educator-first-setup .educator-setup-check input[type="checkbox"] {
+  width: 18px;
+  min-width: 0;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: #2855a2;
+}
 .educator-setup-footer { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
 .educator-setup-footer button { min-height: 44px; }
 .educator-setup-check span {

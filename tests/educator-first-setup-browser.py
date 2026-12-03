@@ -42,6 +42,14 @@ with sync_playwright() as p:
  assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
  expect(next).to_be_disabled()
  expect(panel.get_by_role('checkbox', name='C’est bien mon calendrier Sportcorico')).to_be_visible()
+ for width in (390, 768, 1366):
+  page.set_viewport_size({'width':width,'height':900})
+  assert panel.locator('.educator-setup-check').evaluate("""label => {
+   const box=label.querySelector('input').getBoundingClientRect();
+   const text=label.querySelector('span').getBoundingClientRect();
+   return box.width<=24 && text.width>120 && text.right<=label.getBoundingClientRect().right+1;
+  }""")
+ page.set_viewport_size({'width':390,'height':844})
  panel.get_by_role('button',name='Configurer ma semaine type').click()
  week=page.locator('#agenda-week-template')
  expect(week).to_be_visible()
