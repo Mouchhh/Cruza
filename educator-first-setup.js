@@ -80,7 +80,7 @@
         const calendar = agenda(), matches = el("div", "educator-setup-card");
         matches.append(el("h2", "", "Calendrier des matchs"));
         if (activeCoachTeam.fffProfile?.level) matches.append(el("p", "hint", activeCoachTeam.fffProfile.level));
-        if (calendar.match) matches.append(el("p", "", calendar.match.title), el("p", "hint", [agendaCalendarDateLabel(calendar.match.date), calendar.match.time, calendar.match.location].filter(Boolean).join(" · ")));
+        if (calendar.match) matches.append(el("p", "", calendar.match.title), el("p", "hint", [agendaCalendarDateLabel(calendar.match.date), calendar.match.time, calendar.match.location || calendar.match.fff?.location].filter(Boolean).join(" · ")));
         if (!calendar.next) matches.append(el("p", "hint", "Aucun prochain match Sportcorico concordant n’a été trouvé dans l’Agenda. Vous pouvez ajouter vos rencontres manuellement."));
         const confirmation = el("label", "educator-setup-check"), check = el("input");
         check.type = "checkbox"; check.checked = calendarChecked === calendar.signature;
