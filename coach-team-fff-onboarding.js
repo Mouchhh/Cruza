@@ -61,7 +61,6 @@ async function coachFFFReconcile(){
 document.addEventListener('club-session-ready',()=>{setTimeout(coachFFFReconcile,1500);});
 async function coachFFFEnsure(){
  if(!clubNetworkBound())return false;
- if(coachFFFProfileValid(activeCoachTeam))return true;
  if(coachFFFEnsurePending)return coachFFFEnsurePending;
  coachFFFEnsurePending=(async()=>{
   const userId=clubNetworkSession.user.id,owner=trainingAgendaIdentity();
@@ -70,15 +69,25 @@ async function coachFFFEnsure(){
    if(!clubNetworkBound()||clubNetworkSession.user.id!==userId||trainingAgendaIdentity()!==owner)return false;
    const profiles=Array.isArray(user.user_metadata?.[coachFFFMetadataKey])?user.user_metadata[coachFFFMetadataKey].filter(p=>coachFFFProfileValid(p)&&!coachTeamRemoved.has(p.id)&&!coachFFFTombstones(user).has(p.id)):[]; // une équipe supprimée ici n'est jamais ressortie du compte (sinon rechargement sans fin)
    if(profiles.length){
-    const hadConfiguredTeam=coachTeams.some(coachFFFProfileValid);
-    coachFFFApplyProfiles(profiles);
     const matched=profiles.find(p=>p.id===activeCoachTeam.id);
     const remembered=profiles.find(p=>p.id===user.user_metadata?.stade_active_team_v1)||profiles[0];
-    // A fresh device restores the saved team; historical team data is never relabelled.
-    if(matched||activeCoachTeam.id==='unassigned'||!hadConfiguredTeam){sessionStorage.setItem(coachTeamSelectionKey,(matched||remembered).id);location.reload();return false;}
+    coachFFFApplyProfiles(profiles);
+    // Keep an explicitly selected team. On a new browser, restore the account's selection.
+    if(activeCoachTeam.id==='unassigned'||(matched&&matched.cruzaSetup!==activeCoachTeam.cruzaSetup)){
+     sessionStorage.setItem(coachTeamSelectionKey,(matched||remembered).id);
+     location.reload();
+     return false;
+    }
+    if(!coachFFFProfileValid(activeCoachTeam)&&!coachTeamSelected){
+     sessionStorage.setItem(coachTeamSelectionKey,remembered.id);
+     location.reload();
+     return false;
+    }
+    return true;
    }
+   if(coachFFFProfileValid(activeCoachTeam))return true;
    coachFFFOpen();return false;
-  }catch{coachFFFOpen();return false;}
+  }catch{return false;}
  })();
  try{return await coachFFFEnsurePending;}finally{coachFFFEnsurePending=null;}
 }

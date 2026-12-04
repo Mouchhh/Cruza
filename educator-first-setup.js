@@ -168,7 +168,14 @@
     panel.showModal();
     paint();
   }
-  document.addEventListener("club-session-ready", open);
+  async function restoreBeforeOpening() {
+    if (!clubNetworkBound() || document.querySelector("dialog[open]") ||
+        coachTeams.find(team => team.id === activeCoachTeam.id)?.cruzaSetup !== "pending") return;
+    if (coachPrivateSync.getState().phase !== "saved" && coachPrivateSync.getState().phase !== "conflict") return;
+    if (await coachFFFEnsure()) open();
+  }
+  document.addEventListener("club-session-ready", restoreBeforeOpening);
+  document.addEventListener("coach-private-sync-state", restoreBeforeOpening);
   document.addEventListener("DOMContentLoaded", () => {
     const clear = clubNetworkClear;
     clubNetworkClear = function (...args) {

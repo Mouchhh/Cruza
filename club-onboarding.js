@@ -81,7 +81,6 @@
       return false;
     }
   };
-  const startedAt = Date.now();
   const clubConfigured = () => {
     try {
       const name = JSON.parse(coachStorageGet(coachClubDetailsKey) || "null")?.name?.trim();
@@ -112,7 +111,7 @@
     if (cloud === null && bound()) return false;
     // La fiche club du compte arrive par la synchronisation personnelle : on l'attend (20 s au plus) avant de décider.
     const phase = window.coachPrivateSync?.getState?.().phase;
-    if (bound() && !["saved", "conflict", "error"].includes(phase) && Date.now() - startedAt < 20000) return false;
+    if (bound() && !["saved", "conflict"].includes(phase)) return false;
     // Club déjà réglé sur ce compte (avant que la fenêtre soit notée dans le compte) : rien à proposer.
     if (clubConfigured()) {
       markDone();
@@ -705,6 +704,7 @@
         };
         if (!coachClubDetailsValid(value)) throw new Error("invalid");
         coachStorageSet(coachClubDetailsKey, JSON.stringify(value));
+        document.dispatchEvent(new CustomEvent("coach-private-changed", { detail: { kind: "settings", key: "club" } }));
         clubTheme.apply(value);
         window.clubNameRefresh?.();
         rememberClub(selectedClub);
@@ -757,4 +757,5 @@
   });
   document.addEventListener("DOMContentLoaded", check);
   document.addEventListener("club-session-ready", check);
+  document.addEventListener("coach-private-sync-state", check);
 })();
