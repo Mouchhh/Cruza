@@ -59,6 +59,47 @@ async function coachFFFReconcile(){
  }catch{coachFFFReconciled=false;}
 }
 document.addEventListener('club-session-ready',()=>{setTimeout(coachFFFReconcile,1500);});
+// Keep the source snapshots intact until each browser has copied its local team data.
+function coachFFFRestoreMovedTeam(target){
+ const from=target.cruzaMovedFrom, to=target.id;
+ if(typeof from!=='string'||!/^category-[a-z0-9]+$/.test(from)||from===to||coachTeamRemoved.has(from))return false;
+ const snapshot=coachTeamInventory(from),plan=new Map();
+ const scope=':team:'+from;
+ const restamp=payload=>({...payload,teamContext:{...target}});
+ for(const name of coachLibraryKeys){
+  const base=coachTeamBaseKey(name),destination=base+':team:'+to;
+  const unwrap=row=>name==='vestiaire-saves'?row.state:row;
+  const id=row=>name==='vestiaire-saves'?row.state.documentId:row.id;
+  const read=key=>JSON.parse(localStorage.getItem(key)||'[]');
+  const existing=read(destination),local=read(base+scope);
+  const old=local.length?local:read(base).filter(row=>coachTeamDescriptor(unwrap(row)).id===from);
+  if(!old.length)continue;
+  const rows=new Map(existing.map(row=>[id(row),row]));
+  for(const row of old){
+   const moved=name==='vestiaire-saves'?{...row,state:restamp(row.state)}:restamp(row);
+   if(rows.has(id(row)))continue;
+   rows.set(id(row),moved);
+  }
+  plan.set(destination,JSON.stringify([...rows.values()]));
+ }
+ for(const source of [...snapshot.scoped,...snapshot.drafts]){
+  const scoped=source.endsWith(scope);
+  const base=scoped?source.slice(0,-scope.length):source;
+  const name=base.slice(coachTeamBaseKey('').length);
+  if(!coachTeamWorkspaceKeys.has(name)||['vestiaire-document-versions','vestiaire-navigation'].includes(name))continue;
+  const destination=base+':team:'+to;
+  if(localStorage.getItem(destination)!==null)continue;
+  const raw=localStorage.getItem(source);
+  const value=JSON.parse(raw);
+  plan.set(destination,value&&name.endsWith('-draft')?JSON.stringify(restamp(value)):raw);
+ }
+ for(const [key,value] of plan)localStorage.setItem(key,value);
+ const removed=new Set([...coachTeamRemoved,from]);
+ localStorage.setItem(coachTeamRemovedKey,JSON.stringify([...removed].slice(-500)));
+ coachTeamRemoved.add(from);
+ coachTeams=coachTeams.filter(team=>team.id!==from);
+ return plan.size>0;
+}
 async function coachFFFEnsure(){
  if(!clubNetworkBound())return false;
  if(coachFFFEnsurePending)return coachFFFEnsurePending;
@@ -71,7 +112,18 @@ async function coachFFFEnsure(){
    if(profiles.length){
     const matched=profiles.find(p=>p.id===activeCoachTeam.id);
     const remembered=profiles.find(p=>p.id===user.user_metadata?.stade_active_team_v1)||profiles[0];
+    const moved=profiles.find(p=>!clubNetworkConfig.trial&&p.cruzaMovedFrom===activeCoachTeam.id);
+    let restored=false;
+    for(const profile of profiles.filter(p=>!clubNetworkConfig.trial&&p.cruzaMovedFrom)){
+     try{if(coachFFFRestoreMovedTeam(profile)&&profile.id===activeCoachTeam.id)restored=true;}
+     catch{/* A browser that runs out of storage keeps the original keys and can retry. */}
+    }
     coachFFFApplyProfiles(profiles);
+    if(moved||restored){
+     sessionStorage.setItem(coachTeamSelectionKey,(moved||matched).id);
+     location.reload();
+     return false;
+    }
     // Keep an explicitly selected team. On a new browser, restore the account's selection.
     if(activeCoachTeam.id==='unassigned'||(matched&&matched.cruzaSetup!==activeCoachTeam.cruzaSetup)){
      sessionStorage.setItem(coachTeamSelectionKey,(matched||remembered).id);

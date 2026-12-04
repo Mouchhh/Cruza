@@ -286,6 +286,7 @@ function coachTeamAssertUniqueIds(key, incoming) {
     const storedKey = localStorage.key(n);
     if (
       storedKey === current ||
+      (activeCoachTeam.cruzaMovedFrom && storedKey === base + ":team:" + activeCoachTeam.cruzaMovedFrom) ||
       (storedKey !== base && !storedKey.startsWith(base + ":team:"))
     )
       continue;
@@ -293,7 +294,9 @@ function coachTeamAssertUniqueIds(key, incoming) {
     if (!Array.isArray(rows)) throw Error("Bibliothèque invalide");
     if (
       rows.some(
-        (row) => !coachTeamOwns(unwrap(row)) && ids.has(id(unwrap(row))),
+        (row) => !coachTeamOwns(unwrap(row)) &&
+        coachTeamDescriptor(unwrap(row)).id !== activeCoachTeam.cruzaMovedFrom &&
+        ids.has(id(unwrap(row))),
       )
     )
       throw Error("Identifiant déjà utilisé par une autre équipe.");
