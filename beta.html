@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejoindre la bêta Cruza</title>
+<link rel="icon" href="assets/cruza-logo.svg">
+<link rel="stylesheet" href="beta.css">
+<script src="club-cloud-config.js" defer></script>
+<script src="beta.js" defer></script>
+</head>
+<body>
+<main>
+<header><a class="wordmark" href="accueil.html" aria-label="Accueil Cruza">cruza<span>.</span></a><a href="cruza-demo/index.html?mode=local">Tester la démo ↗</a></header>
+<div class="layout">
+<section class="intro">
+<h1>Rejoindre<br>la bêta Cruza</h1>
+<p>Préparez un match avec votre équipe, puis retrouvez votre composition, votre causerie et votre bilan au même endroit.</p>
+<ul>
+<li>Une équipe et un match à préparer</li>
+<li>Trois modèles de séance à consulter</li>
+<li>Une séance à personnaliser</li>
+</ul>
+</section>
+<form id="beta-request" hidden>
+<h2>Demander une invitation</h2>
+<p>Nous vous recontacterons par e-mail pour ouvrir votre accès.</p>
+<label for="first-name">Prénom</label>
+<input id="first-name" name="firstName" required maxlength="70" autocomplete="given-name">
+<label for="email">Adresse e-mail</label>
+<input id="email" name="email" type="email" required maxlength="254" autocomplete="email">
+<label for="club">Club</label>
+<input id="club" name="club" required maxlength="100" autocomplete="organization">
+<label for="role">Votre rôle</label>
+<select id="role" name="role" required>
+<option value="">Choisir</option>
+<option value="educateur">Éducateur</option>
+<option value="responsable">Responsable de club</option>
+</select>
+<button type="submit">Envoyer ma demande</button>
+<p class="notice">Ces informations servent à traiter votre demande d’accès. <a href="confidentialite.html">Politique de confidentialité</a></p>
+</form>
+<p id="beta-status" role="status" aria-live="polite"></p>
+<noscript><p>Activez JavaScript pour envoyer votre demande.</p></noscript>
+</div>
+</main>
+</body>
+</html>
