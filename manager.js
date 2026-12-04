@@ -54,6 +54,23 @@
   const button=node('button','open-document','→');button.type='button';button.setAttribute('aria-label','Consulter '+doc.title);button.onclick=()=>preview(doc);
   row.append(node('span','doc-icon',doc.kind==='report'?'→':doc.kind==='composition'?'◎':'▤'),info,node('span','tag '+doc.kind,labels[doc.kind]),button);return row;
  }
+ const portraits=new Map();
+ const photoPattern=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+ async function loadPortraits(snapshot){
+  const ids=snapshot.educators.filter(coach=>coach.active).map(coach=>coach.id);
+  for(let offset=0;offset<ids.length&&data===snapshot;offset+=24){
+   const batch=ids.slice(offset,offset+24);
+   try{
+    const photos=await rpc('cruza_manager_portraits',{p_educators:batch});
+    if(data!==snapshot)return;
+    for(const id of batch){
+     const photo=photos?.[id];
+     if(typeof photo==='string'&&photo.length<=120000&&photoPattern.test(photo))portraits.set(id,photo);
+    }
+    renderEducators(visible());
+   }catch{/* Initials remain available if the portrait service is unavailable. */}
+  }
+ }
  function renderEducators(docs){
   const root=$('educators-list');root.replaceChildren();
   const head=node('div','educator-row educator-head');for(const [label,cls] of [['ÉDUCATEUR',''],['CATÉGORIES',''],['PARTAGES','count'],['DERNIER PARTAGE','last-date'],['','']])head.append(node('span',cls,label));root.append(head);
@@ -63,7 +80,17 @@
   for(const coach of list){
    const own=docs.filter(d=>d.owner_id===coach.id),allOwn=data.documents.filter(d=>d.owner_id===coach.id),cats=[...new Set(allOwn.map(d=>d.category).filter(Boolean))];
    const row=node('div','educator-row'),identity=node('div','coach'),names=node('div');names.append(node('strong','',coach.name),node('small','',coach.active?'Éducateur du club':'Compte désactivé'));const statsLink=node('button','text-button educator-stat-link','Statistiques →');statsLink.setAttribute('aria-label','Voir les statistiques de '+coach.name);statsLink.onclick=()=>{setTab('statistics');document.dispatchEvent(new CustomEvent('manager-statistics-focus',{detail:{owner:coach.id}}));};names.append(statsLink);
-   identity.append(node('span','avatar',coach.name.split(/\s+/).map(s=>s[0]).slice(0,2).join('')),names);
+   const avatar=node('span','avatar coach-portrait',coach.name.split(/\s+/).map(s=>s[0]).slice(0,2).join(''));
+   const portrait=portraits.get(coach.id);
+   if(portrait){
+    const photo=node('img','');
+    photo.alt='';
+    photo.loading='lazy';
+    photo.addEventListener('error',()=>photo.remove(),{once:true});
+    photo.src=portrait;
+    avatar.append(photo);
+   }
+   identity.append(avatar,names);
    const categories=node('div','categories');for(const cat of cats.slice(0,3))categories.append(node('span','category-tag',cat));if(!cats.length)categories.append(node('span','category-tag','Non renseignée'));
    const count=node('span','count');count.append(node('b','',String(own.length)),document.createTextNode(' document'+(own.length>1?'s':'')));
    const last=own[0],link=node('button','text-button','→');link.type='button';link.setAttribute('aria-label','Voir les documents de '+coach.name);link.onclick=()=>{ownerFilter=coach.id;oldOnly=false;setTab('documents');};
@@ -145,7 +172,7 @@
   if(pending)return;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
   // Do not leave stale private data visible if authorization or connectivity changed.
   affiliationsGeneration++;if($('affiliations'))$('affiliations').hidden=true;
-  data=null;$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
+  data=null;portraits.clear();$('educators-list').replaceChildren();$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
   try{
    const result=demo?fixtures():await rpc('club_management_overview');if(!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
    data=result;$('manager-name').textContent=data.access.display_name;
@@ -154,6 +181,7 @@
    if(!demo){$('scope').replaceChildren(new Option(data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
    if(data.truncated){setStatus('La vue présente les 500 derniers documents autorisés sur '+data.total_documents+'. Les indicateurs concernent ces documents chargés, pas tout l’historique du club.');}
    render();
+   if(!demo)void loadPortraits(result);
    await loadAffiliations();
   }catch(error){setStatus(error.message,error.code==='login');$('data-date').textContent='Données indisponibles';}
   finally{pending=false;$('refresh').disabled=false;}

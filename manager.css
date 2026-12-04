@@ -12,3 +12,7 @@
 .educator-stat-link{font-size:8px;display:block;padding:5px 0 0;line-height:1.2}
 .manager-statistics-mode .page-intro>div:first-child{display:none}.manager-statistics-mode .page-intro{justify-content:flex-end}.manager-statistics-mode .intro-controls{align-items:center}.manager-statistics-mode .intro-controls label{display:flex;align-items:center;gap:10px}.manager-statistics-mode .data-note{margin-top:15px}.manager-statistics-mode .stats-intro{margin-top:16px}
 @media(max-width:820px){.manager-statistics-mode .intro-controls{justify-content:space-between}.manager-statistics-mode .intro-controls label{display:grid;gap:5px}.manager-statistics-mode .intro-controls{align-items:flex-end}.manager-statistics-mode .page-intro{gap:0}}
+
+.coach .coach-portrait{position:relative;display:grid;place-items:center;overflow:hidden;flex:0 0 52px;width:52px;height:52px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.coach-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:480px){.coach .coach-portrait{width:43px;height:43px;flex-basis:43px}}

@@ -350,7 +350,7 @@ function coachAccountOpen(initialTab = "profile") {
   }
   const profile = section(
     "profile",
-    "Personnalisez votre profil sur cet appareil. Ces informations ne changent pas votre identifiant de connexion ni vos droits dans le club.",
+    "Personnalisez votre profil. Votre portrait est visible par les responsables autorisés à consulter votre fiche dans ce club.",
   );
   const pf = formIn("profile", profile),
     photoArea = el("div", "account-photo"),
