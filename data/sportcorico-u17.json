@@ -11,41 +11,41 @@
   "rows": [
     {
       "rank": 1,
-      "points": 19,
-      "games_played": 8,
-      "difference": 24,
+      "points": 22,
+      "games_played": 9,
+      "difference": 34,
       "team": "GJ Pays de L'ernee - Juvigne St Pierre des Landes 1",
       "team_id": 697553,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-pays-de-lernee-564801.jpg",
       "form": [
-        "V",
         "N",
         "V",
         "D",
+        "V",
         "V"
       ]
     },
     {
       "rank": 2,
-      "points": 19,
-      "games_played": 8,
-      "difference": 34,
+      "points": 22,
+      "games_played": 9,
+      "difference": 38,
       "team": "GJ Haut-anjou 1",
       "team_id": 436617,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-haut-anjou-582573.jpg",
       "form": [
         "V",
-        "V",
         "D",
+        "V",
         "V",
         "V"
       ]
     },
     {
       "rank": 3,
-      "points": 18,
-      "games_played": 8,
-      "difference": 11,
+      "points": 21,
+      "games_played": 9,
+      "difference": 16,
       "team": "US Changeenne 2",
       "team_id": 436598,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-change-us-522949.jpg",
@@ -59,12 +59,44 @@
     },
     {
       "rank": 4,
+      "points": 16,
+      "games_played": 9,
+      "difference": 24,
+      "team": "US Meral Cosse le Vivien 1",
+      "team_id": 436980,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-meral-cosse-us-547612.jpg",
+      "form": [
+        "N",
+        "V",
+        "D",
+        "D",
+        "V"
+      ]
+    },
+    {
+      "rank": 5,
       "points": 15,
-      "games_played": 8,
-      "difference": 4,
+      "games_played": 9,
+      "difference": 0,
       "team": "GJ Pays de Chateau-gontier 2",
       "team_id": 758330,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-gj-chateau-gonpays-582577.jpg",
+      "form": [
+        "D",
+        "V",
+        "D",
+        "V",
+        "D"
+      ]
+    },
+    {
+      "rank": 6,
+      "points": 13,
+      "games_played": 9,
+      "difference": 4,
+      "team": "St. Mayennais FC 2",
+      "team_id": 606690,
+      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-mayenne-stade-fc-548126.jpg",
       "form": [
         "V",
         "D",
@@ -74,58 +106,26 @@
       ]
     },
     {
-      "rank": 5,
-      "points": 13,
-      "games_played": 8,
-      "difference": 20,
-      "team": "US Meral Cosse le Vivien 1",
-      "team_id": 436980,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-meral-cosse-us-547612.jpg",
-      "form": [
-        "V",
-        "N",
-        "V",
-        "D",
-        "D"
-      ]
-    },
-    {
-      "rank": 6,
+      "rank": 7,
       "points": 12,
-      "games_played": 8,
-      "difference": 8,
+      "games_played": 9,
+      "difference": 7,
       "team": "US St Berthevin les Laval 1",
       "team_id": 437048,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-st-berthevin-us-502235.jpg",
       "form": [
         "D",
-        "D",
         "V",
-        "V",
-        "D"
-      ]
-    },
-    {
-      "rank": 7,
-      "points": 10,
-      "games_played": 8,
-      "difference": 3,
-      "team": "St. Mayennais FC 2",
-      "team_id": 606690,
-      "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-mayenne-stade-fc-548126.jpg",
-      "form": [
-        "D",
         "V",
         "D",
-        "V",
         "D"
       ]
     },
     {
       "rank": 8,
       "points": 6,
-      "games_played": 8,
-      "difference": -32,
+      "games_played": 9,
+      "difference": -42,
       "team": "US Lavalloise 1",
       "team_id": 436823,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-laval-us-500040.jpg",
@@ -133,42 +133,42 @@
         "D",
         "D",
         "D",
-        "D",
-        "V"
+        "V",
+        "D"
       ]
     },
     {
       "rank": 9,
       "points": 4,
-      "games_played": 8,
-      "difference": -41,
+      "games_played": 9,
+      "difference": -45,
       "team": "AS Contest St Baudelle 1",
       "team_id": 606643,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-contest-st-baud-as-528774.jpg",
       "form": [
-        "D",
         "N",
         "D",
         "V",
+        "D",
         "D"
       ]
     },
     {
       "rank": 10,
       "points": 0,
-      "games_played": 8,
-      "difference": -31,
+      "games_played": 9,
+      "difference": -36,
       "team": "AS du Bourny 1",
       "team_id": 436831,
       "logo": "https://s3.pub2.infomaniak.cloud/object/v1/AUTH_7caca171fcb14ede88bd14eb36f90e50/sportcorico-media/logos/logo-laval-bourny-as-531444.jpg",
       "form": [
-        "D",
         "N",
+        "D",
         "D",
         "D",
         "D"
       ]
     }
   ],
-  "fetchedAt": "2026-12-05T12:31:56.622140+00:00"
+  "fetchedAt": "2026-12-05T20:49:51.717862+00:00"
 }
