@@ -328,18 +328,22 @@
         const hero = n === 1 && items[0].text.length <= 70 && !items[0].subs.length;
         let f = hero ? 46 : n <= 2 ? 32 : n <= 4 ? 30 : Math.min(size, 26);
         const hs2 = fz => items.map(t => heightOf(t, fz, room) + 0.34);
+        // Bannière : la taille suit la longueur du titre, pour que tout le texte reste dans le cadre clair.
+        if (hero) while (f > minSize && heightOf(items[0], f, room) + 0.34 > Math.min(h, 3.0)) f--;
         let hh = hs2(f);
         while (f > minSize && hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) > h) { f--; hh = hs2(f); }
         if (hh.reduce((a, b) => a + b, 0) + 0.1 * (n - 1) <= h && n <= 8) {
           const cap = hero ? Math.min(h, 3.0) : n === 1 ? Math.min(h, 2.2) : n === 2 ? 1.8 : 1.2;
           const slot = Math.min(cap, (h - 0.1 * (n - 1)) / n);
-          let cy = y + (n * slot + 0.1 * (n - 1) < h && (hero || n === 1) ? (h - slot) / 2 : 0);
+          // Le cadre de la bannière prend la hauteur réelle du texte (jamais moins que la place prévue).
+          const heroH = hero ? Math.min(h, Math.max(slot, hh[0])) : 0;
+          let cy = y + (hero ? (h - heroH) / 2 : n * slot + 0.1 * (n - 1) < h && n === 1 ? (h - slot) / 2 : 0);
           if (hero) {
-            slide.addShape(S.rect, { x, y: cy, w, h: slot, fill: { color: tint(accent, 0.9) }, line: { transparency: 100 } });
-            slide.addShape(S.rect, { x, y: cy, w: 0.12, h: slot, fill: { color: accent }, line: { transparency: 100 } });
+            slide.addShape(S.rect, { x, y: cy, w, h: heroH, fill: { color: tint(accent, 0.9) }, line: { transparency: 100 } });
+            slide.addShape(S.rect, { x, y: cy, w: 0.12, h: heroH, fill: { color: accent }, line: { transparency: 100 } });
           }
           items.forEach((item, k) => {
-            const ch = Math.max(hh[k], slot), top = cy;
+            const ch = hero ? heroH : Math.max(hh[k], slot), top = cy;
             if (!hero) {
               chevrons(x, top + ch / 2 - 0.14, 1, 1.4);
               if (k < n - 1) slide.addShape(S.rect, { x, y: top + ch + 0.05, w, h: 0.012, fill: { color: "DCE5EF" }, line: { transparency: 100 } });
@@ -609,21 +613,29 @@
       const hasText=!!body.trim(),drawings=choices.filter(c=>!c.exercise||c.exercise.custom?.board);
       const {color,kicker}=phaseStyle[key];
       slide = base(phase.title, phase.slide, {accent:color,kicker});
-      const stage = {x:.65,y:1.8,w:hasText?6.25:12.03,h:5.2};
       if(hasText){
         const x=drawings.length?7.26:.65, w=drawings.length?5.42:12.03;
         text(slide,"NOS PRINCIPES",x,1.86,w,.24,11,{fontFace:"Montserrat",bold:true,italic:true,color});
         line(slide,x,2.18,w,color);
         richText(slide,body,x,2.36,w,4.62,{size:30,minSize:16,label:phase.title,accent:color,style:"bullets"});
       }
-      const cols = drawings.length <= 1 ? 1 : 2, rows = Math.max(1, Math.ceil(drawings.length / cols));
-      const gap = 0.12, tileW = (stage.w - gap * (cols - 1)) / cols, tileH = (stage.h - gap * (rows - 1)) / rows;
+      // Une animation par diapo, en grand, avec son nom au-dessus : la première sur la diapo de la phase,
+      // les suivantes chacune sur sa diapo « suite ». Pas de terrain inventé quand aucun schéma n'est enregistré.
+      const labelOf = choice => String(choice.exercise?.custom?.title || choice.entry?.title || choice.media?.name || "").trim();
+      const place = (page, choice, stage) => {
+        const ratio = choice.exercise ? 1.6 : 840 / 680, label = labelOf(choice), capH = label ? 0.45 : 0;
+        const w = Math.min(stage.w, (stage.h - capH) * ratio), h = w / ratio;
+        const top = stage.y + (stage.h - capH - h) / 2;
+        const box = { x: stage.x + (stage.w - w) / 2, y: top + capH, w, h };
+        if (label) text(page, label, box.x, top, box.w, 0.36, 16, { fontFace: "Montserrat", bold: true, italic: true, color, align: "center", valign: "middle", objectName: "phase-drawing-title-" + phase.slide });
+        (choice.exercise ? exerciseHosts : hosts).push({ ...choice, slide: page, box, palette: { navy: NAVY, red: RED, blue: BLUE, accent: color } });
+      };
+      const fullStage = { x: .65, y: 1.8, w: 12.03, h: 5.45 };
       drawings.forEach((choice, i) => {
-        const custom=choice.exercise?.custom, ratio=choice.exercise?1.6:840/680;
-        const w=Math.min(tileW,tileH*ratio),h=w/ratio;
-        const box={x:stage.x+(i%cols)*(tileW+gap)+(tileW-w)/2,y:stage.y+Math.floor(i/cols)*(tileH+gap)+(tileH-h)/2,w,h};
-        if (!choice.exercise || custom.board) (choice.exercise?exerciseHosts:hosts).push({...choice,slide,box,palette:{navy:NAVY,red:RED,blue:BLUE,accent:color}});
-        // No invented pitch or on-screen instructions when no drawing is saved.
+        if (!i) return place(slide, choice, hasText ? { x: .65, y: 1.8, w: 6.25, h: 5.2 } : fullStage);
+        const page = base(phase.title, phase.slide, { accent: color, kicker, continuation: true });
+        place(page, choice, fullStage);
+        notes(page, [labelOf(choice)]);
       });
       notes(slide, [
         "Nos idées de jeu", body,
