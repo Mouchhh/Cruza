@@ -110,15 +110,18 @@
     }
     return reportPayload(e);
   }
-  function openEvent(kind,key) {
+  function openEvent(kind,key,prepare) {
     const e = events().find(e=>eventKey(e)===key);
     if (!e || !workspaceNavigationCanLeave()) return notify('Le match ou votre équipe a changé. Rouvrez les repères du match.');
     if (kind === 'causerie') {
       // Existing archive/conflict safeguards remain in charge of document replacement.
       agendaEventCauserie(e,e.date);
     } else {
-      const next = reportPayload(e);
+      const saved = prepare?reportsFor(e):[];
+      let next = prepare && saved.length<=1 && reportMatches(currentReport,e) && (!saved.length || saved[0].id===currentReport.id)
+        ? structuredClone(currentReport) : reportPayload(e);
       if (!next) return notify('Plusieurs préparations ou bilans existent. Choisissez le document dans votre bibliothèque.');
+      if (prepare) next = prepare(next);
       if (currentReport.id !== next.id && !workspaceReplaceDraft('report',next)) return;
       if (currentReport.id === next.id && JSON.stringify(currentReport) !== JSON.stringify(next) && !workspaceReplaceDraft('report',next)) return;
       documentEntry.accept('report');
@@ -150,15 +153,18 @@
     function button(label,run){const b=el('button','export',label);b.type='button';b.onclick=()=>{if(coach!==activeCoach.id||team!==activeCoachTeam.id)return;run();};controls.append(b);return b;}
     if(e){
       button('Voir dans l’agenda',()=>workspaceNavigation.run('view-coach-agenda',()=>{workspaceFlows.agenda.go(1);agendaCalendarGoToWeek(e.date);}));
-      if(kind==='causerie')button('Bilan de ce match',()=>openEvent('report',eventKey(e)));
+      if(kind==='causerie'){
+        button('Bilan de ce match',()=>openEvent('report',eventKey(e)));
+        window.matchDirect?.addButton(controls,e,eventKey(e));
+      }
       else if(sourceFor(e))button('Revoir la causerie',()=>openEvent('causerie',eventKey(e)));
     }
     if(next.event&&(!e||eventKey(next.event)!==eventKey(e)))button((kind==='report'?'Bilan · ':'Causerie · ')+(next.event.fff?.opponent||next.event.title),()=>openEvent(kind,eventKey(next.event)));
     if(next.ambiguous)text.append(el('p','match-continuity-warning','Plusieurs matchs sont prévus le même jour : choisissez le rendez-vous dans l’agenda.'));
     if(controls.childElementCount)root.append(controls);
   }
-  function paint(){frame=0;cue('causerie',document.querySelector('#terrain-page-0 .terrain-team-section'),'match-continuity-composition');cue('causerie',$('task-causerie'),'match-continuity-causerie');cue('report',$('after-match'),'match-continuity-report');}
-  window.matchContinuity={matchName,autoEntry,events,suggested,findEvent,sourceFor,reportPayload,reportMatches,openEvent,refresh:schedule,boardKey};
+  function paint(){frame=0;window.matchDirect?.reminder();cue('causerie',document.querySelector('#terrain-page-0 .terrain-team-section'),'match-continuity-composition');cue('causerie',$('task-causerie'),'match-continuity-causerie');cue('report',$('after-match'),'match-continuity-report');}
+  window.matchContinuity={matchName,autoEntry,events,suggested,findEvent,sourceFor,reportPayload,reportMatches,openEvent,refresh:schedule,boardKey,eventKey};
   document.addEventListener('DOMContentLoaded',()=>{
     for(const name of ['renderMatchPreparation','renderReportContent','renderSaves','renderReportLibrary','renderCoachAgenda']) {
       // Top-level classic-script function bindings are also window properties.

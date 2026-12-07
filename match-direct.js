@@ -1,0 +1,213 @@
+(() => {
+  const keyFor = key => coachTeamBaseKey('cruza-match-direct:' + (window.CLUB_CLOUD_CONFIG?.clubId || 'local') + ':' + activeCoachTeam.id + ':' + key);
+  const read = key => JSON.parse(localStorage.getItem(keyFor(key)) || 'null');
+  const elapsed = (match, now = Date.now()) => match.elapsed + (match.started === null ? 0 : Math.max(0, now - match.started));
+  const minutes = value => String(Math.min(180, Math.round(value / 60000)));
+  const clock = value => [Math.floor(value / 60000), Math.floor(value / 1000) % 60].map(n => String(n).padStart(2, '0')).join(':');
+  const score = (match, side) => match.events.filter(event => event.kind === side).length;
+  const roster = match => {
+    const field = new Set(match.players.filter(player => player.start).map(player => player.id));
+    const time = new Map(), entered = new Map([...field].map(id => [id, 0]));
+    for (const event of match.events.filter(event => event.kind === 'sub')) {
+      time.set(event.player, (time.get(event.player) || 0) + event.at - entered.get(event.player));
+      entered.delete(event.player);
+      field.delete(event.player);
+      field.add(event.entrant);
+      entered.set(event.entrant, event.at);
+    }
+    for (const [id, start] of entered) time.set(id, (time.get(id) || 0) + elapsed(match) - start);
+    return {field, time};
+  };
+  let dialog;
+  function open(event, key) {
+    if (dialog?.open || !workspaceNavigationCanLeave()) return;
+    const sessionGeneration = clubNetworkGeneration;
+    let match;
+    try { match = read(key); } catch { notify('Le direct enregistré est illisible.'); return; }
+    if (!match) {
+      const board = matchContinuity.sourceFor(event);
+      const players = (board?.players || []).filter(player => player.id && player.name?.trim());
+      if (!players.some(player => player.role !== 'sub')) {
+        notify('Renseignez les noms des titulaires dans la composition de ce match.');
+        return;
+      }
+      match = {phase:1, elapsed:0, started:null, events:[], players:players.map(player => ({
+        id:player.id, name:player.name, number:String(player.number), squadPlayerId:playerStatsResolve(player)?.id, start:player.role !== 'sub',
+      }))};
+    }
+    dialog = el('dialog','match-direct');
+    const status = el('p','hint');
+    status.setAttribute('role','status');
+    function change(next) {
+      try {
+        if (sessionGeneration !== clubNetworkGeneration) throw Error('Session terminée');
+        const previous = read(key);
+        if (previous && previous.version !== match.version) throw Error('Ce direct a changé dans un autre onglet. Fermez puis rouvrez le direct.');
+        next.version = crypto.randomUUID();
+        localStorage.setItem(keyFor(key),JSON.stringify(next));
+        match = next;
+        status.textContent = '';
+        paint();
+      } catch (error) {
+        status.textContent = error.name === 'QuotaExceededError' ? 'Stockage plein. La dernière action n’a pas été enregistrée.' : 'Enregistrement impossible. Rouvrez le direct avant de réessayer.';
+      }
+    }
+    function button(label, action, style = 'export') {
+      const b = el('button',style,label);
+      b.type = 'button'; b.onclick = action; return b;
+    }
+    const board = el('div','match-direct-board'), timer = el('strong','match-direct-clock');
+    const result = el('strong','match-direct-score'), phase = el('p');
+    const title = matchContinuity.matchName('causerie',matchContinuity.sourceFor(event),event) || event.title;
+    board.append(el('h2','',title),result,timer,phase);
+    dialog.setAttribute('aria-label','Match en direct');
+    const controls = el('div','match-direct-actions'), form = el('form','match-direct-form');
+    const feed = el('ol','match-direct-feed');
+    function eventForm(kind, label) {
+      if (match.events.length >= 100) {status.textContent = 'Le fil du match a atteint 100 actions.';return;}
+      const {field} = roster(match);
+      form.replaceChildren(el('strong','',label));
+      const choice = (caption, players) => {
+        const wrap = el('label','',caption), select = el('select');
+        select.append(...players.map(player => new Option(player.name,player.id)));
+        wrap.append(select); form.append(wrap); return select;
+      };
+      const player = kind === 'away' ? null : choice(kind === 'sub' ? 'Joueur sortant' : 'Joueur',match.players.filter(p=>field.has(p.id)));
+      const entrant = kind === 'sub' ? choice('Joueur entrant',match.players.filter(p=>!field.has(p.id))) : null;
+      form.append(button('Annuler',()=>form.hidden=true),button('Confirmer',()=>{
+        if (player && !player.value || entrant && !entrant.value) return;
+        change({...match,events:[...match.events,{kind,player:player?.value,entrant:entrant?.value,at:elapsed(match)}]});
+        form.hidden = true;
+      },'primary'));
+      form.hidden = false;
+    }
+    const actions = Object.entries({home:'But équipe',away:'But adverse',yellow:'Carton jaune',red:'Carton rouge',sub:'Remplacement'});
+    const name = id => match.players.find(player=>player.id===id)?.name || '';
+    function paint() {
+      const done = match.phase === 3, breakTime = match.phase === 0;
+      const started = Boolean(match.version);
+      result.textContent = score(match,'home')+' – '+score(match,'away');
+      timer.textContent = clock(elapsed(match));
+      phase.textContent = done?'Terminé':breakTime?'Mi-temps':!started?'Avant-match':match.phase===1?'1re période':'2e période';
+      controls.replaceChildren();
+      if (done) controls.append(button('Ouvrir le bilan',()=>{
+        dialog.close();
+        matchContinuity.openEvent('report',key,next=>applyResult(next,match));
+      },'primary'));
+      else {
+        controls.append(button(match.started!==null?'Pause':breakTime?'Démarrer la 2e période':started?'Reprendre':'Démarrer',()=>{
+          change(match.started!==null?{...match,elapsed:elapsed(match),started:null}:{...match,phase:breakTime?2:match.phase,started:Date.now()});
+        },'primary'));
+        if (started && !breakTime) {
+          for (const [kind,label] of actions) {
+            const b = button(label,()=>eventForm(kind,label));
+            if (kind==='sub') b.disabled = roster(match).field.size === match.players.length;
+            controls.append(b);
+          }
+          if (match.phase===1) controls.append(button('Mi-temps',()=>{form.hidden=true;change({...match,phase:0,halfFor:score(match,'home'),halfAgainst:score(match,'away'),elapsed:elapsed(match),started:null});}));
+        }
+        if (started) controls.append(button('Terminer',()=>{
+          if (confirm('Terminer ce match ?')) {form.hidden=true;change({...match,phase:3,elapsed:elapsed(match),started:null});}
+        }));
+        if (match.events.length) controls.append(button('Annuler la dernière action',()=>{
+          form.hidden=true;change({...match,events:match.events.slice(0,-1)});
+        }));
+      }
+      feed.replaceChildren(...match.events.slice().reverse().map(e=>el('li','',
+        [clock(e.at),actions.find(([kind])=>kind===e.kind)?.[1],name(e.player),e.entrant?'→ '+name(e.entrant):''].filter(Boolean).join(' · ')
+      )));
+    }
+    form.hidden = true;
+    form.onsubmit = e => e.preventDefault();
+    dialog.append(button('Fermer le direct',()=>dialog.close()),board,controls,form,status,el('h3','','Fil du match'),feed);
+    document.body.append(dialog);
+    dialog.showModal();
+    paint();
+    const update = setInterval(()=>timer.textContent=clock(elapsed(match)),250);
+    dialog.addEventListener('close',()=>{clearInterval(update);dialog.remove();dialog=null;updateLabels();reminder();},{once:true});
+    const checkSession = () => {if (sessionGeneration !== clubNetworkGeneration) dialog.close();};
+    document.addEventListener('club-binding-changed',checkSession);
+    dialog.addEventListener('close',()=>document.removeEventListener('club-binding-changed',checkSession),{once:true});
+  }
+  function applyResult(next, match) {
+    const fill = (target,key,value) => {if (target[key] === '' || target[key] == null) target[key]=value;};
+    fill(next.info,'goalsFor',String(score(match,'home')));
+    fill(next.info,'goalsAgainst',String(score(match,'away')));
+    if(match.halfFor!=null){
+      fill(next.info,'halfFor',String(match.halfFor));
+      fill(next.info,'halfAgainst',String(match.halfAgainst));
+    }
+    const {time} = roster(match);
+    if(!next.players.length){
+      next.players = match.players.map(p=>({
+        id:p.id,name:p.name,number:p.number,squadPlayerId:p.squadPlayerId,
+        role:p.start?'Titulaire':time.has(p.id)?'Impacteur / Finisseur':'Non entré',
+        minutes:'',score:'',note:'',objective:'',
+      }));
+    }
+    if(!next.events.length){
+      const types = {home:'But pour',away:'But contre',yellow:'Carton',red:'Carton',sub:'Changement'};
+      next.events=match.events.slice(0,100).map(e=>({
+        minute:String(Math.min(180,Math.floor(e.at / 60000))),type:types[e.kind],detail:'',
+        playerName:match.players.find(p=>p.id===e.player)?.name,
+        secondPlayerName:match.players.find(p=>p.id===e.entrant)?.name,
+        ...(e.kind==='red'||e.kind==='yellow'?{card:e.kind}:{}),
+      }));
+    }
+    for (const player of next.players) {
+      const live = match.players.find(p=>p.id===player.id || (p.squadPlayerId && p.squadPlayerId===player.squadPlayerId)) ||
+        (match.players.filter(p=>p.name===player.name).length===1 && next.players.filter(p=>p.name===player.name).length===1
+          ? match.players.find(p=>p.name===player.name):null);
+      if (!live) continue;
+      fill(player,'minutes',minutes(time.get(live.id)||0));
+      for (const [field,kind] of [['goals','home'],['yellowCards','yellow'],['redCards','red']])
+        fill(player,field,String(match.events.filter(e=>e.kind===kind&&e.player===live.id).length));
+    }
+    return next;
+  }
+  function label(button) {
+    try {
+      const saved = read(button.dataset.directKey);
+      button.textContent = !saved?'Lancer le direct':saved.phase===3?'Revoir le direct':'Reprendre le direct';
+    } catch {}
+  }
+  function updateLabels() {document.querySelectorAll('[data-direct-key]').forEach(label);}
+  function addButton(host,event,key) {
+    const button = el('button','primary','Lancer le direct');
+    button.type = 'button';
+    button.dataset.directKey=key;
+    label(button);
+    button.onclick = ()=>open(event,key);
+    host.append(button);
+  }
+  function reminder() {
+    const home = $('club-home');
+    const now = homeClubNow();
+    const events = matchContinuity.events();
+    const inProgress = events.find(event=>{
+      try {const saved=read(matchContinuity.eventKey(event));return saved && saved.phase!==3;} catch {return false;}
+    });
+    const upcoming = inProgress || events.map(event=>({event,start:Date.parse(event.date+'T'+event.time+':00Z')/60000}))
+      .filter(({start})=>start>=now.minutes-15&&start<=now.minutes+45)
+      .sort((a,b)=>Math.abs(a.start-now.minutes)-Math.abs(b.start-now.minutes))[0]?.event;
+    const existing = $('match-direct-reminder');
+    const key = upcoming&&matchContinuity.eventKey(upcoming);
+    const stamp = key&&JSON.stringify([activeCoach.id,activeCoachTeam.id,key,upcoming.date,upcoming.time,upcoming.location,upcoming.title,Boolean(inProgress)]);
+    if (existing?.dataset.match===stamp)return;
+    existing?.remove();
+    if (!key || !home)return;
+    const card = el('section','match-direct-reminder');
+    card.id = 'match-direct-reminder';
+    card.dataset.match = stamp;
+    card.append(el('strong','',inProgress?'Direct à reprendre':'Coup d’envoi · '+upcoming.time),el('p','',[upcoming.title,upcoming.location].filter(Boolean).join(' · ')));
+    addButton(card,upcoming,key);
+    home.prepend(card);
+  }
+  window.matchDirect = { addButton, reminder };
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.addEventListener('club-session-ready',reminder);
+    document.addEventListener('visibilitychange',reminder);
+    setInterval(reminder,30000);
+    reminder();
+  });
+})();
