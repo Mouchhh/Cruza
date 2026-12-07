@@ -1,20 +1,22 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruza · Suivi commercial</title><link rel="stylesheet" href="style.css"><script src="../club-cloud-config.js" defer></script><script src="app.js" defer></script></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruza · CRM</title><link rel="icon" href="../assets/cruza-logo.svg"><link rel="stylesheet" href="style.css?v=2"><script src="../club-cloud-config.js" defer></script><script src="app.js?v=2" defer></script></head>
 <body><main>
-<header><span>cruza<b>.</b></span><button id="logout" hidden>Déconnexion</button></header>
-<section class="hero"><h1>Suivi commercial</h1><p>Prospects, essais confirmés et relances par canal.</p></section>
+<header><div class="brand">cruza<b>.</b><span>Commercial</span></div><div class="header-actions"><a href="../index.html?auth=login">Application Cruza ↗</a><button type="button" class="quiet" id="logout" hidden>Déconnexion</button></div></header>
+<section class="hero"><p class="eyebrow">ESPACE PRIVÉ · CRUZA</p><h1>Suivi commercial</h1><p>Suivez les essais, identifiez les bons canaux et retrouvez vos prochaines relances.</p></section>
 <p id="status" role="status" aria-live="polite"></p>
-<form id="login" class="card"><h2>Connexion privée</h2><label>Adresse e-mail<input name="email" type="email" required autocomplete="username"></label><label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label><button>Se connecter</button></form>
+<form id="login" class="card login"><h2>Accéder au CRM</h2><p>Utilisez votre compte éducateur Cruza autorisé.</p><label>Adresse e-mail<input name="email" type="email" required autocomplete="username"></label><label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label><div class="row"><button>Se connecter</button><a href="../index.html?auth=forgot">Mot de passe oublié ?</a></div><p><a href="../index.html?auth=login&amp;return=commercial">Passer par la connexion Cruza ↗</a></p></form>
 <section id="dashboard" hidden>
 <div class="metrics" id="metrics"></div>
-<form id="lead" class="card"><h2>Ajouter ou mettre à jour un prospect</h2><div class="fields">
+<div class="columns"><section class="card"><div class="row"><div><h2>Relances prioritaires</h2><p class="secondary">En attente et échéances jusqu’à aujourd’hui.</p></div><button type="button" id="new-lead">Nouveau prospect</button></div><div id="followups"></div></section>
+<section class="card"><h2>Performance par canal</h2><p class="secondary">Essais confirmés dans Cruza et suivi commercial.</p><div class="table-wrap"><table><thead><tr><th>Canal</th><th>Contacts</th><th>Essais</th><th>Convertis</th></tr></thead><tbody id="channels"></tbody></table></div></section></div>
+<section class="card"><h2>Prospects et inscrits</h2><div class="filters"><label>Rechercher<input id="search" type="search" placeholder="Nom ou e-mail"></label><label>Canal<select id="filter"></select></label><label>Étape<select id="stage-filter"></select></label></div><div class="table-wrap"><table><thead><tr><th>Prospect</th><th>Canal</th><th>Étape</th><th>Relance</th><th></th></tr></thead><tbody id="leads"></tbody></table></div></section>
+</section>
+<dialog id="lead-dialog"><form id="lead"><div class="row"><h2>Fiche prospect</h2><button class="quiet" type="button" id="close-lead">Fermer</button></div><div class="fields">
 <label>Adresse e-mail<input name="email" type="email" required maxlength="254"></label>
 <label>Nom<input name="name" maxlength="100"></label>
 <label>Canal<select name="source"></select></label>
 <label>Étape<select name="stage"></select></label>
 <label>Date de relance<input name="follow_up" type="date"></label>
-</div><button>Enregistrer</button></form>
-<section class="card"><h2>Suivi par canal</h2><p>Le canal est renseigné dans la fiche. « Converti » correspond à une étape saisie dans le suivi.</p><div class="table-wrap"><table><thead><tr><th>Canal</th><th>Prospects</th><th>Essais</th><th>À relancer</th><th>Convertis</th></tr></thead><tbody id="channels"></tbody></table></div></section>
-<section class="card"><h2>Prospects et inscrits</h2><label>Filtrer par canal<select id="filter"></select></label><div class="table-wrap"><table><thead><tr><th>Prospect</th><th>Canal</th><th>Étape</th><th>Relance</th><th></th></tr></thead><tbody id="leads"></tbody></table></div></section>
-</section>
+</div><label>Note de suivi<textarea name="note" maxlength="2000" rows="4"></textarea></label>
+<p id="lead-status" role="status"></p><button>Enregistrer</button></form></dialog>
 </main></body></html>

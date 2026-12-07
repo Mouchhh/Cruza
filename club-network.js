@@ -593,7 +593,12 @@ async function clubNetworkRun(action){
 async function clubNetworkAfterLogin(session){
  clubNetworkStoreSession(session);if(!await clubNetworkLoadMember())return;
  // Membership is verified above. Document transfer must not delay opening the workspace.
- if(!clubNetworkBound())return;clearInterval(clubNetworkTimer);clubNetworkTimer=setInterval(()=>{if(!document.hidden)clubNetworkQueueSync();},30000);
+ if(!clubNetworkBound())return;
+ if(new URLSearchParams(location.search).get('return')==='commercial'){
+  location.replace('commercial/');
+  return;
+ }
+ clearInterval(clubNetworkTimer);clubNetworkTimer=setInterval(()=>{if(!document.hidden)clubNetworkQueueSync();},30000);
  const url=new URL(location.href);url.searchParams.delete('auth');history.replaceState(history.state,'',url.href);if(typeof showClubHome==='function')showClubHome();else clubNetworkShowView();document.dispatchEvent(new CustomEvent('club-session-ready'));
  clubNetworkQueueSync().catch(error=>clubNetworkStatus(clubNetworkMessage(error)));
 }
@@ -617,9 +622,11 @@ $('club-network-signup').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=
  const firstName=$('club-signup-first-name').value.trim(),lastName=$('club-signup-last-name').value.trim();if(!firstName||!lastName||(firstName+' '+lastName).length>70)return clubNetworkStatus('Renseignez un prénom et un nom, avec 70 caractères maximum au total.');
  if(!$('club-signup-terms').checked)return clubNetworkStatus('Cochez la case des CGU pour créer votre compte.');
  const email=$('club-signup-email').value.trim(),password=$('club-signup-password').value;if(password!==$('club-signup-confirm').value)return clubNetworkStatus('Les deux mots de passe doivent être identiques.');
+ const source=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+ const signupSource=['instagram','tiktok','facebook','youtube','site-vitrine'].includes(source)?source:undefined;
  const redirect=new URL('index.html',location.href);
  await clubNetworkRequest('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect.href),{
-  method:'POST',auth:false,body:{email,password,data:{first_name:firstName,last_name:lastName,terms_accepted:true,terms_version:CRUZA_TERMS.version}},
+  method:'POST',auth:false,body:{email,password,data:{first_name:firstName,last_name:lastName,terms_accepted:true,terms_version:CRUZA_TERMS.version,cruza_signup_source:signupSource}},
  });
  $('club-signup-password').value='';$('club-signup-confirm').value='';
  clubAuthChoose('login');$('club-network-email').value=email;
