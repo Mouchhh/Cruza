@@ -148,6 +148,25 @@
   $('filter').onchange=$('stage-filter').onchange=$('search').oninput=render;
   $('close-lead').onclick=()=>dialog.close();
   $('new-lead').onclick=()=>openLead();
+  document.querySelectorAll('[data-signup-source]').forEach(button=>{
+    button.onclick=async()=>{
+      const link=new URL('../index.html',location.href);
+      link.searchParams.set('auth','signup');
+      link.searchParams.set('utm_source',button.dataset.signupSource);
+      const fallback=$('network-link'), message=$('network-status');
+      try{
+        await navigator.clipboard.writeText(link.href);
+        fallback.hidden=true;
+        message.textContent='Lien copié. Tu peux le coller dans la bio du réseau.';
+      }catch{
+        fallback.value=link.href;
+        fallback.hidden=false;
+        fallback.focus();
+        fallback.select();
+        message.textContent='Sélectionne et copie ce lien pour le mettre dans la bio.';
+      }
+    };
+  });
   try{
     const existing=JSON.parse(sessionStorage.getItem(appSessionKey)||'null')?.session;
     if(existing?.access_token && existing.expires_at>Date.now()/1000+15){
