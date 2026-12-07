@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruza · Suivi commercial</title><link rel="stylesheet" href="style.css"><script src="../club-cloud-config.js" defer></script><script src="app.js" defer></script></head>
+<body><main>
+<header><span>cruza<b>.</b></span><button id="logout" hidden>Déconnexion</button></header>
+<section class="hero"><h1>Suivi commercial</h1><p>Prospects, essais confirmés et relances par canal.</p></section>
+<p id="status" role="status" aria-live="polite"></p>
+<form id="login" class="card"><h2>Connexion privée</h2><label>Adresse e-mail<input name="email" type="email" required autocomplete="username"></label><label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label><button>Se connecter</button></form>
+<section id="dashboard" hidden>
+<div class="metrics" id="metrics"></div>
+<form id="lead" class="card"><h2>Ajouter ou mettre à jour un prospect</h2><div class="fields">
+<label>Adresse e-mail<input name="email" type="email" required maxlength="254"></label>
+<label>Nom<input name="name" maxlength="100"></label>
+<label>Canal<select name="source"></select></label>
+<label>Étape<select name="stage"></select></label>
+<label>Date de relance<input name="follow_up" type="date"></label>
+</div><button>Enregistrer</button></form>
+<section class="card"><h2>Suivi par canal</h2><p>Le canal est renseigné dans la fiche. « Converti » correspond à une étape saisie dans le suivi.</p><div class="table-wrap"><table><thead><tr><th>Canal</th><th>Prospects</th><th>Essais</th><th>À relancer</th><th>Convertis</th></tr></thead><tbody id="channels"></tbody></table></div></section>
+<section class="card"><h2>Prospects et inscrits</h2><label>Filtrer par canal<select id="filter"></select></label><div class="table-wrap"><table><thead><tr><th>Prospect</th><th>Canal</th><th>Étape</th><th>Relance</th><th></th></tr></thead><tbody id="leads"></tbody></table></div></section>
+</section>
+</main></body></html>
