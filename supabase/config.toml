@@ -1,0 +1,4 @@
+project_id = "cruza"
+
+[functions.cruza-billing]
+verify_jwt = false
