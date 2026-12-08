@@ -125,8 +125,18 @@ Deno.serve(async (req) => {
     });
     if (scopeError) throw scopeError;
     if (!offer) throw new RequestError(403, "Droits de facturation requis");
-    const back = offer === "educateur"
-      ? site + "/?essai=" + input.club : site + "/";
+    const back = new URL(site + "/");
+    if (offer === "educateur") back.searchParams.set("essai", input.club);
+    else if (typeof input.personal === "string" && uuid.test(input.personal)) {
+      const { data: personalOffer, error: personalError } = await client.rpc("cruza_billing_scope", {
+        p_club: input.personal,
+      });
+      if (personalError) throw personalError;
+      if (personalOffer !== "educateur") throw new RequestError(403, "Espace personnel invalide");
+      back.searchParams.set("essai", input.personal);
+    } else {
+      back.searchParams.set("club", input.club);
+    }
     const resultUrl = new URL(back);
 
     if (input.action === "portal") {
@@ -136,7 +146,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       if (!row?.stripe_customer) throw new RequestError(404, "Aucun abonnement");
       const session = await stripe.billingPortal.sessions.create({
-        customer: row.stripe_customer, return_url: back,
+        customer: row.stripe_customer, return_url: back.toString(),
       });
       return respond({ url: session.url });
     }
@@ -170,7 +180,7 @@ Deno.serve(async (req) => {
       } }],
       subscription_data: { metadata },
       success_url: resultUrl.toString(),
-      cancel_url: back,
+      cancel_url: back.toString(),
     }, { idempotencyKey: "cruza-test-" + draft.id });
 
     if (session.status !== "open" || !session.url) {

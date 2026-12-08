@@ -20,15 +20,70 @@ alter table public.cruza_billing enable row level security;
 revoke all on public.cruza_billing from public, anon, authenticated;
 grant select, update on public.cruza_billing to service_role;
 
+-- A named space is reserved privately, and activated only on the first paid invoice.
+create table public.cruza_billing_club_orders (
+ club_id uuid primary key references public.cruza_clubs(id),
+ requester uuid references auth.users(id) on delete set null,
+ activated_at timestamptz
+);
+create unique index cruza_billing_one_pending_club
+ on public.cruza_billing_club_orders(requester) where activated_at is null;
+alter table public.cruza_billing_club_orders enable row level security;
+revoke all on public.cruza_billing_club_orders from public, anon, authenticated;
+
+create function public.cruza_billing_prepare_club(p_name text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+ actor uuid := auth.uid();
+ space uuid;
+ label text := btrim(p_name);
+begin
+ if not exists (
+  select 1 from public.cruza_clubs c join auth.users u on u.id=c.trial_owner_id
+  where u.id=actor and u.email_confirmed_at is not null and public.cruza_role(c.id)='educateur'
+ ) then raise insufficient_privilege; end if;
+ if label is null or char_length(label) not between 2 and 100 then
+  raise exception 'Nom de club invalide' using errcode='22023';
+ end if;
+ perform pg_advisory_xact_lock(hashtextextended(actor::text, 17));
+ select club_id into space from public.cruza_billing_club_orders
+ where requester=actor and activated_at is null;
+ if found then
+  if not exists (select 1 from public.cruza_billing where club_id=space
+   and (stripe_subscription is not null or checkout_until > now())) then
+   update public.cruza_clubs set name=label where id=space;
+  end if;
+  return space;
+ end if;
+ space := gen_random_uuid();
+ insert into public.cruza_clubs(id,slug,name,active)
+ values(space,'club-' || space::text,label,false);
+ insert into public.cruza_billing_club_orders(club_id,requester) values(space,actor);
+ return space;
+end
+$$;
+
+create function public.cruza_billing_my_clubs()
+returns table (club_id uuid, name text, pending boolean, seats integer, cadence text)
+language sql stable security definer set search_path = '' as $$
+ select c.id,c.name, o.activated_at is null, b.seats, b.cadence
+ from public.cruza_billing_club_orders o join public.cruza_clubs c on c.id=o.club_id
+ left join public.cruza_billing b on b.club_id=c.id
+ where o.requester=auth.uid() and (o.activated_at is null or public.cruza_role(c.id) is not null)
+ order by c.name
+$$;
+
 create function public.cruza_billing_scope(p_club uuid) returns text
 language sql stable security definer set search_path = '' as $$
  select case
+  when o.requester=auth.uid() and o.activated_at is null then 'club'
   when c.trial_owner_id = auth.uid() then 'educateur'
   when c.trial_owner_id is null and public.cruza_requested_club() = c.id
    and public.club_management_access_info()->>'role' = 'director' then 'club'
  end
- from public.cruza_clubs c
- where c.id = p_club and public.cruza_role(c.id) is not null
+ from public.cruza_clubs c left join public.cruza_billing_club_orders o on o.club_id=c.id
+ where c.id=p_club and (public.cruza_role(c.id) is not null
+  or (o.requester=auth.uid() and o.activated_at is null))
 $$;
 
 create function public.cruza_billing_checkout(p_club uuid, p_cadence text, p_seats integer)
@@ -85,7 +140,11 @@ $$;
 create function public.cruza_billing_sync(
  p_club uuid, p_checkout uuid, p_subscription text, p_customer text,
  p_status text, p_paid_until timestamptz, p_observed timestamptz
-) returns void language sql security definer set search_path = '' as $$
+) returns void language plpgsql security definer set search_path = '' as $$
+declare
+ owner_id uuid;
+ owner_name text;
+begin
  update public.cruza_billing
  set stripe_subscription=p_subscription, stripe_customer=p_customer,
      status=p_status, observed_at=p_observed,
@@ -95,7 +154,24 @@ create function public.cruza_billing_sync(
       else null end
  where club_id=p_club and checkout_id=p_checkout
    and (stripe_subscription is null or stripe_subscription=p_subscription)
-   and observed_at < p_observed
+   and observed_at < p_observed;
+ if not found or p_status <> 'active' or p_paid_until is null or p_paid_until <= now() then
+  return;
+ end if;
+
+ update public.cruza_billing_club_orders set activated_at=now()
+ where club_id=p_club and activated_at is null and requester is not null
+ returning requester into owner_id;
+ if not found then return; end if;
+ select m.display_name into owner_name
+ from public.cruza_clubs c join public.cruza_memberships m on m.club_id=c.id
+ where c.trial_owner_id=owner_id and m.user_id=owner_id;
+ update public.cruza_clubs set active=true where id=p_club;
+ insert into public.cruza_memberships(club_id,user_id,role,display_name)
+ values (p_club,owner_id,'responsable',coalesce(owner_name,'Responsable'));
+ insert into public.club_management_access(club_id,user_id,role)
+ values (p_club,owner_id,'director');
+end
 $$;
 revoke all on function public.cruza_billing_sync(uuid,uuid,text,text,text,timestamptz,timestamptz)
  from public, anon, authenticated;
@@ -164,10 +240,12 @@ create trigger cruza_billing_document_limit before insert or update or delete on
  for each row execute function public.cruza_billing_document_limit();
 revoke all on function public.cruza_billing_document_limit() from public, anon, authenticated;
 
-revoke all on function public.cruza_billing_scope(uuid),
+revoke all on function public.cruza_billing_prepare_club(text), public.cruza_billing_my_clubs(),
+ public.cruza_billing_scope(uuid),
  public.cruza_billing_checkout(uuid,text,integer), public.cruza_billing_info(uuid),
  public.cruza_billing_membership_limit() from public, anon, authenticated;
-grant execute on function public.cruza_billing_scope(uuid),
+grant execute on function public.cruza_billing_prepare_club(text), public.cruza_billing_my_clubs(),
+ public.cruza_billing_scope(uuid),
  public.cruza_billing_checkout(uuid,text,integer), public.cruza_billing_info(uuid) to authenticated;
 notify pgrst, 'reload schema';
 commit;
