@@ -362,6 +362,7 @@ function clubNetworkSwitchTrial(trial){
  const target=trial||clubNetworkConfig.affiliationClubId;
  const url=new URL(location.href);
  if(trial)url.searchParams.set('essai',trial);else url.searchParams.delete('essai');
+ url.searchParams.delete('club');
  url.searchParams.delete('auth');
  url.hash='';
  sessionStorage.setItem('vestiaire-private-session:'+clubNetworkBase+'/'+target,JSON.stringify({session:clubNetworkSession}));
@@ -625,6 +626,7 @@ $('club-network-signup').onsubmit=e=>{e.preventDefault();clubNetworkRun(async()=
  const source=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
  const signupSource=['instagram','tiktok','facebook','youtube','site-vitrine'].includes(source)?source:undefined;
  const redirect=new URL('index.html',location.href);
+ if(window.CRUZA_BILLING_TEST===true&&new URLSearchParams(location.search).get('offre')==='club')redirect.searchParams.set('offre','club');
  await clubNetworkRequest('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect.href),{
   method:'POST',auth:false,body:{email,password,data:{first_name:firstName,last_name:lastName,terms_accepted:true,terms_version:CRUZA_TERMS.version,cruza_signup_source:signupSource}},
  });
