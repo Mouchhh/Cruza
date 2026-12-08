@@ -8,7 +8,7 @@
       "name": "Stade Mayennais",
       "purpose": "Utilisation du club existant",
       "code": "racine du dépôt actuel",
-      "url": "https://mouchhh.github.io/Cruza/",
+      "url": "https://app.cruza.fr/",
       "supabase_ref": "uesbqljrcaugwcbzijcj",
       "source_commit": "b54ee8041055d7b57d8571e87559006361925f53",
       "deployment_status": "non vérifié depuis cet espace",
@@ -21,7 +21,7 @@
       "name": "CRUZA — démonstration vierge",
       "purpose": "Essais avec données locales uniquement",
       "code": "cruza-demo/",
-      "url": "https://mouchhh.github.io/Cruza/cruza-demo/index.html?mode=local",
+      "url": "https://app.cruza.fr/cruza-demo/index.html?mode=local",
       "supabase_ref": null,
       "status": "code publié ; disponibilité publique à vérifier",
       "storage": "préfixe local propre ; même origine que le SMFC, donc séparation logique uniquement"
