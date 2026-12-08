@@ -1,3 +1,5 @@
+-- ANCIEN PROJET UNIQUEMENT. Ne jamais lancer sur Multi-clubs (nzmkeylibdcqmgqopesu) : il bloque les comptes créés à la main.
+-- Pour Multi-clubs : supabase/multi-clubs/010-acceptation-cgu.sql
 -- Preuve d'acceptation des CGU à l'inscription. Réexécutable. Ne modifie aucune donnée existante.
 -- À lancer APRÈS club-accounts.sql.
 create table if not exists public.club_terms_acceptances (
