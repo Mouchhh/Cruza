@@ -212,6 +212,11 @@ main{padding-top:22px}
  .exercise-toolkit .kit-grid canvas{height:20px}
  .player-swatches .swatch{width:25px;height:25px;min-height:25px}
 }
+
+.zone-handles{position:absolute;inset:0;pointer-events:none;z-index:4}
+.zone-handle{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;pointer-events:auto;background:transparent;border:0;padding:0;touch-action:none}
+.zone-handle::after{content:'';position:absolute;inset:9px;border-radius:3px;background:#fff8df;border:2px solid #0b2e8a;box-shadow:0 1px 5px #071c5577}
+.zone-handle:hover::after,.zone-handle:focus-visible::after{inset:7px;background:#ffdd79}
 </style></head>
 <body><header class="top"><div class="top-inner"><div class="brand"><div class="wordmark">cruza<span>.</span></div><span class="brand-name">STUDIO</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Démonstration</span></div></header>
 <main id="app"></main><div class="flash" role="status" id="flash"></div>
@@ -311,7 +316,7 @@ function exerciseContext(){
  const zone=exercise.zones[zoneIndex],item=exercise.objects[objectIndex],tool=equipment[mode];
  if(zone)return '<strong>Zone d’exercice</strong><label class="field equipment-count">Coupelles sur la zone<select data-input="zoneCount">'+
   [4,8,12,16,20,24].map(n=>'<option '+(coneCount(zone)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-  sizeField(1,.5,1.5,.1,'Agrandir ou réduire la zone')+palette()+btn('Retirer la zone','removeZone','quiet');
+  '<small>Tire un coin pour redimensionner la zone.</small>'+palette()+btn('Retirer la zone','removeZone','quiet');
  if(item)return '<strong>'+equipment[item.type].name+'</strong>'+sizeField(item.scale||1,.5,3,.1)+palette()+btn('Retirer l’objet','removeObject','quiet');
  const player=exercise.p.find(p=>p.id===selected);
  if(player&&mode==='move')return '<strong>Joueur</strong>'+sizeField(player.scale||1,.5,3,.1)+btn('Retirer le joueur','removePlayer','quiet');
@@ -345,6 +350,39 @@ function atelier(){
  '<div class="exercise-surface">'+field(exercise.p)+'</div><div class="context-bar" id="exercise-context">'+exerciseContext()+'</div></section>'+
  panel('Matériel sur le terrain','<div class="inventory">'+inventory+'</div><div class="divider"></div><label class="field">Nom de l’exercice<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label><label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Deux touches maximum"></label>')+'</div>';
 }
+const zoneCorners=[
+ {x:'x',y:'y',label:'haut gauche',cursor:'nwse'},
+ {x:'end',y:'y',label:'haut droit',cursor:'nesw'},
+ {x:'end',y:'end',label:'bas droit',cursor:'nwse'},
+ {x:'x',y:'end',label:'bas gauche',cursor:'nesw'},
+];
+function syncZoneHandles(pitch){
+ const zone=mode==='move'?exercise.zones[zoneIndex]:null;
+ let handles=pitch.querySelector('.zone-handles');
+ if(!zone){handles?.remove();return;}
+ if(!handles){
+  handles=document.createElement('div');handles.className='zone-handles';
+  handles.innerHTML=zoneCorners.map(({label,cursor},i)=>'<button type="button" class="zone-handle" data-corner="'+i+'" style="cursor:'+cursor+'-resize" aria-label="Redimensionner : coin '+label+'"></button>').join('');
+  pitch.append(handles);
+ }
+ const bounds=zoneBounds(zone);
+ for(const [i,handle] of [...handles.children].entries()){
+  const corner=zoneCorners[i];
+  handle.style.left=bounds[corner.x==='end'?'right':'left']+'%';
+  handle.style.top=bounds[corner.y==='end'?'bottom':'top']+'%';
+ }
+}
+function zoneBounds(zone){
+ return {left:Math.min(zone.x,zone.end.x),right:Math.max(zone.x,zone.end.x),
+  top:Math.min(zone.y,zone.end.y),bottom:Math.max(zone.y,zone.end.y)};
+}
+function resizeZone(zone,corner,anchor,point){
+ const limit=(v,min,max)=>Math.min(max,Math.max(min,v));
+ const x=corner.x==='end'?limit(point.x,anchor.x+3,100):limit(point.x,0,anchor.x-3);
+ const y=corner.y==='end'?limit(point.y,anchor.y+3,100):limit(point.y,0,anchor.y-3);
+ Object.assign(zone,{x:Math.min(anchor.x,x),y:Math.min(anchor.y,y),
+  end:{x:Math.max(anchor.x,x),y:Math.max(anchor.y,y)}});
+}
 function updateExercise(){
  const counts=exerciseMaterial();
  for(const node of document.querySelectorAll('[data-equipment-count]'))node.textContent=counts[node.dataset.equipmentCount]||0;
@@ -358,6 +396,7 @@ function updateExercise(){
  if(pitch){
   pitch.dataset.tool=mode;
   pitch.dataset.surface=exercise.surface;
+  syncZoneHandles(pitch);
  }
  for(const brush of document.querySelectorAll('.player-swatches button')){
   const active=mode==='player'&&brush.dataset.value===playerBrush;
@@ -536,9 +575,15 @@ document.addEventListener('pointerout',e=>{
 });
 document.addEventListener('pointerdown',e=>{
  const pitch=e.target.closest('#pitch');if(!pitch||e.button!==0||playing)return;
- const token=e.target.closest('[data-token]'),rect=pitch.getBoundingClientRect();
+ const handle=e.target.closest('.zone-handle'),token=e.target.closest('[data-token]'),rect=pitch.getBoundingClientRect();
  const point={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};
- if(route==='exercices'&&['zone','row'].includes(mode))drag={kind:mode,point,rect,id:e.pointerId};
+ if(route==='exercices'&&handle){
+  const item=exercise.zones[zoneIndex],corner=zoneCorners[Number(handle.dataset.corner)],bounds=zoneBounds(item);
+  const anchor={x:bounds[corner.x==='end'?'left':'right'],y:bounds[corner.y==='end'?'top':'bottom']};
+  const origin={x:bounds[corner.x==='end'?'right':'left'],y:bounds[corner.y==='end'?'bottom':'top']};
+  drag={kind:'resizeZone',item,corner,anchor,origin,start:point,rect,id:e.pointerId};
+  pitch.style.cursor=corner.cursor+'-resize';
+ }else if(route==='exercices'&&['zone','row'].includes(mode))drag={kind:mode,point,rect,id:e.pointerId};
  else if(route==='exercices'&&mode==='player')drag={kind:'player',point,rect,id:e.pointerId};
  else if(route==='exercices'&&equipment[mode])drag={kind:'place',type:mode,point,rect,id:e.pointerId};
  else if(route==='exercices'&&!token){
@@ -571,6 +616,13 @@ document.addEventListener('pointermove',e=>{
  }
  if(drag.id!==e.pointerId)return;
  const point=movePoint(e,drag.rect);
+ if(drag.kind==='resizeZone'){
+  const x=drag.origin.x+(e.clientX-drag.rect.left)/drag.rect.width*100-drag.start.x;
+  const y=drag.origin.y+(e.clientY-drag.rect.top)/drag.rect.height*100-drag.start.y;
+  if(!drag.moved&&Math.hypot(x-drag.origin.x,y-drag.origin.y)<.2)return;
+  resizeZone(drag.item,drag.corner,drag.anchor,{x,y});
+  drag.moved=true;syncZoneHandles($('#pitch'));schedulePaint();return;
+ }
  if(drag.kind==='zone'||drag.kind==='row'){drag.end=point;schedulePaint();return;}
  if(!drag.item)return;
  if(Math.hypot(drag.item.x-point.x,drag.item.y-point.y)<.2)return;
@@ -582,6 +634,7 @@ document.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
  const gesture=drag;
  drag=null;hoverEquipment=null;
+ if(gesture.kind==='resizeZone')$('#pitch').style.cursor='';
  if(gesture.kind==='zone'){
   const end=movePoint(e,gesture.rect);
   if(Math.abs(end.x-gesture.point.x)>2&&Math.abs(end.y-gesture.point.y)>2){
@@ -654,18 +707,10 @@ document.addEventListener('change',e=>{
  if(input==='exerciseName'&&v)exercise.name=v;
  if(input==='exerciseNote')exercise.note=v;
  if(input==='exerciseSize'){
-  const zone=exercise.zones[zoneIndex],item=exercise.objects[objectIndex]||exercise.p.find(p=>p.id===selected);
-  if(!zone&&!item)return;
+  const item=exercise.objects[objectIndex]||exercise.p.find(p=>p.id===selected);
+  if(!item)return;
   rememberExercise();
-  const scale=Number(v);
-  if(zone){
-   for(const axis of ['x','y']){
-    const middle=(zone[axis]+zone.end[axis])/2;
-    const half=(zone.end[axis]-zone[axis])/2;
-    const clamp=n=>Math.max(4,Math.min(96,n));
-    zone[axis]=clamp(middle-half*scale);zone.end[axis]=clamp(middle+half*scale);
-   }
-  }else item.scale=scale;
+  item.scale=Number(v);
   save();render();return;
  }
  if(input==='exerciseNumbers'){
@@ -755,6 +800,16 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',event=>{
  if(route!=='exercices'||drag||event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ const handle=event.target.closest('.zone-handle');
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+ if(handle&&delta){
+  event.preventDefault();
+  const zone=exercise.zones[zoneIndex],corner=zoneCorners[Number(handle.dataset.corner)],bounds=zoneBounds(zone);
+  const anchor={x:bounds[corner.x==='end'?'left':'right'],y:bounds[corner.y==='end'?'top':'bottom']};
+  rememberExercise();
+  resizeZone(zone,corner,anchor,{x:bounds[corner.x==='end'?'right':'left']+delta[0],y:bounds[corner.y==='end'?'bottom':'top']+delta[1]});
+  finishExerciseGesture();return;
+ }
  if(event.key==='Escape'){
   mode='move';zoneIndex=null;objectIndex=null;hoverEquipment=null;updateExercise();
  }
