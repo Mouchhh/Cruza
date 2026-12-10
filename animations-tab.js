@@ -98,7 +98,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  const board=$('simple-board'),layout=board.querySelector('.simple-layout');
  const controls=board.querySelector('.animation-controls');
  controls.classList.add('animation-playbar');
+ controls.prepend(el('h3','animation-panel-title','Lecture'));
  layout.prepend(controls);
+ const editTools=el('section','animation-edit-tools');
+ editTools.setAttribute('aria-label','Outils d’animation');
+ editTools.append(el('h3','animation-panel-title','Animer'));
+ layout.append(editTools);
  const orientation=el('div','animation-orientation');
  orientation.setAttribute('role','group');
  orientation.setAttribute('aria-label','Orientation du terrain');
@@ -120,24 +125,25 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  new MutationObserver(syncOrientation).observe(body,{attributes:true,attributeFilter:['class']});
  syncOrientation();
- controls.prepend(orientation);
+ controls.append(orientation);
  const tools=board.querySelector('.custom-sequence-tools');
  const advanced=el('details','animation-advanced'),advancedLabel=el('summary','','Outils de dessin et réglages');
  advanced.append(advancedLabel);
- tools.before(advanced);
+ editTools.append(advanced);
  advanced.append(tools);
  function arrangeTools(){
   const history=document.querySelector('[data-terrain-history="simple"]');
   if(!history||controls.querySelector('.animation-edit-history'))return;
   const row=el('div','animation-edit-history');
   row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
-  row.append(history);controls.append(row);
+  row.append(history);editTools.insertBefore(row,advanced);
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
  $('custom-arrow').hidden=true;
  $('custom-help').hidden=true;
  const playback=el('div','animation-playback-options');
- playback.append($('animation-step'),$('animation-restart'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
+ controls.append($('animation-restart'));
+ playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
  advanced.append(playback);
  const steps=el('div','animation-steps');
  steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
@@ -173,8 +179,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Une flèche tracée est enregistrée sans repeindre les outils : on remet la barre à jour (« Vider » cliquable tout de suite).
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
- layout.insertBefore(steps,$('simple-pitch'));
- steps.after(stepHint);paintSteps();
+ editTools.insertBefore(steps,advanced);
+ layout.insertBefore(stepHint,$('simple-pitch'));paintSteps();
  // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
  const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
  const views=el('div','animation-views');views.setAttribute('role','group');views.setAttribute('aria-label','Vue du terrain');
@@ -191,7 +197,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
  if(zoneBox){
-  stepHint.after(zoneBox);
+  editTools.insertBefore(zoneBox,advanced);
   const drawBar=zoneBox.querySelector('.pitch-annotation-tools');
   playback.append(drawBar.querySelector('.pitch-annotation-clear'));
  }

@@ -160,3 +160,46 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 @media(max-width:767px){
  html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:min(calc(100vw - 36px),calc(46dvh * 1.2353))!important}
 }
+
+#simple-board .animation-edit-tools{min-width:0;display:grid;align-content:start;gap:8px}
+#simple-board .animation-panel-title{width:100%;margin:0;color:#142d50;font-size:.9rem;font-weight:700}
+#simple-board .animation-edit-tools>.simple-annotation-box{display:none}
+#simple-board.tactic-fs .animation-edit-tools>.simple-annotation-box{display:block;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#simple-board .animation-edit-tools .pitch-annotation-tools{justify-content:flex-start}
+#simple-board .animation-edit-tools>.simple-annotation-box>strong,#simple-board .animation-edit-tools>.simple-annotation-box>.hint{display:none}
+#simple-board .animation-edit-tools .pitch-annotation-colors{flex-wrap:wrap;padding:4px 2px}
+#simple-board .animation-edit-tools .animation-steps{max-width:100%;margin:0}
+#simple-board .animation-edit-tools .animation-step-add{order:-1;width:100%;white-space:normal}
+#simple-board .animation-edit-tools .animation-advanced{padding:6px 8px}
+#simple-board .animation-edit-tools .animation-advanced>summary{min-height:0;font-size:.8rem}
+#simple-board .animation-edit-tools .animation-edit-history{flex-wrap:wrap}
+
+@media(min-width:768px){
+ html body #simple-board.tactic-fs{grid-template-columns:minmax(0,1fr)!important}
+ html body #simple-board.tactic-fs>.simple-layout{
+  --animation-rail:clamp(142px,16vw,208px);
+  display:grid!important;grid-column:1;grid-row:1;position:static;width:100%!important;
+  grid-template-columns:var(--animation-rail) minmax(0,1fr) var(--animation-rail);
+  grid-template-rows:auto minmax(0,1fr);gap:8px 14px;align-items:start;
+ }
+ #simple-board.tactic-fs .animation-playbar,#simple-board.tactic-fs .animation-edit-tools{
+  grid-row:1 / span 2;padding:10px;margin:0;border:1px solid #dce5ef;border-radius:12px;background:#fff;
+ }
+ #simple-board.tactic-fs .animation-playbar{grid-column:1;flex-direction:column;align-items:stretch}
+ #simple-board.tactic-fs .animation-playbar>button{width:100%;line-height:1.15;white-space:normal}
+ #simple-board.tactic-fs .animation-orientation{display:flex;justify-content:center;flex-wrap:wrap}
+ #simple-board.tactic-fs .animation-orientation button{padding-inline:7px}
+ #simple-board.tactic-fs .animation-edit-tools{grid-column:3}
+ #simple-board.tactic-fs .animation-edit-tools .animation-steps{justify-content:flex-start}
+ #simple-board.tactic-fs .animation-steps-hint{grid-column:2;grid-row:1;margin:0 auto}
+ #simple-board.tactic-fs .simple-pitch-viewport{grid-column:2;grid-row:2;container-type:inline-size}
+ html body #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 135px) * .8095) * var(--fs-zoom))!important}
+ html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 135px) * 1.2353) * var(--fs-zoom))!important}
+ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs .simple-pitch-viewport{width:100%}
+ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 135px) * 1.619) * var(--fs-zoom))!important}
+}
+@media(max-width:767px){
+ #simple-board .animation-edit-tools{margin:8px 0}
+ #simple-board .animation-edit-tools .animation-steps{flex-wrap:wrap}
+ #simple-board .animation-edit-tools .animation-step-add{width:auto}
+}
