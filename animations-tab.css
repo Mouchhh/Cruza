@@ -120,12 +120,7 @@ body.animation-half-bottom:not(.landscape-mode) .tactic-fs #simple-pitch{transfo
 #simple-board .animation-step-add{background:#0b2e8a;color:#fff;border-color:#0b2e8a}
 #simple-board .animation-edit-history{display:flex;margin:0}
 #simple-board .animation-edit-history button{min-width:40px}
-#simple-board .animation-advanced{min-width:0;padding:10px 12px;border:1px solid #dce5ef;border-radius:12px;background:#fff}
-#simple-board .animation-advanced>summary{min-height:32px;cursor:pointer;font-weight:650;color:#142d50}
 #simple-board .animation-playback-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-#simple-board .animation-advanced .animation-views{margin:10px 0 0}
-#simple-board .animation-advanced .simple-annotation-box{margin:10px 0}
-#simple-board .animation-advanced #custom-help[hidden],#simple-board .animation-advanced #custom-arrow[hidden]{display:none!important}
 html body #simple-board.tactic-fs #simple-pitch{width:calc(min((100dvh - 260px) * .8095,100vw - 420px) * var(--fs-zoom))!important}
 html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:calc(min((100dvh - 260px) * 1.2353,100vw - 420px) * var(--fs-zoom))!important}
 @media(min-width:1200px){
@@ -170,8 +165,6 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 #simple-board .animation-playbar .pitch-annotation-colors{flex-wrap:wrap;padding:4px 2px}
 #simple-board .animation-edit-tools .animation-steps{max-width:100%;margin:0}
 #simple-board .animation-edit-tools .animation-step-add{order:-1;width:100%;white-space:normal}
-#simple-board .animation-playbar .animation-advanced{padding:6px 8px}
-#simple-board .animation-playbar .animation-advanced>summary{min-height:0;font-size:.8rem}
 #simple-board .animation-edit-tools .animation-edit-history{flex-wrap:wrap}
 
 @media(min-width:768px){
@@ -210,3 +203,14 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 #simple-board .animation-step-navigation{display:flex;flex-wrap:wrap;gap:4px}
 #simple-board .animation-step-navigation .animation-step-chip{min-height:36px;font-size:.78rem;padding-inline:8px}
 #simple-board .animation-edit-tools .animation-step-add{order:0}
+
+#simple-board .custom-sequence-tools[hidden]{display:none!important}
+#simple-board .animation-playbar>.animation-field-view{
+ display:grid!important;gap:6px;max-width:100%;font-size:.8rem;font-weight:650;
+}
+#simple-board .animation-field-view select{
+ min-width:0;width:100%;padding:8px;
+ border:1px solid #d5deed;border-radius:8px;background:#fff;color:#14254b;
+}
+#simple-board .animation-edit-tools .animation-playback-options{display:grid;gap:8px;align-items:stretch}
+#simple-board .animation-edit-tools .animation-playback-options button{border-radius:8px;white-space:normal}

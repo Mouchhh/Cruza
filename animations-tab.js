@@ -127,10 +127,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  syncOrientation();
  controls.append(orientation);
  const tools=board.querySelector('.custom-sequence-tools');
- const advanced=el('details','animation-advanced'),advancedLabel=el('summary','','Outils de dessin et réglages');
- advanced.append(advancedLabel);
- controls.append(advanced);
- advanced.append(tools);
+ tools.hidden=true;
  function arrangeTools(){
   const history=document.querySelector('[data-terrain-history="simple"]');
   if(!history||controls.querySelector('.animation-edit-history'))return;
@@ -142,9 +139,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('custom-arrow').hidden=true;
  $('custom-help').hidden=true;
  const playback=el('div','animation-playback-options');
- controls.insertBefore($('animation-restart'),advanced);
- playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
- advanced.append(playback);
+ controls.append($('animation-restart'));
+ const reset=$('simple-reset');
+ reset.textContent='Réinitialiser';
+ playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),reset);
  const steps=el('div','animation-steps');
  steps.setAttribute('role','group');steps.setAttribute('aria-label','Construire la séquence');
  const stepHint=el('p','hint animation-steps-hint');
@@ -177,7 +175,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      ? ' Tu peux aussi déplacer les autres joueurs qui bougent au même moment.'
      : ' Glisse un joueur ou le ballon vers sa destination.'
    : ' Place les joueurs et le ballon, puis choisis « Tracer le premier mouvement ».'));
-  const advance=chip(!editingMove?'Tracer le premier mouvement':nextExists?'Voir le mouvement suivant →':'Ajouter la suite →',()=>{
+  const advance=chip(!editingMove?'Tracer le premier mouvement':'Prochain mouvement →',()=>{
    if(nextExists){goStep(next);return;}
    $('simple-annotation-off')?.click();
    $('custom-step-add').click();
@@ -211,25 +209,29 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Une flèche tracée est enregistrée sans repeindre les outils : on remet la barre à jour (« Vider » cliquable tout de suite).
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
- editTools.append(steps);
+ editTools.append(steps,playback);
  layout.insertBefore(stepHint,$('simple-pitch'));paintSteps();
  // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
  const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
- const views=el('div','animation-views');views.setAttribute('role','group');views.setAttribute('aria-label','Vue du terrain');
+ const viewLabel=el('label','animation-field-view','Vue du terrain');
+ const view=el('select');
+ view.setAttribute('aria-label','Vue du terrain');
+ view.append(new Option('Terrain entier','full'),new Option('Moitié adverse','top'),new Option('Notre moitié','bottom'));
+ viewLabel.append(view);
+ controls.append(viewLabel);
  function setView(value){
-  body.classList.toggle('animation-half',value!=='full');body.classList.toggle('animation-half-bottom',value==='bottom');
-  for(const b of views.children)b.setAttribute('aria-pressed',String(b.dataset.view===value));
+  body.classList.toggle('animation-half',value!=='full');
+  body.classList.toggle('animation-half-bottom',value==='bottom');
+  view.value=value;
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
- for(const [value,label] of [['full','Terrain entier'],['top','↑ Moitié haute · but adverse'],['bottom','↓ Moitié basse · notre but']]){
-  const b=el('button','animation-view-chip',label);b.type='button';b.dataset.view=value;b.onclick=()=>setView(value);views.append(b);
- }
- advanced.append(views);setView('full');
- document.addEventListener('tactic-fs-closed',()=>{setView('full');advanced.open=false;});
+ view.onchange=()=>setView(view.value);
+ setView('full');
+ document.addEventListener('tactic-fs-closed',()=>setView('full'));
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
  if(zoneBox){
-  controls.insertBefore(zoneBox,advanced);
+  controls.insertBefore(zoneBox,viewLabel);
   const drawBar=zoneBox.querySelector('.pitch-annotation-tools');
   playback.append(drawBar.querySelector('.pitch-annotation-clear'));
  }
