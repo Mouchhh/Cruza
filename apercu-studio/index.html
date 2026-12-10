@@ -115,6 +115,35 @@ main{padding-top:22px}
 .inventory-row>span:first-child{color:#31519a}
 .inventory-row strong{min-width:23px;text-align:center;padding:3px;border-radius:5px;background:#e8eefc}
 @media(max-width:730px){.equipment-toolbar{flex-wrap:wrap}.equipment-toolbar .btn{font-size:11px;padding-inline:6px;min-height:38px}}
+
+.exercise-layout{grid-template-columns:minmax(0,1fr) clamp(210px,21vw,290px);gap:14px}
+.exercise-stage{background:#fdfbf4;color:var(--ink);border-color:#dbe1ec;padding:12px;box-shadow:0 12px 30px #152b5a15}
+.exercise-stage .stagebar{padding:0 0 8px}
+.exercise-stage .stagebar strong{font-family:Unbounded,Archivo,Arial,sans-serif;font-size:clamp(12px,1.4vw,16px);letter-spacing:-.04em}
+.exercise-stage .stagebar .btn:not(.primary),.exercise-stage .context-bar .btn{background:#f3f5fa;color:#12294f;border-color:#dce4ef}
+.exercise-stage .stagebar .btn{font-size:12px;min-height:36px}
+.exercise-stage .equipment-toolbar{padding:5px;margin-bottom:9px;background:#eef2fa;border:1px solid #e0e6f4;border-radius:11px}
+.exercise-stage .equipment-toolbar .btn{display:flex;align-items:center;gap:6px;color:#0b285a;background:transparent;border-color:transparent;min-height:36px}
+.exercise-stage .equipment-toolbar .btn span{font-size:14px}
+.exercise-stage .equipment-toolbar .btn:hover{border-color:#bdcbee}
+.exercise-stage .equipment-toolbar .btn.on{color:white;background:#0b2e8a;border-color:#0b2e8a}
+.exercise-surface{padding:6px;background:#0f3045;border-radius:12px}
+.exercise-stage .context-bar{color:#102d5c;min-height:43px;padding-inline:0}
+.exercise-stage .context-bar .help,.exercise-stage .equipment-count{color:#526079}
+.exercise-stage .context-bar .swatch.on{outline:2px solid #0b2e8a}
+.exercise-stage #pitch[data-tool=zone]{cursor:crosshair}
+.exercise-stage #pitch[data-tool]:not([data-tool=move]){cursor:crosshair}
+.exercise-stage #pitch[data-tool]:not([data-tool=move]) .token{cursor:crosshair}
+.exercise-stage #pitch[data-tool=move] .token{cursor:grab}
+@media(min-width:1051px){
+ .exercise-stage .pitch:not([data-portrait=true]){width:min(100%,calc(max(320px,100dvh - 356px) * 1.65));margin-inline:auto;max-height:none;min-height:0}
+ .exercise-layout aside{position:sticky;top:14px}
+}
+@media(max-width:730px){
+ .exercise-layout{grid-template-columns:minmax(0,1fr)}
+ .exercise-stage{padding:8px}.exercise-surface{padding:4px}
+ .exercise-stage .equipment-toolbar .btn{gap:4px;padding-inline:5px}
+}
 </style></head>
 <body><header class="top"><div class="top-inner"><div class="brand"><div class="wordmark">cruza<span>.</span></div><span class="brand-name">STUDIO</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Démonstration</span></div></header>
 <main id="app"></main><div class="flash" role="status" id="flash"></div>
@@ -193,22 +222,44 @@ function animations(){
  (index?'<label class="field">Durée en secondes<input data-input="frameSeconds" type="number" min=".5" max="12" step=".5" value="'+seconds(index)+'"></label>'+btn('Dupliquer le mouvement','duplicate')+btn('Supprimer ce mouvement','removeFrame','quiet'):'<p class="help">Place ton équipe. Ajoute un mouvement dès que le départ est prêt.</p>'));
  return head('Animations','Travaille un principe de jeu et montre-le à ton équipe.',btn('Relance d’exemple','sample')+btn('Nouvelle animation','newAnim','blue'))+'<div class="layout studio-layout">'+left+mid+right+'</div>';
 }
+const exerciseHistory=[];
+function rememberExercise(previous=structuredClone(exercise)){
+ exerciseHistory.push(previous);
+ if(exerciseHistory.length>24)exerciseHistory.shift();
+}
+function exerciseContext(){
+ const zone=exercise.zones[zoneIndex],item=exercise.objects[objectIndex],tool=equipment[mode];
+ if(zone)return '<strong>Zone d’exercice</strong><label class="field equipment-count">Coupelles sur la zone<select data-input="zoneCount">'+
+  [4,8,12,16,20,24].map(n=>'<option '+(coneCount(zone)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+  palette()+btn('Retirer la zone','removeZone','quiet');
+ if(item)return '<strong>'+equipment[item.type].name+'</strong>'+palette()+btn('Retirer l’objet','removeObject','quiet');
+ const hint=tool?'Clique ou touche le terrain pour poser le matériel.':mode==='zone'?'Glisse pour tracer la zone. Les coupelles suivent ton geste.':'Déplace un joueur ou sélectionne un objet sur le terrain.';
+ return '<p class="help">'+hint+'</p>';
+}
 function atelier(){
- const zone=exercise.zones[zoneIndex],item=exercise.objects[objectIndex],tool=equipment[mode],counts=exerciseMaterial();
- const toolbar='<div class="equipment-toolbar" role="group" aria-label="Outils et matériel">'+
- btn('Déplacer','mode',mode==='move'?'on':'quiet',data('value','move'))+
- btn('Zone + coupelles','mode',mode==='zone'?'on':'quiet',data('value','zone'))+
- Object.entries(equipment).map(([key,tool])=>btn('<span aria-hidden="true">'+tool.glyph+'</span> '+tool.name,'mode',mode===key?'on':'quiet',data('value',key))).join('')+'</div>';
- const context=zone
-  ? '<label class="field equipment-count">Coupelles sur la zone<select data-input="zoneCount">'+[4,8,12,16,20,24].map(n=>'<option '+(coneCount(zone)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+palette()+btn('Retirer la zone','removeZone','quiet')
-  : item ? '<strong>'+equipment[item.type].name+' sélectionné</strong>'+palette()+btn('Retirer l’objet','removeObject','quiet')
-  : '<p class="help">'+(tool?tool.name+' · Touche le terrain pour poser le matériel.':mode==='zone'?'Glisse sur le terrain pour créer une zone et ses coupelles.':'Sélectionne un objet ou une zone pour le modifier.')+'</p>';
- const inventory=Object.entries(equipment).map(([key,entry])=>'<div class="inventory-row"><span aria-hidden="true">'+entry.glyph+'</span><span>'+esc(entry.plural.charAt(0).toUpperCase()+entry.plural.slice(1))+'</span><strong>'+(counts[key]||0)+'</strong></div>').join('');
- return head('Exercices','Place le matériel sur le terrain, puis retrouve les quantités dans ta séance.',btn('Ajouter à ma séance','addStudio','primary'))+
- '<div class="layout studio-layout">'+panel('Terrain',portraitBtn()+btn('Annuler la dernière zone','undoZone','',exercise.zones.length?'':'disabled'))+
- '<section class="panel stage"><div class="stagebar"><strong>'+esc(exercise.name)+'</strong></div>'+toolbar+field(exercise.p)+
- '<div class="context-bar">'+context+'</div></section>'+
- panel('Matériel','<div class="inventory">'+inventory+'</div><div class="divider"></div><label class="field">Nom de l’exercice<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label><label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Deux touches maximum"></label>')+'</div>';
+ const toolbar='<div class="equipment-toolbar" aria-label="Outils et matériel">'+
+ [['move','↖','Déplacer'],['zone','▧','Zone + coupelles'],...Object.entries(equipment).map(([key,item])=>[key,item.glyph,item.name])].map(([key,glyph,label])=>
+ btn('<span aria-hidden="true">'+glyph+'</span>'+esc(label),'mode',mode===key?'on':'quiet',data('value',key)+' aria-pressed="'+(mode===key)+'"')).join('')+'</div>';
+ const counts=exerciseMaterial();
+ const inventory=Object.entries(equipment).map(([key,entry])=>'<div class="inventory-row"><span aria-hidden="true">'+entry.glyph+'</span><span>'+esc(entry.plural.charAt(0).toUpperCase()+entry.plural.slice(1))+'</span><strong data-equipment-count="'+key+'">'+(counts[key]||0)+'</strong></div>').join('');
+ return head('Exercices','Dessine l’organisation. Le matériel se compte pendant que tu travailles.',btn('Ajouter à ma séance','addStudio','primary'))+
+ '<div class="layout exercise-layout"><section class="panel stage exercise-stage"><div class="stagebar"><strong id="exercise-board-title">'+esc(exercise.name)+'</strong><div class="row">'+
+ btn('Annuler','undoExercise','quiet',exerciseHistory.length?'':'disabled')+portraitBtn()+'</div></div>'+
+ toolbar+'<div class="exercise-surface">'+field(exercise.p)+'</div><div class="context-bar" id="exercise-context">'+exerciseContext()+'</div></section>'+
+ panel('Matériel sur le terrain','<div class="inventory">'+inventory+'</div><div class="divider"></div><label class="field">Nom de l’exercice<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label><label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Deux touches maximum"></label>')+'</div>';
+}
+function updateExercise(){
+ const counts=exerciseMaterial();
+ for(const node of document.querySelectorAll('[data-equipment-count]'))node.textContent=counts[node.dataset.equipmentCount]||0;
+ for(const button of document.querySelectorAll('.equipment-toolbar button')){
+  const active=button.dataset.value===mode;
+  button.classList.toggle('on',active);button.classList.toggle('quiet',!active);button.setAttribute('aria-pressed',String(active));
+ }
+ const context=$('#exercise-context'),undo=$('[data-action=undoExercise]'),pitch=$('#pitch');
+ if(context)context.innerHTML=exerciseContext();
+ if(undo)undo.disabled=!exerciseHistory.length;
+ if(pitch)pitch.dataset.tool=mode;
+ schedulePaint();
 }
 function sessions(){
  const total=plan.reduce((sum,b)=>sum+b.min,0),material={};
@@ -231,22 +282,36 @@ function render(){
   else link.removeAttribute('aria-current');
  }
  $('#app').innerHTML=({animations,exercices:atelier,seances:sessions,tactique:tactics}[route])();
- paint();
+ if(route==='exercices')updateExercise();
+ else paint();
 }
 function paint(){
  const pitch=$('#pitch');if(!pitch||!pitch.clientWidth)return;const canvas=pitch.querySelector('canvas'),w=pitch.clientWidth,h=pitch.clientHeight,d=devicePixelRatio;
- canvas.width=w*d;canvas.height=h*d;const ctx=canvas.getContext('2d');ctx.scale(d,d);
+ const width=Math.round(w*d),height=Math.round(h*d);
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(d,0,0,d,0,0);
+ ctx.clearRect(0,0,w,h);
  const px=p=>[p.x*w/100,p.y*h/100];
  if(route==='exercices'){
-  for(const [i,z] of exercise.zones.entries()){
+  const pending=drag?.kind==='zone'&&drag.end?{...drag.point,end:drag.end,color,count:8}:null;
+  const zones=pending?[...exercise.zones,pending]:exercise.zones;
+  for(const [i,z] of zones.entries()){
    const [x,y]=px(z),[x2,y2]=px(z.end);
    ctx.strokeStyle=z.color;ctx.fillStyle=z.color;ctx.lineWidth=i===zoneIndex?4:2;
-   ctx.strokeRect(x,y,x2-x,y2-y);
+   if(z===pending){
+    ctx.save();ctx.globalAlpha=.16;ctx.fillRect(x,y,x2-x,y2-y);ctx.restore();
+    ctx.setLineDash([6,4]);
+   }
+   ctx.strokeRect(x,y,x2-x,y2-y);ctx.setLineDash([]);
    const corners=[[x,y],[x2,y],[x2,y2],[x,y2]],perSide=coneCount(z)/4;
    for(let side=0;side<4;side++){
     const [sx,sy]=corners[side],[ex,ey]=corners[(side+1)%4];
     for(let n=0;n<perSide;n++)drawEquipment('cone',sx+(ex-sx)*n/perSide,sy+(ey-sy)*n/perSide,z.color);
    }
+  }
+  if(hoverEquipment&&equipment[mode]&&(!drag||drag.kind==='place')){
+   const [x,y]=px(hoverEquipment);ctx.save();ctx.globalAlpha=.6;drawEquipment(mode,x,y,color);ctx.restore();
   }
   for(const [i,item] of exercise.objects.entries()){
    const [x,y]=px(item);
@@ -306,7 +371,20 @@ function play(){
  }
  clock=requestAnimationFrame(tick);
 }
-let drag=null;
+let drag=null,hoverEquipment=null,paintFrame=0;
+function schedulePaint(){
+ if(paintFrame)return;
+ paintFrame=requestAnimationFrame(()=>{paintFrame=0;paint();});
+}
+function finishExerciseGesture(){
+ save();
+ updateExercise();
+}
+document.addEventListener('pointerout',e=>{
+ if(e.target.closest('#pitch')&&!e.relatedTarget?.closest?.('#pitch')){
+  hoverEquipment=null;schedulePaint();
+ }
+});
 document.addEventListener('pointerdown',e=>{
  const pitch=e.target.closest('#pitch');if(!pitch||e.button!==0||playing)return;
  const token=e.target.closest('[data-token]'),rect=pitch.getBoundingClientRect();
@@ -319,30 +397,68 @@ document.addEventListener('pointerdown',e=>{
    zoneIndex=null;drag={kind:'object',item:exercise.objects[objectIndex],rect,id:e.pointerId};
   }else{
    zoneIndex=exercise.zones.findLastIndex(z=>point.x>=Math.min(z.x,z.end.x)&&point.x<=Math.max(z.x,z.end.x)&&point.y>=Math.min(z.y,z.end.y)&&point.y<=Math.max(z.y,z.end.y));
-   render();
+   updateExercise();
   }
  }
  else if(token){
   if(route==='animations'&&skimming){skimming=false;render();return;}
   drag={kind:'token',token,rect,id:e.pointerId,item:mapPoints().find(t=>t.id===token.dataset.token)};
  }
- if(drag){e.preventDefault();pitch.setPointerCapture(e.pointerId)}
+ if(drag){
+  if(route==='exercices'&&drag.item)drag.previous=structuredClone(exercise);
+  e.preventDefault();pitch.setPointerCapture(e.pointerId);
+ }
 });
 function movePoint(e,r){return {x:Math.min(96,Math.max(4,100*(e.clientX-r.left)/r.width)),y:Math.min(96,Math.max(4,100*(e.clientY-r.top)/r.height))}}
 document.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId||!['token','object'].includes(drag.kind))return;
- Object.assign(drag.item,movePoint(e,drag.rect));
+ if(!drag){
+  const pitch=e.target.closest('#pitch');
+  if(route==='exercices'&&pitch&&equipment[mode]&&e.pointerType!=='touch'){
+   hoverEquipment=movePoint(e,pitch.getBoundingClientRect());schedulePaint();
+  }
+  return;
+ }
+ if(drag.id!==e.pointerId)return;
+ const point=movePoint(e,drag.rect);
+ if(drag.kind==='zone'){drag.end=point;schedulePaint();return;}
+ if(!drag.item)return;
+ if(Math.hypot(drag.item.x-point.x,drag.item.y-point.y)<.2)return;
+ Object.assign(drag.item,point);drag.moved=true;
  if(drag.token){drag.token.style.left=drag.item.x+'%';drag.token.style.top=drag.item.y+'%';}
- paint();
+ schedulePaint();
 });
 document.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(drag.kind==='zone'){const end=movePoint(e,drag.rect);if(Math.abs(end.x-drag.point.x)>2&&Math.abs(end.y-drag.point.y)>2){exercise.zones.push({...drag.point,end,color,count:8});zoneIndex=exercise.zones.length-1;objectIndex=null;mode='move';}}
- else if(drag.kind==='place'){exercise.objects.push({...drag.point,type:drag.type,color});objectIndex=null;zoneIndex=null;}
- else if(drag.kind==='token')selected=drag.item.id;
- drag=null;save();render();
+ const gesture=drag;
+ drag=null;hoverEquipment=null;
+ if(gesture.kind==='zone'){
+  const end=movePoint(e,gesture.rect);
+  if(Math.abs(end.x-gesture.point.x)>2&&Math.abs(end.y-gesture.point.y)>2){
+   rememberExercise();
+   exercise.zones.push({...gesture.point,end,color,count:8});
+   zoneIndex=exercise.zones.length-1;objectIndex=null;mode='move';
+  }
+ }else if(gesture.kind==='place'){
+  rememberExercise();
+  exercise.objects.push({...movePoint(e,gesture.rect),type:gesture.type,color});
+  objectIndex=null;zoneIndex=null;
+ }else if(gesture.kind==='token'){
+  selected=gesture.item.id;
+  gesture.token.classList.add('selected');
+  for(const token of document.querySelectorAll('#pitch .token.selected'))if(token!==gesture.token)token.classList.remove('selected');
+ }
+ if(route==='exercices'){
+  if(gesture.moved&&gesture.previous)rememberExercise(gesture.previous);
+  finishExerciseGesture();
+ }else{save();render();}
 });
-document.addEventListener('pointercancel',()=>{if(drag){drag=null;save();render()}});
+document.addEventListener('pointercancel',()=>{
+ if(!drag)return;
+ const previous=drag.previous;
+ drag=null;hoverEquipment=null;
+ if(route==='exercices'&&previous)exercise=previous;
+ save();render();
+});
 let transfer;
 document.addEventListener('dragstart',e=>{
  const el=e.target.closest('[data-exercise],[data-block]');if(!el)return;
@@ -373,7 +489,16 @@ document.addEventListener('change',e=>{
  if(input==='sessionName'&&v)sessionName=v;
  if(input==='exerciseName'&&v)exercise.name=v;
  if(input==='exerciseNote')exercise.note=v;
- if(input==='zoneCount'&&exercise.zones[zoneIndex])exercise.zones[zoneIndex].count=Number(v);
+ if(input==='zoneCount'&&exercise.zones[zoneIndex]){
+  rememberExercise();exercise.zones[zoneIndex].count=Number(v);
+  save();schedulePaint();
+  const cones=$('[data-equipment-count=cone]');if(cones)cones.textContent=exerciseMaterial().cone||0;
+  return;
+ }
+ if(input==='exerciseName'||input==='exerciseNote'){
+  if(input==='exerciseName')$('#exercise-board-title').textContent=exercise.name;
+  save();return;
+ }
  if(input==='playerName'&&v)lineup.find(t=>t.id===selected).name=v;
  if(input==='blockDuration'&&e.target.checkValidity()&&v)plan[Number(value)].min=Number(v);
  if(input==='duration'&&e.target.checkValidity()&&v)duration=Number(v);
@@ -390,17 +515,27 @@ document.addEventListener('click',e=>{
  if(action==='opponents')hide=!hide;
  if(action==='first'){playing=false;index=0}
  if(action==='frame'){playing=false;index=n}
- if(action==='mode'){mode=value;zoneIndex=null;objectIndex=null;}
+ if(action==='mode'){mode=value;zoneIndex=null;objectIndex=null;hoverEquipment=null;updateExercise();return;}
+ if(action==='undoExercise'){
+  if(exerciseHistory.length)exercise=exerciseHistory.pop();
+  zoneIndex=null;objectIndex=null;save();render();return;
+ }
  if(action==='color'){
   color=value;
   if(route==='tactique'&&selected)lineup.find(t=>t.id===selected).color=value;
-  if(route==='exercices'&&exercise.zones[zoneIndex])exercise.zones[zoneIndex].color=value;
-  if(route==='exercices'&&exercise.objects[objectIndex])exercise.objects[objectIndex].color=value;
+  if(route==='exercices'){
+   const target=exercise.zones[zoneIndex]||exercise.objects[objectIndex];
+   if(target){rememberExercise();target.color=value;}
+   finishExerciseGesture();return;
+  }
  }
  if(action==='select')selected=value;
- if(action==='undoZone'){exercise.zones.pop();zoneIndex=null;}
- if(action==='removeZone'){exercise.zones.splice(zoneIndex,1);zoneIndex=null;}
- if(action==='removeObject'){exercise.objects.splice(objectIndex,1);objectIndex=null;}
+ if(action==='removeZone'||action==='removeObject'){
+  rememberExercise();
+  if(action==='removeZone'){exercise.zones.splice(zoneIndex,1);zoneIndex=null;}
+  else{exercise.objects.splice(objectIndex,1);objectIndex=null;}
+  finishExerciseGesture();return;
+ }
  if(action==='sample'){frames=structuredClone(startSteps);index=0;playing=false;}
  if(action==='newAnim'){frames=[{label:'Départ',p:structuredClone(base)}];index=0;playing=false;}
  if(action==='next'){if(frames.length>=12){flash('12 mouvements maximum dans cet aperçu.');return;}const points=structuredClone(frames[index].p);index++;frames.splice(index,0,{label:'Mouvement '+index,p:points});}
@@ -425,5 +560,14 @@ document.addEventListener('submit',e=>{
  const data=new FormData(e.target),name=String(data.get('name')).trim();
  if(name){plan.push({name,min:Number(data.get('min'))});save();render();}
 });
-window.addEventListener('hashchange',nav);window.addEventListener('resize',paint);nav();
+document.addEventListener('keydown',event=>{
+ if(route!=='exercices'||drag||event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ if(event.key==='Escape'){
+  mode='move';zoneIndex=null;objectIndex=null;hoverEquipment=null;updateExercise();
+ }
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&exerciseHistory.length){
+  event.preventDefault();$('[data-action=undoExercise]')?.click();
+ }
+});
+window.addEventListener('hashchange',nav);window.addEventListener('resize',schedulePaint);nav();
 </script></body></html>
