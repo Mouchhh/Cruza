@@ -18,7 +18,7 @@ const bibleIntervalText=sequence=>{const list=sequence.intervals||[],rests=list.
 let bibleCataloguePage=0,bibleCatalogueSignature='',bibleVariantEditing=null;
 
 function bibleMaterialText(material){
- const labels={hurdles:'haie(s)',poles:'piquet(s)',ladders:'échelle(s)',hoops:'cerceau(x)',dummies:'mannequin(s)',goals:'but(s)',miniGoals:'mini-but(s)',gates:'porte(s)',discs:'coupelle(s)',cones:'plot(s)',balls:'ballon(s), réserve comprise',bibsBlue:'chasuble(s) bleue(s)',bibsRed:'chasuble(s) rouge(s)',bibsNeutral:'chasuble(s) blanche(s) · appuis',bibsKeeper:'chasuble(s) jaune(s) · gardiens'};
+ const labels={bibs:'chasuble(s)',hurdles:'haie(s)',poles:'piquet(s)',ladders:'échelle(s)',hoops:'cerceau(x)',dummies:'mannequin(s)',goals:'but(s)',miniGoals:'mini-but(s)',gates:'porte(s)',discs:'coupelle(s)',cones:'plot(s)',balls:'ballon(s), réserve comprise',bibsBlue:'chasuble(s) bleue(s)',bibsRed:'chasuble(s) rouge(s)',bibsNeutral:'chasuble(s) blanche(s) · appuis',bibsKeeper:'chasuble(s) jaune(s) · gardiens'};
  return Object.entries(labels).filter(([key])=>material[key]>0).map(([key,label])=>material[key]+' '+label).join(' · ');
 }
 function bibleEffectiveTimeline(exercise,duration,session,variant={}){

@@ -81,3 +81,25 @@
  }
  @media(prefers-reduced-motion:reduce){#custom-training-form .tactical-tools .exercise-equipment-button{transition:none}}
 }
+
+@media screen {
+ #custom-training-form .studio-board-layout{grid-template-columns:208px minmax(0,1fr);gap:12px}
+ #custom-training-form .tactical-tools{padding:10px;background:#fafbfe}
+ #custom-training-form .tactical-tools #exercise-palette{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #custom-training-form .tactical-tools .exercise-equipment-button{width:100%;height:62px;background:#fff;border-radius:9px}
+ #custom-training-form .tactical-tools .exercise-equipment-button span{color:#152f60;font-size:10px;white-space:normal;text-align:center}
+ #custom-training-form .tactical-tools .exercise-equipment-button[data-tool=coneLine] canvas{object-fit:contain}
+ #custom-training-form .tactical-tools>button{width:43px}
+ #custom-training-form .exercise-lines-compact{display:none!important}
+ #custom-training-form .exercise-terrain-controls{display:grid;gap:6px;flex:0 0 100%;font-size:12px;color:#0b285a}
+ #custom-training-form .exercise-terrain-controls select{display:block;width:100%;margin-top:3px}
+ #custom-training-form .exercise-live-properties{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 0;padding:7px 10px;border:1px solid #dfe7f3;border-radius:9px;background:#fff;color:#243f6e;font-size:12px}
+ #custom-training-form .exercise-live-properties label[hidden],#custom-training-form[data-studio-mode=sheet] .exercise-live-properties{display:none!important}
+ @media(max-width:720px){
+  #custom-training-form .studio-board-layout{grid-template-columns:108px minmax(0,1fr);gap:6px}
+  #custom-training-form .tactical-tools{padding:4px}
+  #custom-training-form .tactical-tools #exercise-palette{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #custom-training-form .tactical-tools .exercise-equipment-button span{font-size:9px}
+  #custom-training-form .tactical-tools>button{width:43px}
+ }
+}

@@ -5,8 +5,24 @@ function trainingSessionStages(session){
  for(const stage of stages){stage.setup=Math.max(...stage.blocks.map(b=>b.setupMinutes||0));stage.work=Math.max(...stage.blocks.map(b=>b.duration));stage.minutes=stage.setup+stage.work;stage.start=elapsed;stage.end=elapsed+=stage.minutes;stage.parallel=stage.blocks.length>1;}
  return stages;
 }
+function trainingBoardMaterial(board){
+ const material={};
+ if(!board)return material;
+ const keys={ball:'balls',disc:'discs',cone:'cones',goal:'goals',mini:'miniGoals',pole:'poles',dummy:'dummies',ladder:'ladders',hurdle:'hurdles',hoop:'hoops',bib:'bibs'};
+ for(const frame of board.frames){
+  const counts={};
+  for(const object of frame.objects){
+   const key=keys[object.type];
+   if(key)counts[key]=(counts[key]||0)+1;
+  }
+  for(const [key,n] of Object.entries(counts))material[key]=Math.max(material[key]||0,n);
+ }
+ const zoneDiscs=(board.drawings||[]).reduce((sum,d)=>sum+(d.cones||0),0);
+ if(zoneDiscs)material.discs=(material.discs||0)+zoneDiscs;
+ return material;
+}
 function trainingStageBlockData(block,session){
- if(block.exerciseId==='custom'){const count=block.custom.adaptation?.groups.length||1,cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);return {players:block.workshopPlayers??session.players,keepers:block.workshopKeepers??session.keepers,material:{},width:block.custom.width*cols,length:block.custom.length*rows,custom:true};}
+ if(block.exerciseId==='custom'){const count=block.custom.adaptation?.groups.length||1,cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);return {players:block.workshopPlayers??session.players,keepers:block.workshopKeepers??session.keepers,material:trainingBoardMaterial(block.custom.board),width:block.custom.width*cols,length:block.custom.length*rows,custom:true};}
  const e=trainingExerciseForBlock(block),v=bibleInitialVariant(e,session,block.bibleVariant,true),contexts=Array.from({length:v.sequences},(_,i)=>bibleSequenceContext(e,session,v,i)),valid=contexts.filter(c=>c.valid),material={};
  for(const c of valid)for(const [k,n]of Object.entries(c.plan.totalMaterial))material[k]=Math.max(material[k]||0,n);
  return {players:Math.max(0,...valid.map(c=>c.activePlayers)),keepers:Math.max(0,...valid.map(c=>c.activeKeepers)),field:Math.max(0,...valid.map(c=>c.activePlayers-c.activeKeepers)),material,width:Math.max(0,...valid.map(c=>c.plan.footprint.width)),length:Math.max(0,...valid.map(c=>c.plan.footprint.length)),valid:valid.length===contexts.length};

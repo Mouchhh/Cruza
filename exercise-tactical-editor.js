@@ -1,7 +1,7 @@
 // Extension de présentation et de dessin des exercices personnels uniquement.
 (() => {
  const baseValid=validExerciseBoard;
- validExerciseBoard=b=>baseValid(b)&&(!b.view||['full','half','area'].includes(b.view))&&(!b.surface||['grass','synthetic','indoor'].includes(b.surface))&&(!b.zoning||['none','corridors','halfspaces','thirds'].includes(b.zoning))&&(!b.drawings||Array.isArray(b.drawings)&&b.drawings.length<=200&&b.drawings.every(d=>d&&['pass','run','zone','text'].includes(d.type)&&['x','y','xx','yy'].every(k=>Number.isFinite(d[k])&&d[k]>=0&&d[k]<=100)&&typeof d.text==='string'&&d.text.length<=120));
+ validExerciseBoard=b=>baseValid(b)&&(!b.view||['full','half','area'].includes(b.view))&&(!b.surface||['grass','synthetic','indoor'].includes(b.surface))&&(!b.zoning||['none','corridors','halfspaces','thirds'].includes(b.zoning))&&(!b.drawings||Array.isArray(b.drawings)&&b.drawings.length<=200&&b.drawings.every(d=>d&&['pass','run','zone','text'].includes(d.type)&&['x','y','xx','yy'].every(k=>Number.isFinite(d[k])&&d[k]>=0&&d[k]<=100)&&(d.cones===undefined||d.type==='zone'&&[0,4,8,12,16,20,24].includes(d.cones))&&typeof d.text==='string'&&d.text.length<=120));
  let selectedZone=null;
  const render=drawExerciseBoard;
  drawExerciseBoard=function(canvas,board,objects,previous){
@@ -17,15 +17,22 @@
     if(board===exerciseDraft&&d===selectedZone){
      c.fillStyle='#ffe58c';for(const [hx,hy] of [[x,y],[xx,y],[xx,yy],[x,yy]])c.fillRect(hx-7,hy-7,14,14);
     }
-    c.fillStyle='#e41f282b';c.fillRect(x,y,xx-x,yy-y);c.strokeRect(x,y,xx-x,yy-y);}
+    c.fillStyle='#e41f282b';c.fillRect(x,y,xx-x,yy-y);c.strokeRect(x,y,xx-x,yy-y);
+    const corners=[[x,y],[xx,y],[xx,yy],[x,yy]],perSide=(d.cones||0)/4;
+    for(let i=0;i<4;i++){
+     const [a,b]=corners[i],[u,v]=corners[(i+1)%4];
+     for(let j=0;j<perSide;j++)drawTrainingEquipment(c,'cone',a+(u-a)*j/perSide,b+(v-b)*j/perSide,'#ffcf52',1.45);
+    }
+}
    else if(d.type==='text'){c.font='600 22px Arial';c.fillText(d.text,x,y);}
    else {c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke();const a=Math.atan2(yy-y,xx-x);c.setLineDash([]);c.beginPath();c.moveTo(xx-18*Math.cos(a-.45),yy-18*Math.sin(a-.45));c.lineTo(xx,yy);c.lineTo(xx-18*Math.cos(a+.45),yy-18*Math.sin(a+.45));c.stroke();}
   }c.restore();
   if(board.view&&board.view!=='full'&&canvas.dataset.portrait!=='true'){const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.getContext('2d').drawImage(canvas,0,0);c.setTransform(1,0,0,1,0,0);const start=board.view==='half'?.5:.73;c.clearRect(0,0,canvas.width,canvas.height);c.drawImage(copy,canvas.width*start,0,canvas.width*(1-start),canvas.height,0,0,canvas.width,canvas.height);}
  };
+ let syncWorkshop=()=>{};
  const refresh=exerciseEditorRefresh;
  exerciseEditorRefresh=function(){
-  refresh();
+  refresh();syncWorkshop();
   if(exerciseDraft.view&&exerciseDraft.view!=='full'){
    const canvas=$('exercise-board-canvas');
    drawExerciseBoard(canvas,exerciseDraft,exerciseDraft.frames[exerciseFrame].objects,exerciseFrame?exerciseDraft.frames[exerciseFrame-1].objects:null);
@@ -59,7 +66,7 @@
    const pixels=a.getImageData(0,0,240,240).data;let x0=240,y0=240,x1=0,y1=0;
    for(let y=0;y<240;y++)for(let x=0;x<240;x++)if(pixels[(y*240+x)*4+3]>40){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
    const w=x1-x0+1,h=y1-y0+1,scale=Math.min(144/w,96/h);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,160,112);ctx.drawImage(art,x0,y0,w,h,(160-w*scale)/2,(112-h*scale)/2,w*scale,h*scale);
-   const labels={blue:'Bleu club',red:'Adversaire',keeper:'Joker',ball:'Ballon',goal:'Grand but',mini:'Mini-but',disc:'Coupelle',cone:'Cône',pole:'Jalon',dummy:'Mannequin',ladder:'Échelle',hurdle:'Haie',hoop:'Cerceau',zone:'Zone'};button.querySelector('span').textContent=labels[key];
+   const labels={blue:'Bleu club',red:'Adversaire',keeper:'Joker',ball:'Ballon',goal:'Grand but',mini:'Mini-but',disc:'Coupelle',cone:'Cône',pole:'Jalon',dummy:'Mannequin',ladder:'Échelle',hurdle:'Haie',hoop:'Cerceau',bib:'Chasuble',zone:'Zone + coupelles'};button.querySelector('span').textContent=labels[key];
    equipmentActions.set(key,button.onclick);button.dataset.tool=key;button.title=key==='goal'?'Grand but mobile':exerciseEquipment[key];button.draggable=true;button.onclick=()=>choose(key);button.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-exercise-equipment',key);e.dataTransfer.effectAllowed='copy';});
   }
   const adjustments=el('div','exercise-quick-adjustments');
@@ -67,7 +74,46 @@
   left.prepend(adjustments);
   layout.prepend(left);layout.append(right);
   let tool='select',start=null,resize=null;
-  function choose(next){tool=next;textField.hidden=next!=='text';left.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));canvas.style.cursor=tool==='select'?'default':'crosshair';}
+  const lineButton=el('button','export exercise-equipment-button');
+  lineButton.type='button';lineButton.dataset.tool='coneLine';
+  const lineIcon=document.createElement('canvas');lineIcon.width=160;lineIcon.height=112;
+  lineIcon.setAttribute('aria-hidden','true');
+  for(const x of [37,80,123])drawTrainingEquipment(lineIcon.getContext('2d'),'cone',x,51,'#ffcf52',2.2);
+  lineButton.append(lineIcon,el('span','','Ligne de coupelles'));$('exercise-palette').append(lineButton);
+  lineButton.onclick=()=>choose('coneLine');
+  const terrain=el('section','exercise-terrain-controls');
+  terrain.append(el('strong','','Terrain'),$('exercise-field-view').closest('label'));
+  const marking=el('label'),markingCheck=el('input');markingCheck.type='checkbox';
+  marking.append(markingCheck,document.createTextNode(' Lignes de match'));terrain.append(marking);
+  markingCheck.onchange=()=>{$('exercise-lines').checked=markingCheck.checked;$('exercise-lines').dispatchEvent(new Event('change'));};
+  left.prepend(terrain);
+  const props=el('div','exercise-live-properties'),hint=el('span'),count=el('select');
+  const countLabel=el('label','','Coupelles sur la zone ');
+  count.setAttribute('aria-label','Coupelles sur la zone');
+  for(const n of [0,4,8,12,16,20,24])count.add(new Option(String(n),String(n)));
+  countLabel.append(count);
+  const inventory=el('span','exercise-live-inventory');
+  props.append(hint,countLabel,inventory);
+  layout.after(props);
+  count.onchange=()=>{if(selectedZone){selectedZone.cones=Number(count.value);exerciseEnabled=true;exerciseEditorRefresh();}};
+  syncWorkshop=()=>{
+   if(!dialog.open)return;
+   if(!exerciseDraft.drawings?.includes(selectedZone))selectedZone=null;
+   countLabel.hidden=!selectedZone;
+   if(selectedZone)count.value=String(selectedZone.cones||0);
+   markingCheck.checked=exerciseDraft.lines;
+   hint.textContent=tool==='zone'?'Glisse pour tracer une zone.':tool==='coneLine'?'Glisse pour répartir les coupelles.':equipmentActions.has(tool)?'Clique sur le terrain pour poser le matériel.':selectedZone?'Tire un coin pour redimensionner.':'Sélectionne un joueur ou un objet sur le terrain.';
+   const total=exerciseDraft.frames[exerciseFrame].objects.filter(o=>!['blue','red','keeper','zone'].includes(o.type)).length+
+    (exerciseDraft.drawings||[]).reduce((sum,d)=>sum+(d.cones||0),0);
+   inventory.textContent=total?total+' élément'+(total>1?'s':'')+' de matériel':'';
+  };
+  function coneLine(from,to,commit=false){
+   const length=Math.hypot((to.x-from.x)*12,(to.y-from.y)*7.5);
+   if(length<20)return [];
+   const n=Math.max(2,Math.min(20,Math.round(length/45)+1));
+   return Array.from({length:n},(_,i)=>({id:commit?crypto.randomUUID():'preview-'+i,type:'disc',x:from.x+(to.x-from.x)*i/(n-1),y:from.y+(to.y-from.y)*i/(n-1),label:'',color:'#ffcf52',rotation:0,scale:1}));
+  }
+  function choose(next){tool=next;textField.hidden=next!=='text';left.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));canvas.style.cursor=tool==='select'?'default':'crosshair';syncWorkshop();}
   for(const [key,icon,label]of [['select','↖','Sélection / déplacer'],['blue','●','Joueur bleu'],['red','●','Joueur rouge'],['ball','◉','Ballon'],['pass','↗','Passe'],['run','⇢','Course'],['zone','▱','Zone'],['text','T','Texte'],['delete','⌫','Supprimer la sélection']]){
    const b=el('button','',icon);const paths={select:'M5 3v17l5-6 6-2Z',blue:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',red:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',ball:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8l5 4-2 5H9l-2-5Z',pass:'M4 20 20 4M9 4h11v11',run:'M4 18h3m3-4 3-3m3-3 4-4M12 4h8v8',zone:'M4 5h16v14H4Z',text:'M5 5h14M12 5v15M8 20h8',delete:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'};
    b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
@@ -76,7 +122,7 @@
   function placeEquipment(key,p){
    if(exerciseDraft.frames[0].objects.length>=100)return notify('100 éléments maximum.');
    equipmentActions.get(key)();
-   for(const f of exerciseDraft.frames){const o=f.objects.find(o=>o.id===exerciseSelected);o.x=p.x;o.y=p.y;o.color=({blue:'#2855a2',red:'#e41f28',keeper:'#edc641',pole:'#8655c5',mini:'#ff982e'}[key]||o.color);}
+   for(const f of exerciseDraft.frames){const o=f.objects.find(o=>o.id===exerciseSelected);o.x=p.x;o.y=p.y;o.color=({blue:'#2855a2',red:'#e41f28',keeper:'#edc641',pole:'#ffd66a',mini:'#f6f1dc',ball:'#f9f4e3',bib:'#69d8f6',hurdle:'#f9edda',cone:'#ff9c45'}[key]||o.color);}
    exerciseEditorRefresh();
   }
   canvas.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('application/x-exercise-equipment')){e.preventDefault();e.dataTransfer.dropEffect='copy';}});
@@ -97,22 +143,33 @@
     }
     return;
    }e.preventDefault();e.stopImmediatePropagation();exercisePlayback++;const p=point(e);canvas.setPointerCapture(e.pointerId);
-   if(tool!=='zone'&&equipmentActions.has(tool)){placeEquipment(tool,p);choose('select');return;}
+   if(tool!=='zone'&&equipmentActions.has(tool)){placeEquipment(tool,p);return;}
    if(tool==='text'){const text=textInput.value;if(!text.trim()){textInput.focus();return;}if(text.trim())addDrawing({...p,xx:p.x,yy:p.y,type:'text',text:text.trim().slice(0,120)});return;}
-   start={...p,type:tool};
+   start={...p,type:tool,...(tool==='zone'?{cones:8}:{})};
   },true);
   canvas.addEventListener('pointermove',e=>{if(resize){
    e.stopImmediatePropagation();const p=point(e);resize.zone[resize.x]=p.x;resize.zone[resize.y]=p.y;exerciseEditorRefresh();return;
-  }if(!start)return;const p=point(e);drawExerciseBoard(canvas,{...exerciseDraft,drawings:[...(exerciseDraft.drawings||[]),{...start,xx:p.x,yy:p.y,text:''}]},exerciseDraft.frames[exerciseFrame].objects);});
+  }if(!start)return;const p=point(e);if(start.type==='coneLine'){drawExerciseBoard(canvas,exerciseDraft,[...exerciseDraft.frames[exerciseFrame].objects,...coneLine(start,p)]);return;}drawExerciseBoard(canvas,{...exerciseDraft,drawings:[...(exerciseDraft.drawings||[]),{...start,xx:p.x,yy:p.y,text:''}]},exerciseDraft.frames[exerciseFrame].objects);});
   canvas.addEventListener('pointerup',e=>{if(resize){
    e.stopImmediatePropagation();
    if(Math.abs(resize.zone.x-resize.zone.xx)<2||Math.abs(resize.zone.y-resize.zone.yy)<2)Object.assign(resize.zone,resize.backup);
    resize=null;exerciseEnabled=true;exerciseEditorRefresh();return;
-  }if(!start)return;e.stopImmediatePropagation();const p=point(e);if(start.type!=='zone'||(Math.abs(start.x-p.x)>=2&&Math.abs(start.y-p.y)>=2))addDrawing({...start,xx:p.x,yy:p.y,text:''});start=null;},true);
+  }if(!start)return;e.stopImmediatePropagation();const p=point(e);
+  if(start.type==='coneLine'){
+   const objects=coneLine(start,p,true);start=null;
+   if(exerciseDraft.frames[0].objects.length+objects.length>100){notify('100 éléments maximum.');exerciseEditorRefresh();return;}
+   if(objects.length){for(const frame of exerciseDraft.frames)frame.objects.push(...structuredClone(objects));exerciseEnabled=true;}
+   exerciseEditorRefresh();return;
+  }
+  if(start.type!=='zone'||(Math.abs(start.x-p.x)>=2&&Math.abs(start.y-p.y)>=2))addDrawing({...start,xx:p.x,yy:p.y,text:''});start=null;},true);
   canvas.addEventListener('pointercancel',()=>{if(resize)Object.assign(resize.zone,resize.backup);resize=null;start=null;exerciseEditorRefresh();});
+  dialog.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||tool==='select')return;
+   event.preventDefault();event.stopPropagation();start=null;choose('select');exerciseEditorRefresh();
+  },true);
   function addDrawing(d){exerciseDraft.drawings||=[];if(exerciseDraft.drawings.length>=200)return notify('200 tracés maximum.');exerciseDraft.drawings.push(d);if(d.type==='zone'){selectedZone=d;choose('select');}exerciseEnabled=true;exerciseEditorRefresh();}
   const clear=$('exercise-clear').onclick;$('exercise-clear').onclick=()=>{const before=exerciseDraft.frames;clear();if(before!==exerciseDraft.frames){exerciseDraft.drawings=[];exerciseEditorRefresh();}};
-  const open=openCustomTrainingExercise;openCustomTrainingExercise=function(block=null){open(block);if(!dialog.open)return;form.querySelector('h2').textContent='Créer mon exercice';choose('select');start=null;resize=null;selectedZone=null;numbers.checked=exerciseDraft.showNumbers!==false;for(const key of ['view','zoning','surface'])$('exercise-field-'+key).value=exerciseDraft[key]||({view:'full',zoning:'none',surface:'grass'}[key]);exerciseEditorRefresh();};
+  const open=openCustomTrainingExercise;openCustomTrainingExercise=function(block=null){open(block);if(!dialog.open)return;form.querySelector('h2').textContent='Créer mon exercice';if(!block?.custom?.board){exerciseDraft.lines=false;$('exercise-lines').checked=false;}start=null;resize=null;selectedZone=null;choose('select');numbers.checked=exerciseDraft.showNumbers!==false;for(const key of ['view','zoning','surface'])$('exercise-field-'+key).value=exerciseDraft[key]||({view:'full',zoning:'none',surface:'grass'}[key]);exerciseEditorRefresh();};
   form.querySelector('button[type=submit]').textContent='Enregistrer l’exercice';
   const next=el('button','primary','Suivant →');next.id='exercise-studio-next';next.type='button';form.querySelector('.studio-footer').append(next);
   next.onclick=()=>$('studio-tab-sheet').click();
