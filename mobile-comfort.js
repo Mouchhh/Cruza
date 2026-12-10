@@ -28,11 +28,11 @@
   build();
  });
 
- // Téléphone : le terrain reste toujours en portrait (pas de place pour le paysage).
+ // Téléphone : la composition reste en portrait. L’éditeur d’animations a son propre sélecteur.
  document.addEventListener('DOMContentLoaded', () => {
   const toggle = document.getElementById('landscape-toggle'); if (!toggle) return;
   const phone = matchMedia('(max-width:700px)');
-  const force = () => { if (phone.matches && document.body.classList.contains('landscape-mode')) toggle.click(); };
+  const force = () => { if (phone.matches && !document.body.classList.contains('simple-mode') && document.body.classList.contains('landscape-mode')) toggle.click(); };
   new MutationObserver(force).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   force();
  });

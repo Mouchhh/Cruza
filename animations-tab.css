@@ -149,3 +149,14 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
  html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 48px,59dvh * 1.2353) * var(--fs-zoom))!important}
  html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 48px,59dvh * 1.619) * var(--fs-zoom))!important}
 }
+
+#simple-board .animation-orientation{display:inline-flex;gap:3px;padding:2px;border-radius:999px;background:#e4ecf8}
+#simple-board .animation-orientation button{min-height:36px}
+#simple-board .simple-layout>.simple-annotation-box{display:none}
+#simple-board.tactic-fs .simple-layout>.simple-annotation-box{display:block;width:fit-content;max-width:100%;margin:0 auto 10px;padding:4px 8px}
+#simple-board .simple-layout>.simple-annotation-box>strong,#simple-board .simple-layout>.simple-annotation-box>.hint{display:none}
+#simple-board .simple-layout .pitch-annotation-tools{justify-content:center;margin:0}
+#simple-board .simple-layout .pitch-annotation-tool{flex:none;padding-inline:8px}
+@media(max-width:767px){
+ html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:min(calc(100vw - 36px),calc(46dvh * 1.2353))!important}
+}

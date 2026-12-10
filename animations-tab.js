@@ -99,6 +99,28 @@ document.addEventListener('DOMContentLoaded',()=>{
  const controls=board.querySelector('.animation-controls');
  controls.classList.add('animation-playbar');
  layout.prepend(controls);
+ const orientation=el('div','animation-orientation');
+ orientation.setAttribute('role','group');
+ orientation.setAttribute('aria-label','Orientation du terrain');
+ for(const [label,landscape] of [['Portrait',false],['Paysage',true]]){
+  const option=el('button','animation-view-chip',label);
+  option.type='button';
+  option.dataset.landscape=String(landscape);
+  option.onclick=()=>{
+   setView('full');
+   setLandscape(landscape);
+  };
+  orientation.append(option);
+ }
+ const syncOrientation=()=>{
+  const landscape=String(body.classList.contains('landscape-mode'));
+  for(const button of orientation.children){
+   button.setAttribute('aria-pressed',String(button.dataset.landscape===landscape));
+  }
+ };
+ new MutationObserver(syncOrientation).observe(body,{attributes:true,attributeFilter:['class']});
+ syncOrientation();
+ controls.prepend(orientation);
  const tools=board.querySelector('.custom-sequence-tools');
  const advanced=el('details','animation-advanced'),advancedLabel=el('summary','','Outils de dessin et réglages');
  advanced.append(advancedLabel);
@@ -168,8 +190,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('tactic-fs-closed',()=>{setView('full');advanced.open=false;});
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
- if(zoneBox)advanced.insertBefore(zoneBox,playback);
- advanced.addEventListener('toggle',()=>{if(!advanced.open)$('simple-annotation-off')?.click();});
+ if(zoneBox){
+  stepHint.after(zoneBox);
+  const drawBar=zoneBox.querySelector('.pitch-annotation-tools');
+  playback.append(drawBar.querySelector('.pitch-annotation-clear'));
+ }
+
  zoneBox?.addEventListener('click',event=>{
   const tool=event.target.closest('.pitch-annotation-tool');
   if(tool?.classList.contains('active')&&zoneBox.classList.contains('active')){event.stopImmediatePropagation();$('simple-annotation-off').click();}
