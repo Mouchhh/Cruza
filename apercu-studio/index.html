@@ -23,8 +23,88 @@ main{max-width:1510px;margin:auto;padding:28px 34px}.head{display:flex;align-ite
 .session-name input{font-size:16px;font-weight:800}
 @media(min-width:1051px){.studio-layout{grid-template-columns:145px minmax(0,1fr) 218px}}
 @media(max-width:730px){.transport{grid-template-columns:minmax(0,1fr);gap:3px}.quick-block{grid-template-columns:minmax(0,1fr) 64px}.quick-block>.btn{grid-column:1/-1}.context-bar{justify-content:flex-start}}
+
+/* Thème Studio : palette Cruza, terrain mis en relief et commandes lisibles au toucher. */
+:root{--ink:#071c55;--blue:#0b2e8a;--red:#e4312b;--cream:#f3e9d2;--paper:#f7f3e8;--line:#deded8;--muted:#525e77;--shadow:0 12px 30px #152b5a0b}
+body{background:radial-gradient(ellipse at 86% 2%,#e9edf8 0,transparent 58%),var(--paper)}
+.top{background:#071c55;border-bottom:1px solid #263d75}
+.top-inner{min-height:72px;gap:26px}
+.brand{display:flex;align-items:center;gap:11px}
+.wordmark{line-height:.95;font-size:28px}
+.brand-name{border-left:1px solid #8493b96b;padding-left:9px;color:#e5e9f4;font-size:9px;font-weight:800;letter-spacing:.13em}
+.top nav{padding:4px;border-radius:12px;background:#102861;gap:4px}
+.top nav a{position:relative;display:block;padding:9px 13px;color:#d4def6;border-radius:8px;font-size:13px;font-weight:700}
+.top nav a[aria-current=page]{background:#f3e9d2;color:#071c55;box-shadow:0 2px 6px #0001}
+.preview{color:#e6e9f6;display:flex;align-items:center;gap:6px}
+.preview::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff655b}
+main{padding-top:22px}
+.head{margin-bottom:15px;align-items:center}
+.head h1{font-size:clamp(23px,3vw,42px);letter-spacing:-.075em}
+.head p{margin-top:5px;font-size:13px;line-height:1.35}
+.btn{border-color:#dbe1ec;border-radius:9px;font-size:13px;min-height:42px}
+.btn.primary{background:#c92d29;border-color:#c92d29;box-shadow:0 2px 0 #9e2320}
+.btn.blue{box-shadow:0 2px 0 #061a54}
+.btn.on{background:#e8eefc;border-color:#bac9ee}
+.layout{gap:12px}
+.panel{padding:14px;border:1px solid #e1e3e7;border-radius:15px;background:#fffefa}
+.panel h2{font-size:12px;letter-spacing:-.015em;margin-bottom:10px}
+.panel .stack>.btn{background:#f8f8fb}
+.panel .stack>.btn.on{background:#e8eefc}
+.stage{background:#0b2256;color:#f8f3e2;border:1px solid #19356d;padding:8px;box-shadow:0 16px 31px #071c5528}
+.stagebar{padding:5px 5px 8px;min-height:40px}
+.stagebar strong{font-size:14px;font-weight:800}
+.stagebar .help,.stagebar small,.stage .help{color:#d8e1fa}
+.stage .stagebar .btn:not(.primary),.stage .context-bar .btn{background:#18356c;color:#f9f5e8;border-color:#395085}
+.stage .stagebar .btn.on{background:#f3e9d2;color:#071c55;border-color:#f3e9d2}
+.pitch{aspect-ratio:1.65;border-radius:10px;background:repeating-linear-gradient(90deg,#2c775b 0 10%,#337e61 10% 20%)}
+.stage .pitch::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 52% 25%,#c9e6ac24 0%,transparent 68%),linear-gradient(180deg,transparent 55%,#072e2322)}
+.lines{border-color:#ffffe1bd}
+.half,.circle,.box,.goalbox{border-color:#ffffe1ad}
+.token{border-color:#fdf5db;box-shadow:0 2px 7px #03143066}
+.token.away{background:#df5549}
+.token.ball{background:#fff8df;border-color:#20394b}
+.transport{padding:8px 4px 6px;border-color:#2b467b}
+.transport output{color:#e1e8fa;font-weight:700}
+.transport input{accent-color:#f3e9d2}
+.transport .btn{min-height:34px;padding:5px 9px}
+.transport .btn.blue{background:#f3e9d2;color:#071c55;border-color:#f3e9d2;box-shadow:none}
+.transport .btn.quiet{background:#18356c;color:#f1f5ff;border-color:#395085}
+.timeline{padding:8px 2px 3px}
+.frame{position:relative;background:#17346a;color:#ecf0fa;border-color:#355081;border-radius:9px}
+.frame .btn small{color:#cfdaef}
+.frame.on{background:#f3e9d2;color:#071c55;border-color:#f3e9d2;box-shadow:none}
+.frame.on .btn small{color:#4b5a75}
+.frame-index{position:absolute;top:8px;left:8px;z-index:2;background:#10284de8;border-radius:4px;padding:3px 4px;color:#f8f3e2;font-size:9px;font-weight:800;pointer-events:none}
+.context-bar .swatch{outline-color:#a6b8db}
+.context-bar .swatch.on{outline:2px solid #f3e9d2}
+.stage .bench .btn{background:#18356c;color:#f9f5e8;border-color:#395085}
+.card{background:#fdfdfb;border-color:#e1e6f0;min-height:70px}
+.card:hover{border-color:#aebde4}
+.program{padding:16px}
+.program .bar{background:#e3e8f5}
+.program .bar i{background:linear-gradient(90deg,#0b2e8a,#3a66bd)}
+.block{background:#eff3fc;border-color:#dbe4f3;border-left:3px solid #2750a4;padding:9px}
+.block time{color:#28519a;font-variant-numeric:tabular-nums}
+.materials{background:#f3e9d2}
+.progress-total{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+#studio-library{scroll-margin-top:106px}
+@media(min-width:1051px){.studio-layout{grid-template-columns:154px minmax(0,1fr) 204px}.stage .pitch:not([data-portrait=true]){max-height:calc(100dvh - 315px);min-height:340px}}
+@media(max-width:730px){
+ .top-inner{min-height:0;padding:10px 12px 7px;gap:7px}.wordmark{font-size:24px}.brand-name{font-size:8px}
+ .top nav{padding:3px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ .top nav a{padding:8px 2px;text-align:center;font-size:11.5px}
+ .preview{font-size:10px}
+ main{padding:13px 10px 20px}
+ .head{margin-bottom:10px;gap:8px;align-items:flex-start}.head p{font-size:12px}
+ .head .actions .btn{min-height:36px;font-size:12px;padding:7px 10px}
+ .panel{border-radius:11px}.stage{padding:6px}
+ .stagebar{padding:3px 3px 6px}.stagebar>.btn{min-height:35px;font-size:12px;padding:6px 8px}
+ .stagebar strong{font-size:12px}.stagebar .help{font-size:11px;line-height:1.25}
+ .stage .pitch{border-radius:8px}.frame{width:107px}.frame .btn{font-size:10.5px}
+ .transport input{height:20px;margin-block:0}.program{padding:12px}
+}
 </style></head>
-<body><header class="top"><div class="top-inner"><div class="wordmark">cruza<span>.</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Aperçu interactif</span></div></header>
+<body><header class="top"><div class="top-inner"><div class="brand"><div class="wordmark">cruza<span>.</span></div><span class="brand-name">STUDIO</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Démonstration</span></div></header>
 <main id="app"></main><div class="flash" role="status" id="flash"></div>
 <script>
 const $=sel=>document.querySelector(sel);
@@ -67,9 +147,9 @@ function animations(){
  const left=panel('Terrain',btn('Adversaires '+(hide?'masqués':'affichés'),'opponents',hide?'on':'')+portraitBtn());
  const mid='<section class="panel stage"><div class="stagebar"><div><strong>'+esc(frames[index].label)+'</strong><p class="help">Glisse un joueur ou le ballon vers son point d’arrivée.</p></div>'+btn('+ Mouvement','next','primary')+'</div>'+
  field(frames[index].p,false,{hide})+
- '<div class="transport"><div class="row">'+btn(playing?'Pause':'▶ Lire','play','blue')+btn('↶ Départ','first','quiet')+'<output id="clock">'+timeLabel(skimming?elapsed:offset(index))+' / '+timeLabel(runTime())+'</output></div>'+
+ '<div class="transport"><div class="row">'+btn(playing?'Pause':'Lire','play','blue')+btn('↶ Départ','first','quiet')+'<output id="clock">'+timeLabel(skimming?elapsed:offset(index))+' / '+timeLabel(runTime())+'</output></div>'+
  '<input aria-label="Position dans la séquence" type="range" min="0" max="'+Math.max(.1,runTime())+'" step=".1" value="'+(skimming?elapsed:offset(index))+'" id="scrub" '+(frames.length<2?'disabled':'')+'></div>'+
- '<div class="timeline" aria-label="Frise des mouvements">'+frames.map((fr,i)=>'<div class="frame '+(i===index?'on':'')+'" data-action="frame" '+data('value',i)+'>'+field(fr.p,true,{hide})+btn(esc(fr.label)+(i?'<small>'+timeLabel(seconds(i))+'</small>':''),'frame','icon',data('value',i)+' aria-pressed="'+(i===index)+'"')+'</div>').join('')+'</div></section>';
+ '<div class="timeline" aria-label="Frise des mouvements">'+frames.map((fr,i)=>'<div class="frame '+(i===index?'on':'')+'" data-action="frame" '+data('value',i)+'><span class="frame-index" aria-hidden="true">'+String(i).padStart(2,'0')+'</span>'+field(fr.p,true,{hide})+btn(esc(fr.label)+(i?'<small>'+timeLabel(seconds(i))+'</small>':''),'frame','icon',data('value',i)+' aria-pressed="'+(i===index)+'"')+'</div>').join('')+'</div></section>';
  const right=panel('Mouvement','<label class="field">Nom<input data-input="frameName" value="'+esc(frames[index].label)+'"></label>'+
  (index?'<label class="field">Durée en secondes<input data-input="frameSeconds" type="number" min=".5" max="12" step=".5" value="'+seconds(index)+'"></label>'+btn('Dupliquer le mouvement','duplicate')+btn('Supprimer ce mouvement','removeFrame','quiet'):'<p class="help">Place ton équipe. Ajoute un mouvement dès que le départ est prêt.</p>'));
  return head('Animations','Travaille un principe de jeu et montre-le à ton équipe.',btn('Relance d’exemple','sample')+btn('Nouvelle animation','newAnim','blue'))+'<div class="layout studio-layout">'+left+mid+right+'</div>';
@@ -90,7 +170,7 @@ function sessions(){
  let start=0;
  const cards=exercises.filter(e=>(e.name+' '+e.tag).toLowerCase().includes(filter.toLowerCase())).map(e=>'<article draggable="true" class="card" '+data('exercise',e.id)+'>'+field(own.slice(0,4),true)+'<div><b>'+esc(e.name)+'</b><small>'+e.tag+' · '+e.min+' min</small></div>'+btn('+','addExercise','icon',data('value',e.id)+' aria-label="Ajouter '+esc(e.name)+'"')+'</article>').join('');
  const blocks=plan.map((b,i)=>{const at=start;start+=b.min;return '<article class="block" draggable="true" '+data('block',i)+'><time>'+at+'′</time><div><h3>'+esc(b.name)+'</h3><small>'+esc(b.kit||'Bloc libre')+'</small></div><div class="row"><input aria-label="Durée '+esc(b.name)+'" type="number" min="1" max="120" value="'+b.min+'" data-input="blockDuration" '+data('value',i)+'>'+btn('↑','up','icon',data('value',i)+' aria-label="Monter" '+(i===0?'disabled':''))+btn('↓','down','icon',data('value',i)+' aria-label="Descendre" '+(i===plan.length-1?'disabled':''))+btn('×','deleteBlock','icon',data('value',i)+' aria-label="Retirer"')+'</div></article>'}).join('');
- return head('Composer une séance','Bibliothèque et déroulé réunis.',btn('Enregistrer ici','save','blue'))+'<div class="slayout"><section class="panel"><h2>Bibliothèque</h2><label class="field">Rechercher<input data-input="filter" type="search" value="'+esc(filter)+'" placeholder="Exercice ou thème"></label><div class="collection">'+(cards||'<p class="help">Aucun exercice trouvé.</p>')+'</div></section><section class="panel program"><div class="program-head"><div><label class="field session-name">Nom de la séance<input data-input="sessionName" value="'+esc(sessionName)+'"></label><p class="muted">U17 · 16 joueurs</p></div><label class="field">Objectif en minutes<input data-input="duration" type="number" min="10" max="180" value="'+duration+'"></label></div><strong>'+total+' / '+duration+' min</strong><div class="bar"><i style="width:'+Math.min(100,total/duration*100)+'%"></i></div><div class="blocklist">'+blocks+'<div class="drop" data-drop>Glisse un exercice ici ou clique sur +</div></div><form class="quick-block" id="quick-block"><label class="field">Bloc libre<input name="name" required maxlength="80" placeholder="Échauffement, récupération…"></label><label class="field">Min<input type="number" name="min" required min="1" max="120" value="10"></label><button class="btn quiet">Ajouter</button></form><div class="materials"><strong>Matériel</strong><p class="help">'+esc([...new Set(plan.map(b=>b.kit).filter(Boolean))].join(' · ')||'À renseigner')+'</p></div></section></div>';
+ return head('Composer une séance','Bibliothèque et déroulé réunis.',btn('Bibliothèque','libraryJump')+btn('Enregistrer ici','save','blue'))+'<div class="slayout"><section class="panel" id="studio-library"><h2>Bibliothèque</h2><label class="field">Rechercher<input data-input="filter" type="search" value="'+esc(filter)+'" placeholder="Exercice ou thème"></label><div class="collection">'+(cards||'<p class="help">Aucun exercice trouvé.</p>')+'</div></section><section class="panel program"><div class="program-head"><div><label class="field session-name">Nom de la séance<input data-input="sessionName" value="'+esc(sessionName)+'"></label><p class="muted">U17 · 16 joueurs</p></div><label class="field">Objectif en minutes<input data-input="duration" type="number" min="10" max="180" value="'+duration+'"></label></div><div class="progress-total"><strong>'+total+' / '+duration+' min</strong><small>'+(total<duration?(duration-total)+' min à compléter':total>duration?(total-duration)+' min de dépassement':'Durée atteinte')+'</small></div><div class="bar"><i style="width:'+Math.min(100,total/duration*100)+'%"></i></div><div class="blocklist">'+blocks+'<div class="drop" data-drop>Glisse un exercice ici ou clique sur +</div></div><form class="quick-block" id="quick-block"><label class="field">Bloc libre<input name="name" required maxlength="80" placeholder="Échauffement, récupération…"></label><label class="field">Min<input type="number" name="min" required min="1" max="120" value="10"></label><button class="btn quiet">Ajouter</button></form><div class="materials"><strong>Matériel</strong><p class="help">'+esc([...new Set(plan.map(b=>b.kit).filter(Boolean))].join(' · ')||'À renseigner')+'</p></div></section></div>';
 }
 function tactics(){
  const p=lineup.find(t=>t.id===selected);
@@ -219,6 +299,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
  const control=e.target.closest('[data-action]');if(!control)return;const {action,value}=control.dataset,n=Number(value);
  if(action==='play'){play();return;}
+ if(action==='libraryJump'){$('#studio-library')?.scrollIntoView({block:'start'});return;}
  if(route==='animations'){
   playing=false;skimming=false;cancelAnimationFrame(clock);
  }
