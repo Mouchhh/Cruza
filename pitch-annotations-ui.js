@@ -99,9 +99,18 @@
       renderSimple();
       saveSimple();
     };
+    let lastTrace = null;
     const tools = pitchAnnotationsToolbar("simple-annotation", {
       onChange: () => setActive(true),
       onClear: () => write(pitchAnnotationsEmpty()),
+      onColor: (color) => {
+        if (!lastTrace) return;
+        const { kind, id } = lastTrace;
+        const annotations = simpleState.annotations;
+        if (!annotations?.[kind].some((item) => item.id === id)) return;
+        write({ ...annotations, [kind]: annotations[kind].map((item) =>
+          item.id === id ? { ...item, color } : item) });
+      },
     });
     const off = el("button", "tool pitch-annotation-off", "✕ Fermer les zones");
     off.type = "button";
@@ -109,7 +118,8 @@
     off.onclick = () => setActive(false);
     tools.bar.append(off);
     const box = el("div", "simple-annotation-box");
-    box.append(el("strong", "", "Zones & lignes de passe"), tools.bar);
+    box.append(el("strong", "", "Zones et lignes de passe"), tools.bar,
+      el("p", "hint", "La couleur s’applique au dernier tracé et aux suivants."));
     $("custom-arrow").closest("div, section").after(box);
     function setActive(on) {
       active = on;
@@ -151,7 +161,15 @@
       layer: zones,
       pointFn: simplePoint,
       read: () => simpleState?.annotations,
-      write,
+      write: (annotations) => {
+        const previous = simpleState.annotations || pitchAnnotationsEmpty();
+        for (const kind of ["zones", "passes"]) {
+          if (annotations[kind].length > previous[kind].length) {
+            lastTrace = { kind, id: annotations[kind].at(-1).id };
+          }
+        }
+        write(annotations);
+      },
       // Drawing only happens in the large editor, where the tools are visible.
       isActive: () => active && $("simple-board").classList.contains("tactic-fs"),
       tools,

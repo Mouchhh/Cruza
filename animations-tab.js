@@ -95,21 +95,33 @@ document.addEventListener('DOMContentLoaded',()=>{
  // enregistrées », ni PDF ici. Annuler / Rétablir / Réinitialiser rejoignent les outils de dessin.
  for(const button of document.querySelectorAll('#simple-board .tactic-compact-actions button'))if(/PDF|Lire/.test(button.textContent))button.hidden=true; // la lecture est au-dessus du terrain
  $('simple-sequence-save').textContent='Enregistrer';
+ const board=$('simple-board'),layout=board.querySelector('.simple-layout');
+ const controls=board.querySelector('.animation-controls');
+ controls.classList.add('animation-playbar');
+ layout.prepend(controls);
+ const tools=board.querySelector('.custom-sequence-tools');
+ const advanced=el('details','animation-advanced'),advancedLabel=el('summary','','Outils de dessin et réglages');
+ advanced.append(advancedLabel);
+ tools.before(advanced);
+ advanced.append(tools);
  function arrangeTools(){
-  const tools=document.querySelector('#simple-board .custom-sequence-tools'),history=document.querySelector('[data-terrain-history="simple"]');
-  if(!tools||!history||tools.querySelector('.animation-edit-history'))return;
-  const row=el('div','animation-edit-history');row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
-  $('simple-reset').title='Remet le terrain de départ (les animations enregistrées sont conservées)';
-  row.append(history,$('simple-reset'));tools.prepend(row);
-  // Lecture (lire, cette étape, pause, revenir au départ) : collée au-dessus du terrain, jamais dans la colonne qui défile.
-  const layout=document.querySelector('#simple-board .simple-layout'),controls=document.querySelector('#simple-board .animation-controls');
-  if(layout&&controls){controls.classList.add('animation-playbar');layout.prepend(controls);}
+  const history=document.querySelector('[data-terrain-history="simple"]');
+  if(!history||controls.querySelector('.animation-edit-history'))return;
+  const row=el('div','animation-edit-history');
+  row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
+  row.append(history);controls.append(row);
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
- // Barre d'étapes sous le terrain : Départ (on place les pions), 1, 2… (on trace les flèches), + Ajouter, Vider.
- const steps=el('div','animation-steps');steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
- const stepHint=el('p','hint animation-steps-hint','Placement : où sont les joueurs avant l’action. Étape : les déplacements qui se font en même temps ; les étapes se jouent l’une après l’autre.');
- function goStep(index){customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
+ $('custom-arrow').hidden=true;
+ $('custom-help').hidden=true;
+ const playback=el('div','animation-playback-options');
+ playback.append($('animation-step'),$('animation-restart'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
+ advanced.append(playback);
+ const steps=el('div','animation-steps');
+ steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
+ const stepHint=el('p','hint animation-steps-hint');
+ stepHint.setAttribute('aria-live','polite');
+ function goStep(index){$('simple-annotation-off')?.click();customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
  // Supprimer l'étape choisie (la seule étape restante est simplement vidée).
  function deleteStep(){
   const i=simpleState.step;if(!confirm('Supprimer l’étape '+(i+1)+' et ses flèches ?'))return;
@@ -120,19 +132,27 @@ document.addEventListener('DOMContentLoaded',()=>{
  function paintSteps(){
   const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
   const arrow=customTool==='arrow',chip=(label,pressed,onclick,cls='')=>{const b=el('button','animation-step-chip '+cls,label);b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=onclick;return b;};
-  steps.replaceChildren(chip('📍 Placement',!arrow,()=>$('custom-move').click(),'animation-step-placement'));
+  stepHint.textContent=arrow?'Glisse un joueur vers sa destination. Glisse le ballon pour tracer une passe.':'Glisse tes joueurs et le ballon à leur position de départ.';
+  steps.replaceChildren(chip('Départ',!arrow,()=>$('custom-move').click(),'animation-step-placement'));
   simpleState.customSteps.forEach((actions,i)=>{const b=chip('Étape '+(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
-  const add=chip('+ Ajouter une étape',false,()=>{$('custom-step-add').click();customArrowStep=simpleState.step;},'animation-step-add');
-  add.disabled=simpleState.customSteps.length>=12;
-  const clear=chip('🗑 Supprimer l’étape',false,deleteStep,'animation-step-clear');clear.disabled=!arrow||simpleState.customSteps.length<=1&&!simpleState.customSteps[0]?.length;
-  steps.append(add,clear);
+  const first=!arrow&&simpleState.customSteps.length===1&&!simpleState.customSteps[0].length;
+  const add=chip(first?'Commencer le mouvement':'+ Ajouter un mouvement',false,()=>{
+   if(first)goStep(0);
+   else{$('simple-annotation-off')?.click();$('custom-step-add').click();customArrowStep=simpleState.step;}
+  },'animation-step-add');
+  add.disabled=!first&&simpleState.customSteps.length>=12;
+  const clear=chip('Supprimer l’étape',false,deleteStep,'animation-step-clear');clear.disabled=!arrow||simpleState.customSteps.length<=1&&!simpleState.customSteps[0]?.length;
+  steps.append(add);
+  playback.querySelector('.animation-step-clear')?.remove();
+  playback.append(clear);
  }
  const toolsBefore=renderCustomTools;
  renderCustomTools=function(...args){const value=toolsBefore.apply(this,args);paintSteps();return value;};
  // Une flèche tracée est enregistrée sans repeindre les outils : on remet la barre à jour (« Vider » cliquable tout de suite).
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
- $('simple-pitch').after(steps,stepHint);paintSteps();
+ layout.insertBefore(steps,$('simple-pitch'));
+ steps.after(stepHint);paintSteps();
  // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
  const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
  const views=el('div','animation-views');views.setAttribute('role','group');views.setAttribute('aria-label','Vue du terrain');
@@ -144,10 +164,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  for(const [value,label] of [['full','Terrain entier'],['top','↑ Moitié haute · but adverse'],['bottom','↓ Moitié basse · notre but']]){
   const b=el('button','animation-view-chip',label);b.type='button';b.dataset.view=value;b.onclick=()=>setView(value);views.append(b);
  }
- viewport.before(views);setView('full');
- document.addEventListener('tactic-fs-closed',()=>setView('full'));
+ advanced.append(views);setView('full');
+ document.addEventListener('tactic-fs-closed',()=>{setView('full');advanced.open=false;});
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
+ if(zoneBox)advanced.insertBefore(zoneBox,playback);
+ advanced.addEventListener('toggle',()=>{if(!advanced.open)$('simple-annotation-off')?.click();});
  zoneBox?.addEventListener('click',event=>{
   const tool=event.target.closest('.pitch-annotation-tool');
   if(tool?.classList.contains('active')&&zoneBox.classList.contains('active')){event.stopImmediatePropagation();$('simple-annotation-off').click();}

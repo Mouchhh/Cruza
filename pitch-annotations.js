@@ -179,7 +179,7 @@ function pitchAnnotationsRemove(a, id) {
   return { zones: a.zones.filter((z) => z.id !== id), passes: a.passes.filter((p) => p.id !== id) };
 }
 // Toolbar shared by both boards. Returns the current choice ({tool, shape, color}).
-function pitchAnnotationsToolbar(prefix, { onChange, onClear }) {
+function pitchAnnotationsToolbar(prefix, { onChange, onClear, onColor }) {
   const bar = el("div", "pitch-annotation-tools");
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", "Zones et lignes de passe");
@@ -220,6 +220,7 @@ function pitchAnnotationsToolbar(prefix, { onChange, onClear }) {
       if (state.tool === "erase") state.tool = "zone";
       paint();
       onChange?.(state);
+      onColor?.(key);
     };
     colors.append(b);
     return b;
