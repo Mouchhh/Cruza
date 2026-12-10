@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for(const report of [...stats.reports].reverse())content.append(el('p','squad-followup-history',report.date+' · '+report.title+' · '+(report.minutes||'—')+' min · '+(keeper?(report.kind==='match'?'Encaissés '+(report.goalsAgainst===''?'—':report.goalsAgainst)+' · ':''):'Buts '+(report.goals||'—')+' / Passes '+(report.assists||'—')+' · ')+'Jaunes '+(report.yellowCards||'—')+' / Rouges '+(report.redCards||'—')));
     if(!stats.reports.length)content.append(el('p','hint','Aucun bilan enregistré pour cette saison.'));
     content.append(el('h4','','Présences aux séances'));
-    for(const entry of [...stats.attendance.entries].reverse())content.append(el('p','squad-followup-history',entry.date+' · '+entry.time+' · '+entry.title+' · '+({present:'Présent',absent:'Absent',uncertain:'À confirmer'}[entry.status]||'À confirmer')));
+    for(const entry of [...stats.attendance.entries].reverse())content.append(el('p','squad-followup-history',entry.date+' · '+entry.time+' · '+entry.title+' · '+({present:'Présent',absent:'Absent',injured:'Blessé',other:'Autre motif',uncertain:'À confirmer'}[entry.status]||'À confirmer')));
     if(!stats.attendance.entries.length)content.append(el('p','hint','Aucun pointage enregistré pour cette saison.'));
   }
   function show(on) {active=on;squadDialog.classList.toggle('squad-followup-mode',on);panel.hidden=!on;roster.setAttribute('aria-pressed',String(!on));follow.setAttribute('aria-pressed',String(on));if(on)paint();}

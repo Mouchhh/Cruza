@@ -595,8 +595,8 @@ function playerStatsPaintDetail() {
         "player-stat-attendance-state",
         row.status === "present"
           ? "Présent"
-          : row.status === "absent"
-            ? "Absent"
+          : ["absent","injured","other"].includes(row.status)
+            ? ({absent:"Absent",injured:"Blessé",other:"Autre motif"})[row.status]
             : "À confirmer",
       ),
     );

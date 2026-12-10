@@ -87,3 +87,7 @@
  #custom-training-form .tactical-tools{scrollbar-width:none}
  #custom-training-form .tactical-tools::-webkit-scrollbar{display:none}
 }
+
+#custom-training-form .exercise-quick-adjustments{flex:0 0 100%;width:100%;display:grid;gap:6px;color:inherit;font-size:12px}
+#custom-training-form .exercise-quick-adjustments label{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#custom-training-form .exercise-quick-adjustments input[type=range]{width:100%;min-width:0;accent-color:#e4312b}

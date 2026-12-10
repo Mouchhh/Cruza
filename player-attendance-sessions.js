@@ -111,7 +111,7 @@
         const player = roster.find((p) => p.id === response.playerId);
         if (
           !player ||
-          !["present", "absent", "uncertain"].includes(response.status)
+          !["present", "absent", "injured", "other", "uncertain"].includes(response.status)
         )
           throw Error(
             "Le joueur ou la réponse n’est plus disponible. Actualisez ce pointage.",
@@ -270,6 +270,8 @@
             ["uncertain", "À confirmer"],
             ["present", "Présent"],
             ["absent", "Absent"],
+            ["injured", "Blessé"],
+            ["other", "Autre motif"],
           ])
             select.append(new Option(text, value));
           select.value = old?.included ? old.status : "uncertain";

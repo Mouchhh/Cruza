@@ -17,7 +17,7 @@
   const s=doc.stats,a=s.attendance,date=day(s.date),time=minute(s.time);
   if(!a||!date||!time||a.version!==1||a.date!==date||a.time!==time||!Number.isFinite(Date.parse(a.validatedAt))||Date.parse(a.validatedAt)>Date.parse(now)||date+'T'+time>nowLocal.slice(0,16)||!Array.isArray(a.rows))return null;
   const rows=new Map();for(const row of a.rows.filter(r=>r&&typeof r==='object').sort((a,b)=>Number(!!clean(b.squadPlayerId))-Number(!!clean(a.squadPlayerId)))){
-   const id=identity(row);if(!id||row.included!==true||!['present','absent','uncertain'].includes(row.status)||rows.has(id))continue;rows.set(id,row);
+   const id=identity(row);if(!id||row.included!==true||!['present','absent','injured','other','uncertain'].includes(row.status)||rows.has(id))continue;rows.set(id,row);
   }return {rows:[...rows.values()],stamp:Date.parse(a.validatedAt)};
  }
  function aggregate(input,{from='',to='',now=new Date().toISOString(),owner='',category=''}={}){
@@ -50,7 +50,7 @@
    for(const theme of new Set(Array.isArray(s.themes)?s.themes.map(clean).filter(Boolean):[]))themes.set(theme,(themes.get(theme)||0)+1);
    const a=attendance(d,now,nowLocal);if(!a)continue;
    if(a.rows.some(r=>['present','absent'].includes(r.status))){result.pointedSessions++;w.pointed++;}
-   for(const row of a.rows){const key=row.status==='present'?'present':row.status==='absent'?'absent':'uncertain';result[key]++;w[key]++;const pr=player(d,row);if(pr)pr[key]++;}
+   for(const row of a.rows){const key=row.status==='present'?'present':['absent','injured','other'].includes(row.status)?'absent':'uncertain';result[key]++;w[key]++;const pr=player(d,row);if(pr)pr[key]++;}
   }
   for(const d of matchMap.values()){
    const s=d.stats;if(day(s.info.date)>nowLocal.slice(0,10))continue;result.matches++;

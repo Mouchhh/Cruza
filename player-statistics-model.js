@@ -322,7 +322,7 @@ function playerStatsSeasonSnapshot(
       attendance[
         row.status === "present"
           ? "present"
-          : row.status === "absent"
+          : ["absent","injured","other"].includes(row.status)
             ? "absent"
             : "uncertain"
       ]++;

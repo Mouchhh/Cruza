@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
       select.setAttribute('aria-label', 'Présence ' + player.name + ' · ' + event.date + ' · ' + event.time);
       select.dataset.playerId = player.id;
       select.dataset.occurrence = playerAttendanceSessions.occurrenceKey(event);
-      select.append(new Option('—', 'uncertain'), new Option('Présent', 'present'), new Option('Absent', 'absent'));
+      select.append(new Option('—', 'uncertain'), new Option('Présent', 'present'), new Option('Absent', 'absent'), new Option('Blessé', 'injured'), new Option('Autre motif', 'other'));
       const read = () => {
         const session = playerAttendanceSessions.sessionFor(event);
         const row = session?.attendance?.date === event.date && session?.attendance?.time === event.time
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
       select.value = initial.value;
       select.dataset.status = initial.value;
       function paintBadge() {
-        const text = {uncertain:'À confirmer',present:'Présent',absent:'Absent'}[select.value];
+        const text = {uncertain:'À confirmer',present:'Présent',absent:'Absent',injured:'Blessé',other:'Autre motif'}[select.value];
         badge.dataset.status = select.value;
         badge.setAttribute('aria-pressed', select.value === 'uncertain' ? 'mixed' : String(select.value === 'present'));
         badge.setAttribute('aria-label', player.name + ' · ' + weekday + ' · ' + event.time + ' · ' + text + (future ? ' · à venir' : ''));
@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       paintBadge();
       badge.onclick = () => {
-        const next = {uncertain:'present',present:'absent',absent:'uncertain'};
+        const next = {uncertain:'present',present:'absent',absent:'injured',injured:'other',other:'uncertain'};
         select.value = next[select.value] || 'present';
         select.dispatchEvent(new Event('change'));
       };

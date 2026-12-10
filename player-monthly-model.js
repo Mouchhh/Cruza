@@ -24,7 +24,7 @@ function playerMonthlySnapshot(month,year=playerStatsSeason(month+'-01')){
    const entry={date:report.info.date,time:report.info.time||'',title:report.title||report.info.opponent||'Match',kind:'match',status};
    total.entries.push(entry);if(report.info.date.startsWith(month)){period.entries.push(entry);matches.push({report,row});}
   }
-  for(const a of [total,period]){for(const e of a.entries){if(e.status==='present')a.present++;else if(e.status==='absent')a.absent++;else a.unknown++;}a.known=a.present+a.absent;a.rate=a.known?Math.round(100*a.present/a.known):null;a.entries.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));}
+  for(const a of [total,period]){for(const e of a.entries){if(e.status==='present')a.present++;else if(['absent','injured','other'].includes(e.status))a.absent++;else a.unknown++;}a.known=a.present+a.absent;a.rate=a.known?Math.round(100*a.present/a.known):null;a.entries.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));}
   result.set(player.id,{player,month,year,season:total,attendance:period,stats:monthStats,matches,review:player.monthlyReviews?.[month]||{appreciation:'',focus:''}});
  }
  return result;

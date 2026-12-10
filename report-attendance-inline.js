@@ -136,7 +136,7 @@
         absent =
           a.absent +
           (applies
-            ? Number(answer === "absent") - Number(before === "absent")
+            ? Number(["absent","injured","other"].includes(answer)) - Number(["absent","injured","other"].includes(before))
             : 0);
       return present + absent
         ? Math.round((present / (present + absent)) * 100) + " %"
@@ -215,6 +215,8 @@
         for (const [value, title] of [
           ["present", "Présent"],
           ["absent", "Absent"],
+          ["injured", "Blessé"],
+          ["other", "Autre motif"],
           ["uncertain", "À confirmer"],
         ]) {
           const item = el("label"),

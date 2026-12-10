@@ -15,8 +15,8 @@ function squadIdentityBadges(player, stats = null) {
   const attendance = latest
     ? latest.status === "present"
       ? "Présent à la dernière séance"
-      : latest.status === "absent"
-        ? "Absent à la dernière séance"
+      : ["absent","injured","other"].includes(latest.status)
+        ? ({absent:"Absent",injured:"Blessé",other:"Autre motif"})[latest.status] + " à la dernière séance"
         : "Présence à confirmer"
     : "";
   const status = el(
@@ -34,7 +34,7 @@ function squadIdentityBadges(player, stats = null) {
   return strip;
 }
 function squadSessionAttendance(entries) {
-  const pointed = entries.filter((entry) => entry.status === "present" || entry.status === "absent");
+  const pointed = entries.filter((entry) => ["present","absent","injured","other"].includes(entry.status));
   if (!pointed.length) return null;
   const details = el("details", "squad-session-attendance");
   const present = pointed.filter((entry) => entry.status === "present").length;
