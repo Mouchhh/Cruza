@@ -141,3 +141,11 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 @media(max-width:767px){
  html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pitch{width:calc(100vw - 36px)!important}
 }
+/* Tablette : le terrain passe au-dessus des réglages dans les deux orientations. */
+@media(min-width:768px) and (max-width:1199px){
+ html body #simple-board.tactic-fs{grid-template-columns:minmax(0,1fr)!important}
+ #simple-board.tactic-fs>.simple-layout{grid-column:1;grid-row:1;position:static;max-width:100%}
+ html body #simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 48px,59dvh * .8095) * var(--fs-zoom))!important}
+ html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 48px,59dvh * 1.2353) * var(--fs-zoom))!important}
+ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 48px,59dvh * 1.619) * var(--fs-zoom))!important}
+}
