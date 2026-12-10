@@ -182,7 +182,7 @@ function pitchAnnotationsRemove(a, id) {
 function pitchAnnotationsToolbar(prefix, { onChange, onClear, onColor }) {
   const bar = el("div", "pitch-annotation-tools");
   bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", "Zones et lignes de passe");
+  bar.setAttribute("aria-label", "Zones et flèches fixes");
   const state = { tool: "zone", shape: "rect", color: "yellow" };
   const toolButton = (tool, shape, label, aria) => {
     const b = el("button", "tool pitch-annotation-tool", label);
@@ -191,6 +191,7 @@ function pitchAnnotationsToolbar(prefix, { onChange, onClear, onColor }) {
     b.dataset.tool = tool;
     if (shape) b.dataset.shape = shape;
     b.setAttribute("aria-label", aria);
+    if (tool === "pass") b.title = "Tracer une flèche fixe entre deux points du terrain";
     b.onclick = () => {
       state.tool = tool;
       if (shape) state.shape = shape;
@@ -202,8 +203,8 @@ function pitchAnnotationsToolbar(prefix, { onChange, onClear, onColor }) {
   const tools = [
     toolButton("zone", "rect", "▭ Zone", "Tracer une zone rectangulaire"),
     toolButton("zone", "ellipse", "◯ Zone ronde", "Tracer une zone ronde"),
-    toolButton("pass", null, "⇢ Ligne de passe", "Tracer une ligne de passe"),
-    toolButton("erase", null, "⌫ Gomme", "Gomme : cliquer sur une zone ou une passe pour la retirer"),
+    toolButton("pass", null, "⇢ Flèche fixe", "Tracer une flèche fixe"),
+    toolButton("erase", null, "⌫ Gomme", "Gomme : cliquer sur une zone ou une flèche pour la retirer"),
   ];
   const colors = el("div", "pitch-annotation-colors");
   colors.setAttribute("role", "radiogroup");
@@ -228,9 +229,9 @@ function pitchAnnotationsToolbar(prefix, { onChange, onClear, onColor }) {
   const clear = el("button", "tool pitch-annotation-clear", "Tout effacer");
   clear.type = "button";
   clear.id = prefix + "-clear";
-  clear.setAttribute("aria-label", "Effacer toutes les zones et lignes de passe");
+  clear.setAttribute("aria-label", "Effacer toutes les zones et flèches fixes");
   clear.onclick = () => {
-    if (confirm("Effacer toutes les zones et lignes de passe ?")) onClear?.();
+    if (confirm("Effacer toutes les zones et flèches fixes ?")) onClear?.();
   };
   function paint() {
     for (const b of tools) {

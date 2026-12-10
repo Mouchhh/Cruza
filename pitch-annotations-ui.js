@@ -118,7 +118,7 @@
     off.onclick = () => setActive(false);
     tools.bar.append(off);
     const box = el("div", "simple-annotation-box");
-    box.append(el("strong", "", "Zones et lignes de passe"), tools.bar,
+    box.append(el("strong", "", "Zones et flèches fixes"), tools.bar,
       el("p", "hint", "La couleur s’applique au dernier tracé et aux suivants."));
     $("custom-arrow").closest("div, section").after(box);
     function setActive(on) {
