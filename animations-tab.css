@@ -210,3 +210,23 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 #simple-board .animation-step-navigation{display:flex;flex-wrap:wrap;gap:4px}
 #simple-board .animation-step-navigation .animation-step-chip{min-height:36px;font-size:.78rem;padding-inline:8px}
 #simple-board .animation-edit-tools .animation-step-add{order:0}
+
+.animation-shelf-choices{display:flex;flex-wrap:wrap;gap:8px}
+.animation-shelf-choices .export{min-height:48px;color:#fff;background:transparent;border:1px solid #ffffff80}
+#simple-board .animation-guide{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px 14px;margin-bottom:8px;border:1px solid #d5e0f0;border-left:4px solid #254b9b;border-radius:12px;background:#fff}
+#simple-board .animation-guide[hidden]{display:none}
+#simple-board .animation-guide .animation-steps-hint{margin:0;padding:0;min-height:0;text-align:left;font-size:.88rem}
+#simple-board .animation-guide .animation-step-context{font-size:1.04rem;margin-bottom:3px}
+#simple-board .animation-guide-actions{display:flex;flex-wrap:wrap;gap:6px}
+#simple-board .animation-guide-actions:empty{display:none}
+#simple-board .animation-guide-actions button{min-height:44px}
+#simple-board .animation-playbar #animation-play:disabled{opacity:.42}
+#simple-board .animation-edit-tools:has(.animation-steps:empty):not(:has(.animation-edit-history button:not(:disabled))){opacity:.7}
+#simple-board .simple-pitch-viewport{border-radius:12px}
+#simple-board #simple-pitch{border-radius:10px;box-shadow:0 10px 24px #0e2e272e}
+@media(min-width:768px){
+ #simple-board.tactic-fs .animation-guide{grid-column:2;grid-row:1}
+}
+@media(max-width:1000px){
+ #simple-board .animation-guide{grid-template-columns:minmax(0,1fr)}
+}

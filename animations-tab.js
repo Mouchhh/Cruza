@@ -42,11 +42,32 @@ document.addEventListener('DOMContentLoaded',()=>{
  const panel=el('section','animation-shelf');panel.id='animation-shelf';panel.setAttribute('aria-labelledby','animation-shelf-title');
  // Bandeau du haut : créer une animation. Dessous : la bibliothèque, filtrée par phase.
  const banner=el('div','animation-shelf-banner'),bannerText=el('div','animation-shelf-banner-text');
- bannerText.append(el('p','eyebrow','ANIMATIONS TACTIQUES'),el('h1','','Créer une animation'),el('p','','Préparez-la une fois, réutilisez-la dans toutes vos causeries.'));
- const create=el('button','primary','+ Créer une animation');create.type='button';
- // Créer ouvre directement l'éditeur en grand (« Ouvrir en grand pour modifier »).
- create.onclick=()=>{$('tactical-animation-new').click();setEditing(true);$('simple-board').querySelector('.tactic-fs-open-button')?.click();};
- banner.append(bannerText,create);
+ bannerText.append(el('h1','','Animations tactiques'),el('p','','Prépare une action sur le terrain et réutilise-la dans ta causerie.'));
+ const create=el('button','primary','Créer une animation');
+ const example=el('button','export','Essayer un exemple');
+ create.type=example.type='button';
+ function openNew(){
+  $('tactical-animation-new').click();
+  setEditing(true);
+  $('simple-board').querySelector('.tactic-fs-open-button')?.click();
+ }
+ create.onclick=openNew;
+ example.onclick=()=>{
+  openNew();
+  simpleState.sequenceTitle='Relance · sortie côté droit';
+  simpleState.showOpponents=false;
+  const defender=simpleState.tokens.find(token=>token.side==='own'&&token.label==='2');
+  const goalkeeper=simpleState.tokens.find(token=>token.side==='own'&&token.label==='1');
+  simpleState.customBase.ball={x:goalkeeper.x+3,y:goalkeeper.y-2};
+  simpleState.customSteps=[
+   [{id:defender.id,x:81,y:67,type:'move'}],
+   [{id:'ball',x:81,y:67,type:'pass'}],
+  ];
+  goStep(0);
+ };
+ const choices=el('div','animation-shelf-choices');
+ choices.append(create,example);
+ banner.append(bannerText,choices);
  const title=el('h2','','Bibliothèque d’animations');title.id='animation-shelf-title';
  let filter='all';
  const chips=el('div','animation-shelf-filters');chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtrer par phase');
@@ -147,8 +168,11 @@ document.addEventListener('DOMContentLoaded',()=>{
  advanced.append(playback);
  const steps=el('div','animation-steps');
  steps.setAttribute('role','group');steps.setAttribute('aria-label','Construire la séquence');
+ const guide=el('div','animation-guide');
  const stepHint=el('p','hint animation-steps-hint');
+ const guideActions=el('div','animation-guide-actions');
  stepHint.setAttribute('aria-live','polite');
+ guide.append(stepHint,guideActions);
  function goStep(index){$('simple-annotation-off')?.click();customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
  // Supprimer l'étape choisie (la seule étape restante est simplement vidée).
  function deleteStep(){
@@ -158,7 +182,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   goStep(Math.min(i,simpleState.customSteps.length-1));
  }
  function paintSteps(){
-  const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
+  const custom=simpleState.scenario==='custom';
+  steps.hidden=guide.hidden=!custom;
+  $('animation-play').disabled=custom&&!simpleState.customSteps.some(actions=>actions.length);
+  if(!custom)return;
   const editingMove=customTool==='arrow';
   const timeline=simpleState.customSteps;
   const index=simpleState.step;
@@ -184,7 +211,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    customArrowStep=simpleState.step;
   },'animation-step-add');
   advance.disabled=editingMove&&(next>=12||(!nextExists&&!hasMoves));
-  const recentFocus=steps.contains(document.activeElement)?document.activeElement.dataset.moveKey:null;
+  const recentFocus=layout.contains(document.activeElement)?document.activeElement.dataset.moveKey:null;
   const navigation=el('div','animation-step-navigation');
   navigation.setAttribute('role','group');navigation.setAttribute('aria-label','Revenir dans la séquence');
   const start=chip('Départ',()=>$('custom-move').click());
@@ -200,9 +227,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   const clear=chip('Supprimer ce mouvement',deleteStep,'animation-step-clear');
   clear.disabled=!editingMove||(timeline.length===1&&!hasMoves);
   advance.dataset.moveKey='advance';
-  steps.replaceChildren(advance);
+  const preview=chip('Voir le résultat',()=>$('animation-play').click(),'animation-guide-preview');
+  preview.dataset.moveKey='preview';
+  guideActions.replaceChildren();
+  if(hasMoves)guideActions.append(preview);
+  if(!editingMove||hasMoves||nextExists)guideActions.append(advance);
+  steps.replaceChildren();
   if(navigation.childElementCount>1)steps.append(navigation);
-  if(recentFocus)steps.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
+  if(recentFocus)layout.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
   playback.querySelector('.animation-step-clear')?.remove();
   playback.append(clear);
  }
@@ -212,7 +244,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
  editTools.append(steps);
- layout.insertBefore(stepHint,$('simple-pitch'));paintSteps();
+ layout.insertBefore(guide,$('simple-pitch'));paintSteps();
  // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
  const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
  const views=el('div','animation-views');views.setAttribute('role','group');views.setAttribute('aria-label','Vue du terrain');
