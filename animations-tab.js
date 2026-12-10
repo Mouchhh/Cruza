@@ -87,6 +87,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   if(!rows.length)list.append(el('p','hint',simpleLibrary.length?'Aucune animation dans cette phase.':'Aucune animation enregistrée. Créez-en une : elle servira dans toutes vos causeries.'));
  }
+ // Le bouton existant reste accessible en plein écran et en vue normale.
+ const opponents=$('simple-opponents');
+ opponents.classList.add('animation-view-chip');
+ document.querySelector('#simple-board .animation-controls').append(opponents);
  // Éditeur compact : la bibliothèque est la page d'arrivée, donc ni « Nouvelle animation », ni « Mes animations
  // enregistrées », ni PDF ici. Annuler / Rétablir / Réinitialiser rejoignent les outils de dessin.
  for(const button of document.querySelectorAll('#simple-board .tactic-compact-actions button'))if(/PDF|Lire/.test(button.textContent))button.hidden=true; // la lecture est au-dessus du terrain

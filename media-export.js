@@ -26,7 +26,7 @@ function renderMedia(canvas,snapshot,landscape,category=state.category,{pitchOnl
   if(shape.classList.contains('spot'))ctx.fill();else ctx.stroke();
  });ctx.restore();
  const xy=(px,py)=>landscape?[x+(100-py)*w/100,y+px*h/100]:[x+px*w/100,y+py*h/100];
- simpleActions(snapshot).forEach(({id,x:ex,y:ey,type})=>{
+ simpleVisibleActions(snapshot).forEach(({id,x:ex,y:ey,type})=>{
   const p=id==='ball'?snapshot.ball:snapshot.tokens.find(p=>p.id===id);if(!p)return;const [ax,ay]=xy(p.x,p.y),[bx,by]=xy(ex,ey);if(Math.hypot(bx-ax,by-ay)<6)return;
   ctx.save();ctx.strokeStyle=phaseColor||'#fff';ctx.lineWidth=3;ctx.setLineDash(type==='pass'?[10,8]:[]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);
   const a=Math.atan2(by-ay,bx-ax);ctx.beginPath();ctx.moveTo(bx-13*Math.cos(a-.45),by-13*Math.sin(a-.45));ctx.lineTo(bx,by);ctx.lineTo(bx-13*Math.cos(a+.45),by-13*Math.sin(a+.45));ctx.stroke();ctx.restore();
@@ -42,7 +42,7 @@ function renderMedia(canvas,snapshot,landscape,category=state.category,{pitchOnl
  ctx.fillStyle='#18345b';ctx.font='bold 30px Arial';let ty=wrapMediaText(ctx,s.steps[snapshot.step][0],tx,245,tw,40);
  ctx.font='24px Arial';ty=wrapMediaText(ctx,s.steps[snapshot.step][1],tx,ty+28,tw,36);
  ctx.fillStyle='#667892';ctx.font='20px Arial';wrapMediaText(ctx,s.goal,tx,ty+45,tw,30);
- ctx.font='18px Arial';ctx.fillText(landscape?'Bleus →   Adversaires ←':'Bleus ↑   Adversaires ↓',tx,900);ctx.fillText('Trait plein : course · Pointillés : passe',tx,938);
+ ctx.font='18px Arial';ctx.fillText(snapshot.showOpponents===false?(landscape?'Bleus →':'Bleus ↑'):(landscape?'Bleus →   Adversaires ←':'Bleus ↑   Adversaires ↓'),tx,900);ctx.fillText('Trait plein : course · Pointillés : passe',tx,938);
  ctx.fillStyle='#667892';ctx.font='16px Arial';ctx.fillText('Schéma pédagogique à adapter à votre équipe.',48,H-24);
 }
 function createMediaCanvas(){const c=document.createElement('canvas');c.width=1920;c.height=1080;return c;}

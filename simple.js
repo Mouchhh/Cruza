@@ -51,8 +51,14 @@ $('simple-pitch').append(document.querySelector('.markings').cloneNode(true));
 const simpleSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');simpleSvg.id='simple-lines';simpleSvg.setAttribute('viewBox','0 0 100 100');simpleSvg.setAttribute('preserveAspectRatio','none');
 const defs=document.createElementNS(simpleSvg.namespaceURI,'defs');const marker=document.createElementNS(simpleSvg.namespaceURI,'marker');for(const [k,v] of Object.entries({id:'simple-head',markerWidth:4,markerHeight:4,refX:3,refY:2,orient:'auto'}))marker.setAttribute(k,v);const tip=document.createElementNS(simpleSvg.namespaceURI,'path');tip.setAttribute('d','M0 0L4 2L0 4');tip.setAttribute('fill','none');tip.setAttribute('stroke','#fff');tip.setAttribute('stroke-width','.7');marker.append(tip);defs.append(marker);simpleSvg.append(defs);const simpleLines=document.createElementNS(simpleSvg.namespaceURI,'g');simpleSvg.append(simpleLines);$('simple-pitch').append(simpleSvg);
 const simpleTokens=el('div','simple-tokens');$('simple-pitch').append(simpleTokens);
+function simpleVisibleActions(snapshot){
+ const actions=simpleActions(snapshot);
+ if(snapshot.showOpponents!==false)return actions;
+ const opponents=new Set(snapshot.tokens.filter(t=>t.side==='away').map(t=>t.id));
+ return actions.filter(action=>!opponents.has(action.id));
+}
 function renderSimpleArrows(){
- simpleLines.replaceChildren();simpleActions(simpleState).forEach(({id,x,y,type})=>{
+ simpleLines.replaceChildren();simpleVisibleActions(simpleState).forEach(({id,x,y,type})=>{
  const p=id==='ball'?simpleState.ball:simpleState.tokens.find(t=>t.id===id);if(!p)return;
  const line=document.createElementNS(simpleSvg.namespaceURI,'line');for(const [k,v] of Object.entries({x1:p.x,y1:p.y,x2:x,y2:y,stroke:'#fff','stroke-width':.5,'marker-end':'url(#simple-head)'}))line.setAttribute(k,v);if(type==='pass')line.setAttribute('stroke-dasharray','1.4 1.2');simpleLines.append(line);
  });
@@ -63,7 +69,7 @@ function renderSimple(){
  $('simple-step-title').textContent=(simpleState.step+1)+'. '+s.steps[simpleState.step][0];$('simple-step-text').textContent=s.steps[simpleState.step][1];
  $('simple-steps').hidden=!!s.free;$('simple-steps').replaceChildren();s.steps.forEach((step,i)=>{const b=el('button',i===simpleState.step?'active':'',String(i+1));b.setAttribute('aria-label',step[0]);b.setAttribute('aria-pressed',String(i===simpleState.step));b.onclick=()=>{if(confirm('Charger cette étape ? Les pions du tableau simple seront replacés.'))loadSimple(simpleState.scenario,i);};$('simple-steps').append(b);});
  const ownCount=simpleState.tokens.filter(t=>t.side==='own').length,awayCount=simpleState.tokens.filter(t=>t.side==='away').length;$('simple-team-count').textContent=ownCount+' bleus · '+awayCount+' adversaires'+(simpleState.showOpponents===false?' (masqués)':'');$('simple-eleven').setAttribute('aria-pressed',String(simpleState.scenario==='eleven'));
- $('simple-opponents').textContent='Adversaires : '+(simpleState.showOpponents===false?'non':'oui');$('simple-opponents').setAttribute('aria-pressed',String(simpleState.showOpponents!==false));
+ $('simple-opponents').textContent='Adversaires : '+(simpleState.showOpponents===false?'masqués':'affichés');$('simple-opponents').setAttribute('aria-pressed',String(simpleState.showOpponents!==false));
  simpleTokens.replaceChildren();[...simpleState.tokens.filter(t=>t.side!=='away'||simpleState.showOpponents!==false),{id:'ball',label:'●',side:'ball',...simpleState.ball}].forEach(t=>{
  const b=el('button','simple-token '+t.side,t.label);b.dataset.id=t.id;b.style.left=t.x+'%';b.style.top=t.y+'%';b.setAttribute('aria-label',t.side==='ball'?'Ballon':(t.side==='own'?'Bleu ':'Adversaire ')+t.label);b.onfocus=()=>selectSimple(t.id);
  b.onkeydown=e=>{const d=boardKeyStep(e.key);if(d){e.preventDefault();const p=t.id==='ball'?simpleState.ball:simpleState.tokens.find(p=>p.id===t.id);p.x=Math.max(3,Math.min(97,p.x+d[0]));p.y=Math.max(2,Math.min(98,p.y+d[1]));b.style.left=p.x+'%';b.style.top=p.y+'%';renderSimpleArrows();saveSimple();}};simpleTokens.append(b);
@@ -86,4 +92,4 @@ if(!simpleState)loadSimple('eleven');else renderSimple();
 
 $('mode-focus').onclick=()=>{setSimpleMode(false);document.body.classList.add('focus-mode');$('mode-focus').classList.add('active');$('mode-focus').setAttribute('aria-pressed','true');$('mode-team').classList.remove('active');$('mode-team').setAttribute('aria-pressed','false');};
 
-$('simple-opponents').onclick=()=>{simpleState.showOpponents=simpleState.showOpponents===false;renderSimple();saveSimple();};
+$('simple-opponents').onclick=()=>{simpleState.showOpponents=simpleState.showOpponents===false;if(!simpleState.showOpponents&&simpleState.tokens.some(t=>t.id===simpleSelected&&t.side==='away'))simpleSelected=null;renderSimple();saveSimple();};
