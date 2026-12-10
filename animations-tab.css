@@ -68,7 +68,7 @@ body.home-mode #home-page-0>#home-resources-teaser{display:grid!important}
 /* Barre de lecture au-dessus du terrain (déplacée dans .simple-layout). */
 #simple-board .animation-playbar{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:0 0 8px;padding:6px 0;border:0}
 #simple-board .animation-playbar button{min-height:40px;padding:0 12px;font-size:.85rem;font-weight:600;border-radius:999px}
-#simple-board .animation-playbar label{display:none!important}
+#simple-board .animation-playbar>label{display:none!important}
 /* Le terrain laisse la place à la barre de lecture en plein écran. */
 html body .tactic-fs #simple-pitch{width:calc((100dvh - 160px) * .8095 * var(--fs-zoom))!important}
 html body.landscape-mode .tactic-fs #simple-pitch{width:calc((100dvh - 160px) * 1.2353 * var(--fs-zoom))!important}
@@ -163,15 +163,15 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 
 #simple-board .animation-edit-tools{min-width:0;display:grid;align-content:start;gap:8px}
 #simple-board .animation-panel-title{width:100%;margin:0;color:#142d50;font-size:.9rem;font-weight:700}
-#simple-board .animation-edit-tools>.simple-annotation-box{display:none}
-#simple-board.tactic-fs .animation-edit-tools>.simple-annotation-box{display:block;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
-#simple-board .animation-edit-tools .pitch-annotation-tools{justify-content:flex-start}
-#simple-board .animation-edit-tools>.simple-annotation-box>strong,#simple-board .animation-edit-tools>.simple-annotation-box>.hint{display:none}
-#simple-board .animation-edit-tools .pitch-annotation-colors{flex-wrap:wrap;padding:4px 2px}
+#simple-board .animation-playbar>.simple-annotation-box{display:none}
+#simple-board.tactic-fs .animation-playbar>.simple-annotation-box{display:block;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#simple-board .animation-playbar .pitch-annotation-tools{justify-content:flex-start}
+#simple-board .animation-playbar>.simple-annotation-box>strong,#simple-board .animation-playbar>.simple-annotation-box>.hint{display:none}
+#simple-board .animation-playbar .pitch-annotation-colors{flex-wrap:wrap;padding:4px 2px}
 #simple-board .animation-edit-tools .animation-steps{max-width:100%;margin:0}
 #simple-board .animation-edit-tools .animation-step-add{order:-1;width:100%;white-space:normal}
-#simple-board .animation-edit-tools .animation-advanced{padding:6px 8px}
-#simple-board .animation-edit-tools .animation-advanced>summary{min-height:0;font-size:.8rem}
+#simple-board .animation-playbar .animation-advanced{padding:6px 8px}
+#simple-board .animation-playbar .animation-advanced>summary{min-height:0;font-size:.8rem}
 #simple-board .animation-edit-tools .animation-edit-history{flex-wrap:wrap}
 
 @media(min-width:768px){

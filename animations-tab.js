@@ -129,20 +129,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  const tools=board.querySelector('.custom-sequence-tools');
  const advanced=el('details','animation-advanced'),advancedLabel=el('summary','','Outils de dessin et réglages');
  advanced.append(advancedLabel);
- editTools.append(advanced);
+ controls.append(advanced);
  advanced.append(tools);
  function arrangeTools(){
   const history=document.querySelector('[data-terrain-history="simple"]');
   if(!history||controls.querySelector('.animation-edit-history'))return;
   const row=el('div','animation-edit-history');
   row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
-  row.append(history);editTools.insertBefore(row,advanced);
+  row.append(history);editTools.prepend(row);
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
  $('custom-arrow').hidden=true;
  $('custom-help').hidden=true;
  const playback=el('div','animation-playback-options');
- controls.append($('animation-restart'));
+ controls.insertBefore($('animation-restart'),advanced);
  playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
  advanced.append(playback);
  const steps=el('div','animation-steps');
@@ -160,15 +160,22 @@ document.addEventListener('DOMContentLoaded',()=>{
  function paintSteps(){
   const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
   const arrow=customTool==='arrow',chip=(label,pressed,onclick,cls='')=>{const b=el('button','animation-step-chip '+cls,label);b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=onclick;return b;};
-  stepHint.textContent=arrow?'Glisse un joueur vers sa destination. Glisse le ballon pour tracer une passe.':'Glisse tes joueurs et le ballon à leur position de départ.';
+  stepHint.textContent=arrow
+   ? (simpleState.customSteps[simpleState.step].length
+     ? 'Tes mouvements sont tracés. Clique sur Étape suivante pour enchaîner.'
+     : 'Glisse un joueur vers sa destination ou glisse le ballon pour tracer une passe.')
+   : 'Glisse tes joueurs et le ballon à leur position de départ.';
   steps.replaceChildren(chip('Départ',!arrow,()=>$('custom-move').click(),'animation-step-placement'));
   simpleState.customSteps.forEach((actions,i)=>{const b=chip('Étape '+(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
-  const first=!arrow&&simpleState.customSteps.length===1&&!simpleState.customSteps[0].length;
-  const add=chip(first?'Commencer le mouvement':'+ Ajouter un mouvement',false,()=>{
-   if(first)goStep(0);
-   else{$('simple-annotation-off')?.click();$('custom-step-add').click();customArrowStep=simpleState.step;}
+  const first=!arrow;
+  const next=first?0:simpleState.step+1;
+  const add=chip(first?'Commencer le mouvement':'Étape suivante →',false,()=>{
+   if(next<simpleState.customSteps.length){goStep(next);return;}
+   $('simple-annotation-off')?.click();
+   $('custom-step-add').click();
+   customArrowStep=simpleState.step;
   },'animation-step-add');
-  add.disabled=!first&&simpleState.customSteps.length>=12;
+  add.disabled=next>=12;
   const clear=chip('Supprimer l’étape',false,deleteStep,'animation-step-clear');clear.disabled=!arrow||simpleState.customSteps.length<=1&&!simpleState.customSteps[0]?.length;
   steps.append(add);
   playback.querySelector('.animation-step-clear')?.remove();
@@ -179,7 +186,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Une flèche tracée est enregistrée sans repeindre les outils : on remet la barre à jour (« Vider » cliquable tout de suite).
  const saveBeforeSteps=saveSimple;
  saveSimple=function(...args){const value=saveBeforeSteps.apply(this,args);paintSteps();return value;};
- editTools.insertBefore(steps,advanced);
+ editTools.append(steps);
  layout.insertBefore(stepHint,$('simple-pitch'));paintSteps();
  // Vue demi-terrain (CPA) dans l'éditeur en grand : le terrain est deux fois plus grand et on n'en montre qu'une moitié.
  const pitchEl=$('simple-pitch'),viewport=el('div','simple-pitch-viewport');pitchEl.before(viewport);viewport.append(pitchEl);
@@ -197,7 +204,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
  if(zoneBox){
-  editTools.insertBefore(zoneBox,advanced);
+  controls.insertBefore(zoneBox,advanced);
   const drawBar=zoneBox.querySelector('.pitch-annotation-tools');
   playback.append(drawBar.querySelector('.pitch-annotation-clear'));
  }
