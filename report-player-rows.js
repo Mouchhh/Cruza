@@ -116,12 +116,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   let status = el('p', 'report-row-status');
   status.setAttribute('role', 'status');
+  let renderedOccurrences;
+  const occurrenceSignature = events => events.map(playerAttendanceSessions.occurrenceKey).sort().join('|');
   function decorate() {
     const panel = $('report-players-panel');
     if (!panel) return;
     panel.classList.add('report-player-rows');
     const options = week();
     const events = playerAttendanceSessions.events(options).sort((a,b) => playerAttendanceSessions.occurrenceKey(a).localeCompare(playerAttendanceSessions.occurrenceKey(b)));
+    renderedOccurrences = occurrenceSignature(events);
     panel.querySelector('.report-row-period')?.remove();
     panel.querySelector('.report-row-attendance-empty')?.remove();
     {
@@ -227,6 +230,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const minutes = renderReportQuickMinutes;
   renderReportQuickMinutes = function(...args) { const value = minutes.apply(this,args); decorate(); return value; };
   document.addEventListener('attendance-saved', () => {
+    if (renderedOccurrences !== occurrenceSignature(playerAttendanceSessions.events(week()))) {
+      decorate();
+      return;
+    }
     document.querySelectorAll('.report-row-attendance select').forEach(input => input._refreshAttendance?.());
   });
   document.addEventListener('agenda-recurrence-updated', () => {
