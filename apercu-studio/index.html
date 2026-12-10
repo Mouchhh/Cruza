@@ -103,6 +103,18 @@ main{padding-top:22px}
  .stage .pitch{border-radius:8px}.frame{width:107px}.frame .btn{font-size:10.5px}
  .transport input{height:20px;margin-block:0}.program{padding:12px}
 }
+
+.equipment-toolbar{display:flex;gap:5px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:thin}
+.equipment-toolbar .btn{flex:none;padding:7px 9px;min-height:36px;font-size:12px}
+.stage .equipment-toolbar .btn{background:#18356c;color:#f9f5e8;border-color:#395085}
+.stage .equipment-toolbar .btn.on{background:#f3e9d2;color:#071c55;border-color:#f3e9d2}
+.equipment-count{display:flex;align-items:center;color:#fff;gap:8px}
+.equipment-count select{min-width:55px;width:auto;padding:5px}
+.inventory{display:grid;gap:4px}
+.inventory-row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:29px;font-size:12px}
+.inventory-row>span:first-child{color:#31519a}
+.inventory-row strong{min-width:23px;text-align:center;padding:3px;border-radius:5px;background:#e8eefc}
+@media(max-width:730px){.equipment-toolbar{flex-wrap:wrap}.equipment-toolbar .btn{font-size:11px;padding-inline:6px;min-height:38px}}
 </style></head>
 <body><header class="top"><div class="top-inner"><div class="brand"><div class="wordmark">cruza<span>.</span></div><span class="brand-name">STUDIO</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Démonstration</span></div></header>
 <main id="app"></main><div class="flash" role="status" id="flash"></div>
@@ -122,9 +134,36 @@ const exercises=[
 const startSteps=[{label:'Départ',p:structuredClone(base)},{label:'Le latéral s’écarte',p:base.map(p=>p.id==='2'?{...p,x:59,y:12}:{...p})},{label:'Passe dans le couloir',p:base.map(p=>p.id==='2'?{...p,x:59,y:12}:p.id==='b'?{...p,x:57,y:14}:{...p})}];
 let saved={};try{saved=JSON.parse(localStorage.getItem('cruza-studio-preview')||'{}')}catch{}
 let frames=saved.frames||startSteps, plan=saved.plan||[{name:'Activation avec ballon',min:10,kit:'6 ballons'},{...exercises[0]}], exercise=saved.exercise||{name:'Rondo à deux touches',zones:[],p:structuredClone(base.slice(0,6))}, lineup=saved.lineup||structuredClone(base), bench=saved.bench||[{id:'12',name:'Liam'},{id:'13',name:'Malo'}];
+const equipment={
+ cone:{name:'Coupelle',plural:'coupelles',glyph:'▲'},
+ pole:{name:'Jalon',plural:'jalons',glyph:'▏'},
+ goal:{name:'Mini-but',plural:'mini-buts',glyph:'⊓'},
+ ball:{name:'Ballon',plural:'ballons',glyph:'●'},
+ bib:{name:'Chasuble',plural:'chasubles',glyph:'◆'},
+};
+exercise.objects??=[];
+function coneCount(zone){return zone.count??8;}
+function materialText(counts){
+ return Object.keys(equipment).filter(key=>counts[key]>0).map(key=>
+  counts[key]+' '+(counts[key]===1?equipment[key].name.toLowerCase():equipment[key].plural)).join(' · ');
+}
+function exerciseMaterial(){
+ const counts={};
+ for(const item of exercise.objects)counts[item.type]=(counts[item.type]||0)+1;
+ const cones=exercise.zones.reduce((sum,z)=>sum+coneCount(z),0);
+ if(cones)counts.cone=(counts.cone||0)+cones;
+ return counts;
+}
+function blockMaterial(block){
+ if(block.material)return block.material;
+ const match=block.kit?.match(/^(\d+) (.+)$/);
+ if(!match)return {};
+ const key=Object.keys(equipment).find(key=>equipment[key].plural===match[2]);
+ return key?{[key]:Number(match[1])}:{};
+}
 let route='animations',index=0,mode='move',hide=false,portrait=false,color='#ffd66a',selected=null;
 let playing=false,skimming=false,elapsed=0,clock=0,timer,filter='',duration=saved.duration||75;
-let sessionName=saved.sessionName||'Entraînement du mardi',zoneIndex=null;
+let sessionName=saved.sessionName||'Entraînement du mardi',zoneIndex=null,objectIndex=null;
 const seconds=i=>i===0?0:frames[i].seconds||2;
 const offset=i=>frames.slice(0,i+1).reduce((sum,_,j)=>sum+seconds(j),0);
 const runTime=()=>offset(frames.length-1);
@@ -134,7 +173,7 @@ const data=(name,value)=>'data-'+name+'="'+esc(value)+'"';
 const btn=(label,action,style='',attrs='')=>'<button type="button" class="btn '+style+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';
 function save(){try{localStorage.setItem('cruza-studio-preview',JSON.stringify({frames,plan,exercise,lineup,bench,duration,sessionName}))}catch{}}
 function flash(msg){$('#flash').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#flash').textContent='',2100)}
-function nav(){const requested=location.hash.slice(1);route=Object.hasOwn(views,requested)?requested:'animations';mode='move';selected=null;zoneIndex=null;playing=false;skimming=false;cancelAnimationFrame(clock);render();window.scrollTo(0,0);}
+function nav(){const requested=location.hash.slice(1);route=Object.hasOwn(views,requested)?requested:'animations';mode='move';selected=null;zoneIndex=null;objectIndex=null;playing=false;skimming=false;cancelAnimationFrame(clock);render();window.scrollTo(0,0);}
 function field(tokens,mini=false,opts={}){
  return '<div class="pitch'+(mini?' mini':'')+'"'+(!mini?' id="pitch" data-portrait="'+portrait+'"':'')+'><div class="lines" aria-hidden="true"><i class="half"></i><i class="circle"></i><i class="box left"></i><i class="box right"></i><i class="goalbox left"></i><i class="goalbox right"></i></div>'+(!mini?'<canvas aria-hidden="true"></canvas>':'')+tokens.filter(p=>!opts.hide||p.side!=='away').map(p=>'<button type="button" '+(mini?'tabindex="-1" aria-hidden="true" disabled':'aria-label="'+esc(p.id==='b'?'Ballon':p.name||'Adversaire '+p.id.slice(1))+'" data-token="'+esc(p.id)+'"')+' class="token '+(p.side==='away'?'away':p.id==='b'?'ball':'')+(!mini&&selected===p.id?' selected':'')+'" style="left:'+p.x+'%;top:'+p.y+'%;'+(p.color?'background:'+esc(p.color):'')+'">'+(p.id==='b'?'':esc(p.id.replace('a','')))+(opts.names&&p.name?'<span class="name">'+esc(p.name)+'</span>':'')+'</button>').join('')+'</div>';
 }
@@ -155,22 +194,31 @@ function animations(){
  return head('Animations','Travaille un principe de jeu et montre-le à ton équipe.',btn('Relance d’exemple','sample')+btn('Nouvelle animation','newAnim','blue'))+'<div class="layout studio-layout">'+left+mid+right+'</div>';
 }
 function atelier(){
- const zone=exercise.zones[zoneIndex];
- const toolbar='<div class="row">'+btn('Déplacer','mode',mode==='move'?'on':'',data('value','move'))+
- btn('Zone + coupelles','mode',mode==='zone'?'on':'',data('value','zone'))+'</div>';
- return head('Exercices','Dessine l’organisation sur le terrain.',btn('Ajouter à ma séance','addStudio','primary'))+
- '<div class="layout studio-layout">'+panel('Terrain',portraitBtn()+btn('Annuler le tracé','undoZone','',exercise.zones.length?'':'disabled'))+
- '<section class="panel stage"><div class="stagebar"><strong>'+esc(exercise.name)+'</strong>'+toolbar+'</div>'+field(exercise.p)+
- '<div class="context-bar"><p class="help">'+(zone?'Zone sélectionnée · Modifie sa couleur':mode==='zone'?'Glisse pour tracer une zone. Les coupelles se posent automatiquement.':'Touche une zone pour la régler ou déplace un joueur.')+'</p>'+
- ((zone||mode==='zone')?palette():'')+(zone?btn('Retirer la zone','removeZone','quiet'):'')+'</div></section>'+
- panel('Fiche exercice','<label class="field">Nom<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label><label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Deux touches maximum"></label><p class="help">'+exercise.zones.length+' zone'+(exercise.zones.length>1?'s':'')+' · '+exercise.zones.length*8+' coupelles</p>')+'</div>';
+ const zone=exercise.zones[zoneIndex],item=exercise.objects[objectIndex],tool=equipment[mode],counts=exerciseMaterial();
+ const toolbar='<div class="equipment-toolbar" role="group" aria-label="Outils et matériel">'+
+ btn('Déplacer','mode',mode==='move'?'on':'quiet',data('value','move'))+
+ btn('Zone + coupelles','mode',mode==='zone'?'on':'quiet',data('value','zone'))+
+ Object.entries(equipment).map(([key,tool])=>btn('<span aria-hidden="true">'+tool.glyph+'</span> '+tool.name,'mode',mode===key?'on':'quiet',data('value',key))).join('')+'</div>';
+ const context=zone
+  ? '<label class="field equipment-count">Coupelles sur la zone<select data-input="zoneCount">'+[4,8,12,16,20,24].map(n=>'<option '+(coneCount(zone)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+palette()+btn('Retirer la zone','removeZone','quiet')
+  : item ? '<strong>'+equipment[item.type].name+' sélectionné</strong>'+palette()+btn('Retirer l’objet','removeObject','quiet')
+  : '<p class="help">'+(tool?tool.name+' · Touche le terrain pour poser le matériel.':mode==='zone'?'Glisse sur le terrain pour créer une zone et ses coupelles.':'Sélectionne un objet ou une zone pour le modifier.')+'</p>';
+ const inventory=Object.entries(equipment).map(([key,entry])=>'<div class="inventory-row"><span aria-hidden="true">'+entry.glyph+'</span><span>'+esc(entry.plural.charAt(0).toUpperCase()+entry.plural.slice(1))+'</span><strong>'+(counts[key]||0)+'</strong></div>').join('');
+ return head('Exercices','Place le matériel sur le terrain, puis retrouve les quantités dans ta séance.',btn('Ajouter à ma séance','addStudio','primary'))+
+ '<div class="layout studio-layout">'+panel('Terrain',portraitBtn()+btn('Annuler la dernière zone','undoZone','',exercise.zones.length?'':'disabled'))+
+ '<section class="panel stage"><div class="stagebar"><strong>'+esc(exercise.name)+'</strong></div>'+toolbar+field(exercise.p)+
+ '<div class="context-bar">'+context+'</div></section>'+
+ panel('Matériel','<div class="inventory">'+inventory+'</div><div class="divider"></div><label class="field">Nom de l’exercice<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label><label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Deux touches maximum"></label>')+'</div>';
 }
 function sessions(){
- const total=plan.reduce((sum,b)=>sum+b.min,0);
+ const total=plan.reduce((sum,b)=>sum+b.min,0),material={};
+ for(const block of plan)for(const [key,n] of Object.entries(blockMaterial(block))){
+  material[key]=Math.max(material[key]||0,n);
+ }
  let start=0;
  const cards=exercises.filter(e=>(e.name+' '+e.tag).toLowerCase().includes(filter.toLowerCase())).map(e=>'<article draggable="true" class="card" '+data('exercise',e.id)+'>'+field(own.slice(0,4),true)+'<div><b>'+esc(e.name)+'</b><small>'+e.tag+' · '+e.min+' min</small></div>'+btn('+','addExercise','icon',data('value',e.id)+' aria-label="Ajouter '+esc(e.name)+'"')+'</article>').join('');
  const blocks=plan.map((b,i)=>{const at=start;start+=b.min;return '<article class="block" draggable="true" '+data('block',i)+'><time>'+at+'′</time><div><h3>'+esc(b.name)+'</h3><small>'+esc(b.kit||'Bloc libre')+'</small></div><div class="row"><input aria-label="Durée '+esc(b.name)+'" type="number" min="1" max="120" value="'+b.min+'" data-input="blockDuration" '+data('value',i)+'>'+btn('↑','up','icon',data('value',i)+' aria-label="Monter" '+(i===0?'disabled':''))+btn('↓','down','icon',data('value',i)+' aria-label="Descendre" '+(i===plan.length-1?'disabled':''))+btn('×','deleteBlock','icon',data('value',i)+' aria-label="Retirer"')+'</div></article>'}).join('');
- return head('Composer une séance','Bibliothèque et déroulé réunis.',btn('Bibliothèque','libraryJump')+btn('Enregistrer ici','save','blue'))+'<div class="slayout"><section class="panel" id="studio-library"><h2>Bibliothèque</h2><label class="field">Rechercher<input data-input="filter" type="search" value="'+esc(filter)+'" placeholder="Exercice ou thème"></label><div class="collection">'+(cards||'<p class="help">Aucun exercice trouvé.</p>')+'</div></section><section class="panel program"><div class="program-head"><div><label class="field session-name">Nom de la séance<input data-input="sessionName" value="'+esc(sessionName)+'"></label><p class="muted">U17 · 16 joueurs</p></div><label class="field">Objectif en minutes<input data-input="duration" type="number" min="10" max="180" value="'+duration+'"></label></div><div class="progress-total"><strong>'+total+' / '+duration+' min</strong><small>'+(total<duration?(duration-total)+' min à compléter':total>duration?(total-duration)+' min de dépassement':'Durée atteinte')+'</small></div><div class="bar"><i style="width:'+Math.min(100,total/duration*100)+'%"></i></div><div class="blocklist">'+blocks+'<div class="drop" data-drop>Glisse un exercice ici ou clique sur +</div></div><form class="quick-block" id="quick-block"><label class="field">Bloc libre<input name="name" required maxlength="80" placeholder="Échauffement, récupération…"></label><label class="field">Min<input type="number" name="min" required min="1" max="120" value="10"></label><button class="btn quiet">Ajouter</button></form><div class="materials"><strong>Matériel</strong><p class="help">'+esc([...new Set(plan.map(b=>b.kit).filter(Boolean))].join(' · ')||'À renseigner')+'</p></div></section></div>';
+ return head('Composer une séance','Bibliothèque et déroulé réunis.',btn('Bibliothèque','libraryJump')+btn('Enregistrer ici','save','blue'))+'<div class="slayout"><section class="panel" id="studio-library"><h2>Bibliothèque</h2><label class="field">Rechercher<input data-input="filter" type="search" value="'+esc(filter)+'" placeholder="Exercice ou thème"></label><div class="collection">'+(cards||'<p class="help">Aucun exercice trouvé.</p>')+'</div></section><section class="panel program"><div class="program-head"><div><label class="field session-name">Nom de la séance<input data-input="sessionName" value="'+esc(sessionName)+'"></label><p class="muted">U17 · 16 joueurs</p></div><label class="field">Objectif en minutes<input data-input="duration" type="number" min="10" max="180" value="'+duration+'"></label></div><div class="progress-total"><strong>'+total+' / '+duration+' min</strong><small>'+(total<duration?(duration-total)+' min à compléter':total>duration?(total-duration)+' min de dépassement':'Durée atteinte')+'</small></div><div class="bar"><i style="width:'+Math.min(100,total/duration*100)+'%"></i></div><div class="blocklist">'+blocks+'<div class="drop" data-drop>Glisse un exercice ici ou clique sur +</div></div><form class="quick-block" id="quick-block"><label class="field">Bloc libre<input name="name" required maxlength="80" placeholder="Échauffement, récupération…"></label><label class="field">Min<input type="number" name="min" required min="1" max="120" value="10"></label><button class="btn quiet">Ajouter</button></form><div class="materials"><strong>Matériel à préparer</strong><p class="help">'+esc(materialText(material)||'À renseigner')+'</p><p class="help">Quantité maximale par type pour les blocs successifs.</p></div></section></div>';
 }
 function tactics(){
  const p=lineup.find(t=>t.id===selected);
@@ -189,10 +237,35 @@ function paint(){
  const pitch=$('#pitch');if(!pitch||!pitch.clientWidth)return;const canvas=pitch.querySelector('canvas'),w=pitch.clientWidth,h=pitch.clientHeight,d=devicePixelRatio;
  canvas.width=w*d;canvas.height=h*d;const ctx=canvas.getContext('2d');ctx.scale(d,d);
  const px=p=>[p.x*w/100,p.y*h/100];
- if(route==='exercices')for(const [i,z] of exercise.zones.entries()){
-  const [x,y]=px(z),[x2,y2]=px(z.end);
-  ctx.strokeStyle=z.color;ctx.fillStyle=z.color;ctx.lineWidth=i===zoneIndex?4:2;ctx.strokeRect(x,y,x2-x,y2-y);
-  for(const [a,b] of [[x,y],[x2,y],[x,y2],[x2,y2],[(x+x2)/2,y],[(x+x2)/2,y2],[x,(y+y2)/2],[x2,(y+y2)/2]]){ctx.beginPath();ctx.arc(a,b,3.8,0,Math.PI*2);ctx.fill()}
+ if(route==='exercices'){
+  for(const [i,z] of exercise.zones.entries()){
+   const [x,y]=px(z),[x2,y2]=px(z.end);
+   ctx.strokeStyle=z.color;ctx.fillStyle=z.color;ctx.lineWidth=i===zoneIndex?4:2;
+   ctx.strokeRect(x,y,x2-x,y2-y);
+   const corners=[[x,y],[x2,y],[x2,y2],[x,y2]],perSide=coneCount(z)/4;
+   for(let side=0;side<4;side++){
+    const [sx,sy]=corners[side],[ex,ey]=corners[(side+1)%4];
+    for(let n=0;n<perSide;n++)drawEquipment('cone',sx+(ex-sx)*n/perSide,sy+(ey-sy)*n/perSide,z.color);
+   }
+  }
+  for(const [i,item] of exercise.objects.entries()){
+   const [x,y]=px(item);
+   if(i===objectIndex){ctx.strokeStyle='#fff4bc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();}
+   drawEquipment(item.type,x,y,item.color);
+  }
+ }
+ function drawEquipment(type,x,y,color){
+  ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();
+  if(type==='cone'){ctx.moveTo(-5,4);ctx.lineTo(0,-5);ctx.lineTo(5,4);ctx.closePath();ctx.fill();}
+  if(type==='pole'){ctx.moveTo(0,7);ctx.lineTo(0,-10);ctx.moveTo(-4,7);ctx.lineTo(4,7);ctx.stroke();}
+  if(type==='goal'){
+   ctx.strokeRect(-10,-5,20,10);
+   ctx.globalAlpha=.6;ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.stroke();
+  }
+  if(type==='ball'){ctx.arc(0,0,5.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#17315a';ctx.stroke();}
+  if(type==='bib'){ctx.moveTo(-6,-5);ctx.lineTo(-2,-7);ctx.lineTo(2,-7);ctx.lineTo(6,-5);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();}
+  ctx.restore();
  }
  if(route==='animations'&&index>0&&!playing&&!skimming){
   const previous=frames[index-1].p;
@@ -239,9 +312,15 @@ document.addEventListener('pointerdown',e=>{
  const token=e.target.closest('[data-token]'),rect=pitch.getBoundingClientRect();
  const point={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};
  if(route==='exercices'&&mode==='zone')drag={kind:'zone',point,rect,id:e.pointerId};
+ else if(route==='exercices'&&equipment[mode])drag={kind:'place',type:mode,point,rect,id:e.pointerId};
  else if(route==='exercices'&&!token){
-  zoneIndex=exercise.zones.findLastIndex(z=>point.x>=Math.min(z.x,z.end.x)&&point.x<=Math.max(z.x,z.end.x)&&point.y>=Math.min(z.y,z.end.y)&&point.y<=Math.max(z.y,z.end.y));
-  render();
+  objectIndex=exercise.objects.findLastIndex(item=>Math.hypot((item.x-point.x)*rect.width/100,(item.y-point.y)*rect.height/100)<=18);
+  if(objectIndex>=0){
+   zoneIndex=null;drag={kind:'object',item:exercise.objects[objectIndex],rect,id:e.pointerId};
+  }else{
+   zoneIndex=exercise.zones.findLastIndex(z=>point.x>=Math.min(z.x,z.end.x)&&point.x<=Math.max(z.x,z.end.x)&&point.y>=Math.min(z.y,z.end.y)&&point.y<=Math.max(z.y,z.end.y));
+   render();
+  }
  }
  else if(token){
   if(route==='animations'&&skimming){skimming=false;render();return;}
@@ -251,13 +330,16 @@ document.addEventListener('pointerdown',e=>{
 });
 function movePoint(e,r){return {x:Math.min(96,Math.max(4,100*(e.clientX-r.left)/r.width)),y:Math.min(96,Math.max(4,100*(e.clientY-r.top)/r.height))}}
 document.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId||drag.kind!=='token')return;
- Object.assign(drag.item,movePoint(e,drag.rect));drag.token.style.left=drag.item.x+'%';drag.token.style.top=drag.item.y+'%';paint();
+ if(!drag||drag.id!==e.pointerId||!['token','object'].includes(drag.kind))return;
+ Object.assign(drag.item,movePoint(e,drag.rect));
+ if(drag.token){drag.token.style.left=drag.item.x+'%';drag.token.style.top=drag.item.y+'%';}
+ paint();
 });
 document.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(drag.kind==='zone'){const end=movePoint(e,drag.rect);if(Math.abs(end.x-drag.point.x)>2&&Math.abs(end.y-drag.point.y)>2){exercise.zones.push({...drag.point,end,color});zoneIndex=exercise.zones.length-1;mode='move';}}
- else selected=drag.item.id;
+ if(drag.kind==='zone'){const end=movePoint(e,drag.rect);if(Math.abs(end.x-drag.point.x)>2&&Math.abs(end.y-drag.point.y)>2){exercise.zones.push({...drag.point,end,color,count:8});zoneIndex=exercise.zones.length-1;objectIndex=null;mode='move';}}
+ else if(drag.kind==='place'){exercise.objects.push({...drag.point,type:drag.type,color});objectIndex=null;zoneIndex=null;}
+ else if(drag.kind==='token')selected=drag.item.id;
  drag=null;save();render();
 });
 document.addEventListener('pointercancel',()=>{if(drag){drag=null;save();render()}});
@@ -291,6 +373,7 @@ document.addEventListener('change',e=>{
  if(input==='sessionName'&&v)sessionName=v;
  if(input==='exerciseName'&&v)exercise.name=v;
  if(input==='exerciseNote')exercise.note=v;
+ if(input==='zoneCount'&&exercise.zones[zoneIndex])exercise.zones[zoneIndex].count=Number(v);
  if(input==='playerName'&&v)lineup.find(t=>t.id===selected).name=v;
  if(input==='blockDuration'&&e.target.checkValidity()&&v)plan[Number(value)].min=Number(v);
  if(input==='duration'&&e.target.checkValidity()&&v)duration=Number(v);
@@ -307,22 +390,24 @@ document.addEventListener('click',e=>{
  if(action==='opponents')hide=!hide;
  if(action==='first'){playing=false;index=0}
  if(action==='frame'){playing=false;index=n}
- if(action==='mode'){mode=value;zoneIndex=null;}
+ if(action==='mode'){mode=value;zoneIndex=null;objectIndex=null;}
  if(action==='color'){
   color=value;
   if(route==='tactique'&&selected)lineup.find(t=>t.id===selected).color=value;
   if(route==='exercices'&&exercise.zones[zoneIndex])exercise.zones[zoneIndex].color=value;
+  if(route==='exercices'&&exercise.objects[objectIndex])exercise.objects[objectIndex].color=value;
  }
  if(action==='select')selected=value;
  if(action==='undoZone'){exercise.zones.pop();zoneIndex=null;}
  if(action==='removeZone'){exercise.zones.splice(zoneIndex,1);zoneIndex=null;}
+ if(action==='removeObject'){exercise.objects.splice(objectIndex,1);objectIndex=null;}
  if(action==='sample'){frames=structuredClone(startSteps);index=0;playing=false;}
  if(action==='newAnim'){frames=[{label:'Départ',p:structuredClone(base)}];index=0;playing=false;}
  if(action==='next'){if(frames.length>=12){flash('12 mouvements maximum dans cet aperçu.');return;}const points=structuredClone(frames[index].p);index++;frames.splice(index,0,{label:'Mouvement '+index,p:points});}
  if(action==='duplicate'){if(frames.length>=12){flash('12 mouvements maximum dans cet aperçu.');return;}const f=structuredClone(frames[index]);f.label+=' · copie';frames.splice(++index,0,f);}
  if(action==='removeFrame'&&index>0)frames.splice(index--,1);
  if(action==='addExercise')plan.push({...exercises.find(x=>x.id===value)});
- if(action==='addStudio'){plan.push({name:exercise.name,min:15,kit:exercise.zones.length?exercise.zones.length*8+' coupelles':''});location.hash='seances';}
+ if(action==='addStudio'){const material=exerciseMaterial();plan.push({name:exercise.name,min:15,material,kit:materialText(material)});location.hash='seances';}
  if(action==='deleteBlock')plan.splice(n,1);
  if(action==='up'||action==='down'){const other=n+(action==='up'?-1:1);[plan[n],plan[other]]=[plan[other],plan[n]];}
  if(action==='bench'){const i=lineup.findIndex(t=>t.id===selected);if(i>=0)bench.push(lineup.splice(i,1)[0]);selected=null;}
