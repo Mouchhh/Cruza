@@ -1,0 +1,29 @@
+.training-composer-summary{display:grid;grid-template-columns:1fr auto;gap:7px 14px;align-items:center;margin:10px 0;padding:14px 16px;border:1px solid #d5e0f0;border-left:4px solid #0b2e8a;border-radius:12px;background:#fff;color:#071c55}
+.training-composer-summary strong{font-size:1.04rem;overflow-wrap:anywhere}
+.training-composer-summary meter{grid-column:1/-1;width:100%;height:12px;accent-color:#0b2e8a}
+.training-composer-summary [role="status"]{grid-column:1/-1;font-size:.82rem}
+.training-composer-summary[data-over=true] [role="status"]{color:#a72924}
+.training-overview-time{border-radius:8px;padding:4px 6px;background:#edf2fc;color:#153a80!important;font-weight:650}
+.training-overview-order{display:inline-flex;gap:4px}
+.training-overview-order button{min-width:34px;min-height:34px;padding:0}
+.training-overview-row{flex-wrap:wrap}
+#training-space .training-catalogue .bible-card-picture{height:92px}
+@media(min-width:1050px){
+ #training-space .training-drawer-layout.catalogue-open{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:14px;align-items:start}
+ #training-space .training-drawer-layout.catalogue-open>section{display:block;min-width:0}
+ #training-space .training-drawer-layout.catalogue-open>.training-catalogue{display:block;min-width:0;padding:14px}
+ #training-space .training-drawer-layout #training-catalogue{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+ #training-space .training-drawer-layout .bible-phase-shortcuts{display:flex;flex-wrap:wrap}
+}
+.training-overview-grip{cursor:grab;color:#496791;font-size:1.25rem;padding:3px}
+@media(pointer:coarse){.training-overview-grip{display:none}}
+.training-composer-quick{grid-column:1/-1}
+.training-composer-quick summary{width:fit-content;cursor:pointer;font-weight:650;line-height:2}
+.training-composer-quick-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.training-composer-quick-form label{display:grid;gap:4px;font-size:.82rem}
+.training-composer-quick-form input{min-height:40px;max-width:100%;padding:6px;border:1px solid #cbd8e7;border-radius:8px}
+.training-composer-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.training-composer-actions button{min-height:40px}
+@media(max-width:1049px){
+ #training-space .training-drawer-layout.catalogue-open>section{display:block;min-width:0}
+}

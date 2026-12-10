@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     bannerText.replaceChildren(el("p", "eyebrow", "PROCHAINE SÉANCE · AGENDA"));
     bannerActions.replaceChildren();
-    const free = el("button", next ? "export match-shelf-missing" : "primary", "+ Séance libre");
+    const free = el("button", next ? "export match-shelf-missing" : "primary", "Composer une séance");
     free.type = "button";
     free.onclick = () => $("training-create-session")?.click();
     if (!next) {

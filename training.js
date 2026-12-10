@@ -83,6 +83,7 @@ function renderTrainingBlocks(){
  $('training-blocks').replaceChildren();if(!currentTraining.blocks.length)$('training-blocks').append(el('p','hint','Ajoutez vos propres exercices ou choisissez des fiches dans la bibliothèque pour construire votre séance.'));
  let overview=$('training-block-overview');if(!overview){overview=el('div','training-block-overview');overview.id='training-block-overview';$('training-blocks').before(overview);}overview.replaceChildren();overview.hidden=!currentTraining.blocks.length;
  const removeBlock=block=>{const index=currentTraining.blocks.findIndex(b=>b.id===block.id);if(index<0)return;if(trainingCommitBlocks(blocks=>blocks.splice(index,1),true))notify('Exercice retiré de la séance.');};
+ let draggedBlockId=null;
  if(currentTraining.blocks.length)overview.append(el('strong','','Votre séance · '+currentTraining.blocks.length+' exercice'+(currentTraining.blocks.length>1?'s':'')));
  currentTraining.blocks.forEach((block,index)=>{
  const stage=trainingSessionStages(currentTraining).find(s=>s.blocks.some(b=>b.id===block.id)),exercise=trainingExerciseForBlock(block),card=el('article','report-panel training-block');const head=el('div','section-heading');head.append(el('h3','',(index+1)+'. '+exercise.title),el('span','',stage.start+'′ — '+stage.end+'′'));card.append(head,el('p','hint',exercise.method+' · '+exercise.theme));
@@ -95,7 +96,43 @@ function renderTrainingBlocks(){
  if(block.exerciseId==='custom'){const edit=el('button','export','Modifier mon exercice');edit.onclick=()=>openCustomTrainingExercise(block);controls.append(edit);}
  const replace=el('button','export','Remplacer');replace.type='button';replace.onclick=()=>trainingReplaceBlock(block.id);controls.append(replace);
  const remove=el('button','export training-remove-exercise','Retirer l’exercice');remove.type='button';remove.onclick=()=>removeBlock(block);controls.append(remove);card.append(controls,el('p','hint training-block-budget',trainingBudgetText(trainingBlockBudget(block))));
- const overviewRow=el('div','training-overview-row'),jump=el('button','training-overview-jump',(index+1)+'. '+exercise.title),quickRemove=el('button','training-overview-remove','×');jump.type=quickRemove.type='button';jump.onclick=()=>card.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});quickRemove.setAttribute('aria-label','Retirer '+exercise.title+' de la séance');quickRemove.onclick=()=>removeBlock(block);overviewRow.append(jump,el('span','',stage.parallel?stage.start+'′–'+stage.end+'′ · en parallèle':trainingBlockMinutes(block)+' min'),quickRemove);overview.append(overviewRow);
+ const overviewRow=el('div','training-overview-row'),jump=el('button','training-overview-jump',(index+1)+'. '+exercise.title),quickRemove=el('button','training-overview-remove','×');jump.type=quickRemove.type='button';jump.onclick=()=>card.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});quickRemove.setAttribute('aria-label','Retirer '+exercise.title+' de la séance');quickRemove.onclick=()=>removeBlock(block);const slot=el('span','training-overview-time',stage.start+'′–'+stage.end+'′');
+ overviewRow.append(slot,jump,el('span','',stage.parallel?'En parallèle':trainingBlockMinutes(block)+' min'));
+ if(!stage.parallel){
+  const reorder=el('div','training-overview-order');
+  const grip=el('span','training-overview-grip','⠿');
+  grip.draggable=true;grip.title='Glisser pour déplacer '+exercise.title;
+  grip.setAttribute('aria-hidden','true');
+  grip.ondragstart=event=>{
+   draggedBlockId=block.id;
+   event.dataTransfer.setData('text/plain',block.id);
+   event.dataTransfer.effectAllowed='move';
+  };
+  grip.ondragend=()=>{draggedBlockId=null;};
+  overviewRow.ondragover=event=>{
+   if(draggedBlockId&&draggedBlockId!==block.id){event.preventDefault();event.dataTransfer.dropEffect='move';}
+  };
+  overviewRow.ondrop=event=>{
+   if(!draggedBlockId||draggedBlockId===block.id)return;
+   event.preventDefault();
+   const source=currentTraining.blocks.findIndex(entry=>entry.id===draggedBlockId);
+   if(source<0)return;
+   trainingCommitBlocks(blocks=>blocks.splice(index,0,blocks.splice(source,1)[0]));
+  };
+  overviewRow.prepend(grip);
+  for(const [delta,label] of [[-1,'Monter'],[1,'Descendre']]){
+   const button=el('button','export',delta<0?'↑':'↓');button.type='button';
+   button.setAttribute('aria-label',label+' '+exercise.title);
+   const adjacent=currentTraining.blocks[index+delta];
+   button.disabled=!adjacent||Boolean(adjacent.parallelId);
+   button.onclick=()=>trainingCommitBlocks(blocks=>{
+    [blocks[index],blocks[index+delta]]=[blocks[index+delta],blocks[index]];
+   });
+   reorder.append(button);
+  }
+  overviewRow.append(reorder);
+ }
+ overviewRow.append(quickRemove);overview.append(overviewRow);
  if(block.exerciseId==='custom'&&typeof clubTrainingBlockCard==='function'){
   const workshop=clubTrainingBlockCard(block,index,{session:trainingSessionForBlock(block,currentTraining)});
   workshop.querySelector('h3').remove();workshop.querySelector('.training-sequence-number').remove();card.append(workshop,trainingFieldNote(block));

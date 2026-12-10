@@ -166,6 +166,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  controls.insertBefore($('animation-restart'),advanced);
  playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
  advanced.append(playback);
+ const timelineDock=el('nav','animation-timeline');
+ timelineDock.setAttribute('aria-label','Frise des mouvements');
+ editTools.before(timelineDock);
  const steps=el('div','animation-steps');
  steps.setAttribute('role','group');steps.setAttribute('aria-label','Construire la séquence');
  const guide=el('div','animation-guide');
@@ -183,7 +186,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function paintSteps(){
   const custom=simpleState.scenario==='custom';
-  steps.hidden=guide.hidden=!custom;
+  steps.hidden=guide.hidden=timelineDock.hidden=!custom;
   $('animation-play').disabled=custom&&!simpleState.customSteps.some(actions=>actions.length);
   if(!custom)return;
   const editingMove=customTool==='arrow';
@@ -221,6 +224,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!editingMove&&timeline.length===1&&!actions.length)return;
    const move=chip('Mouvement '+(i+1),()=>goStep(i));
    move.dataset.moveKey=String(i);
+   move.append(el('small','',actions.length?actions.length+' tracé'+(actions.length>1?'s':''):'À tracer'));
+   move.setAttribute('aria-label','Mouvement '+(i+1));
    move.setAttribute('aria-pressed',String(editingMove&&index===i));
    navigation.append(move);
   });
@@ -232,8 +237,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   guideActions.replaceChildren();
   if(hasMoves)guideActions.append(preview);
   if(!editingMove||hasMoves||nextExists)guideActions.append(advance);
-  steps.replaceChildren();
-  if(navigation.childElementCount>1)steps.append(navigation);
+  steps.replaceChildren();timelineDock.replaceChildren();
+  if(navigation.childElementCount>1)timelineDock.append(navigation);
   if(recentFocus)layout.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
   playback.querySelector('.animation-step-clear')?.remove();
   playback.append(clear);

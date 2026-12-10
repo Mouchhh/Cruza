@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const toolbar=el('div','training-workspace-tabs');toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Espace séances');
  const prepare=el('button','active','Préparer ma séance'),saved=el('button','','Mes séances');prepare.id='training-prepare-tab';saved.id='training-library-tab';prepare.type=saved.type='button';toolbar.append(prepare,saved);heading.after(toolbar);
  const navigation=el('nav','training-progress');navigation.setAttribute('aria-label','Étapes de préparation');toolbar.after(navigation);
- const definitions=[['Mon équipe','Le cadre de votre séance','Votre équipe, le nom de votre fiche et les repères habituels du groupe.'],['Mon intention','Comment préparer votre séance ?','Choisissez votre méthode, votre intention de jeu et sa sous-partie.'],['Le rendez-vous','Le groupe et le rendez-vous','Fixez la date, les présents, l’espace et votre objectif personnalisé.'],['Le déroulé','Construisez votre séance','Créez vos exercices ou ouvrez la bibliothèque à droite.']];
+ const definitions=[['Mon équipe','Le cadre de votre séance','Votre équipe, le nom de votre fiche et les repères habituels du groupe.'],['Mon intention','Comment préparer votre séance ?','Choisissez votre méthode, votre intention de jeu et sa sous-partie.'],['Le rendez-vous','Le groupe et le rendez-vous','Fixez la date, les présents, l’espace et votre objectif personnalisé.'],['Le déroulé','Construisez votre séance','Ajoutez vos exercices, puis ajustez leur ordre et leur durée.']];
  const pages=definitions.map(([name,headingText,description],index)=>{const page=el('section','training-step');page.id='training-step-'+index;page.setAttribute('aria-labelledby','training-step-title-'+index);const head=el('div','training-step-heading');head.append(el('span','eyebrow','ÉTAPE '+(index+1)+' SUR 4'),el('h2','',headingText),el('p','',description));head.querySelector('h2').id='training-step-title-'+index;page.append(head);root.append(page);const button=el('button','');button.type='button';button.id='training-step-link-'+index;button.append(el('span','training-step-number',String(index+1)),el('span','',name));button.setAttribute('aria-controls',page.id);button.onclick=()=>navigate(index,index>step);navigation.append(button);return page;});
  const coach=el('div','training-current-coach');coach.append(el('span','','Éducateur'),el('strong','',''));pages[0].append(coach,title);const identity=el('section','report-panel'),identityFields=el('div','training-form');for(const key of ['team','category','duration','age','level','context','coaching-load'])identityFields.append($('training-'+key).closest('label'));identity.append(identityFields);pages[0].append(identity);
  pages[1].append(choice,themes);pages[2].append(week,group);group.querySelector('h2').hidden=true;const proposals=el('details','training-proposal-tools');proposals.id='training-proposal-tools';proposals.append(el('summary','','Besoin d’une proposition ? Ouvrir l’assistant de séance'),local,advanced);pages[3].append(proposals,layout,references);
@@ -17,18 +17,70 @@ document.addEventListener('DOMContentLoaded',()=>{
  let step=0,libraryOpen=true,knownId=currentTraining.id,drawerOpen=false,standalone=false;
  const exercisesPage=el('section','training-exercises-page');exercisesPage.hidden=true;root.append(exercisesPage);
  const createSession=el('button','primary','Créer ma séance');createSession.id='training-create-session';createSession.type='button';libraryHead.append(createSession);
+ const guidedSession=el('button','export','Préparation guidée');
+ guidedSession.type='button';libraryHead.append(guidedSession);
  const resume=el('button','export','Reprendre mon brouillon');resume.id='training-resume-session';resume.type='button';resume.onclick=()=>navigate(currentTraining.blocks.length?3:0);libraryHead.append(resume);
  const resumeBible=el('button','export','Voir ma séance en cours');resumeBible.id='training-exercises-resume';resumeBible.type='button';resumeBible.onclick=()=>navigate(currentTraining.blocks.length?3:0);catalogueActions.append(resumeBible);
- createSession.onclick=()=>{const next=newTraining();if(typeof workspaceReplaceDraft==='function'&&!workspaceReplaceDraft('training',next))return;navigate(0);};
+ function startSession(direct){
+  const next=newTraining();
+  if(typeof workspaceReplaceDraft==='function'&&!workspaceReplaceDraft('training',next))return;
+  navigate(direct?3:0);
+  if(direct)drawer(true);
+ }
+ createSession.textContent='Composer une séance';
+ createSession.onclick=()=>startSession(true);
+ guidedSession.onclick=()=>startSession(false);
+ const composer=el('div','training-composer-summary');
+ const composerTitle=el('strong'),composerCount=el('span'),composerTime=el('meter'),composerDetails=el('span');
+ composerTime.setAttribute('aria-label','Durée remplie');
+ composerDetails.setAttribute('role','status');
+ composer.append(composerTitle,composerCount,composerTime,composerDetails);
+ const composerActions=el('div','training-composer-actions');
+ const composerFrame=el('button','export','Cadre de la séance');
+ const composerSave=el('button','primary','Enregistrer la séance');
+ composerFrame.type=composerSave.type='button';
+ composerFrame.onclick=()=>{drawer(false);navigate(0);};
+ composerSave.onclick=()=>$('training-save').click();
+ composerActions.append(composerFrame,composerSave);
+ composer.append(composerActions);
+ const quick=el('details','training-composer-quick');
+ const quickForm=el('form','training-composer-quick-form');
+ const quickName=el('input'),quickMinutes=el('input'),quickSave=el('button','primary','Ajouter au déroulé');
+ quickName.required=true;quickName.maxLength=100;
+ quickMinutes.type='number';quickMinutes.required=true;quickMinutes.min=1;quickMinutes.max=120;quickMinutes.defaultValue=15;
+ quickSave.type='submit';
+ for(const [text,input] of [['Nom du bloc',quickName],['Durée en minutes',quickMinutes]]){
+  const label=el('label','',text);label.append(input);quickForm.append(label);
+ }
+ quickForm.append(quickSave);
+ quick.append(el('summary','','Ajouter un bloc libre'),quickForm);
+ composer.append(quick);
+ quickForm.onsubmit=event=>{
+  event.preventDefault();
+  const title=quickName.value.trim();
+  if(!title){quickName.focus();return;}
+  if(currentTraining.blocks.length>=20){notify('20 blocs maximum.');return;}
+  const bounds=bibleAvailable(currentTraining);
+  const custom=Object.fromEntries(Object.keys(customTrainingLabels).map(key=>[key,'']));
+  Object.assign(custom,{title,kind:'game',width:Math.min(68,bounds.width),length:Math.min(105,bounds.length)});
+  const block={id:crypto.randomUUID(),exerciseId:'custom',duration:Number(quickMinutes.value),custom,notes:''};
+  if(trainingCommitBlocks(blocks=>blocks.push(block))){
+   quickForm.reset();
+   quick.open=false;
+   quick.querySelector('summary').focus();
+  }
+ };
+ layout.before(composer);
  function restoreCatalogue(){if(standalone){layout.append(catalogue);standalone=false;exercisesPage.hidden=true;}}
  function openExercises(){restoreCatalogue();libraryOpen=false;step=3;drawer(true);standalone=true;exercisesPage.append(catalogue);refresh();}
 
  function scroll(){if(!document.body.classList.contains('training-mode'))return;if(window.workspaceFraming){workspaceFraming.request({scope:'sub'});return;}if(matchMedia('(min-width:1000px) and (min-height:650px)').matches){pages[step].scrollTop=0;window.scrollTo({top:0,behavior:'instant'});return;}navigation.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
- function drawer(on,focus=false){if(on){catalogueActions.append(customButton);if($('training-personal-exercises'))catalogueActions.append($('training-personal-exercises'));renderTrainingCatalogue();}else{customHome.after(customButton);if($('training-personal-exercises'))customButton.after($('training-personal-exercises'));}drawerOpen=on;catalogue.hidden=!on;layout.classList.toggle('catalogue-open',on);toggle.setAttribute('aria-expanded',String(on));toggle.textContent=on?'Replier la Bible →':'La Bible de l’éduc ←';if(focus&&on){if(matchMedia('(min-width:800px) and (pointer:fine)').matches)$('training-search').focus({preventScroll:true});else close.focus({preventScroll:true});}refresh();}
+ function drawer(on,focus=false){if(on){catalogueActions.append(customButton);if($('training-personal-exercises'))catalogueActions.append($('training-personal-exercises'));renderTrainingCatalogue();}else{customHome.after(customButton);if($('training-personal-exercises'))customButton.after($('training-personal-exercises'));}drawerOpen=on;catalogue.hidden=!on;layout.classList.toggle('catalogue-open',on);toggle.setAttribute('aria-expanded',String(on));toggle.textContent=on?'Masquer la bibliothèque':'Ajouter des exercices';if(focus&&on){if(matchMedia('(min-width:800px) and (pointer:fine)').matches)$('training-search').focus({preventScroll:true});else close.focus({preventScroll:true});}refresh();}
  function refresh(){
   pages.forEach((page,index)=>page.hidden=standalone||libraryOpen||index!==step);libraryPage.hidden=!libraryOpen;exercisesPage.hidden=!standalone;navigation.hidden=libraryOpen||standalone;footer.hidden=libraryOpen||standalone;root.classList.toggle('training-exercises-open',standalone);root.classList.toggle('training-library-open',libraryOpen);resumeBible.textContent='Ma séance en cours · '+currentTraining.blocks.length+' exercice(s)';customButton.textContent='Créer mon exercice';customButton.classList.toggle('primary',!standalone);customButton.classList.toggle('export',standalone);heading.querySelector('h1,h2,h3').textContent=standalone?'Exercices · La Bible':libraryOpen?'Mes séances':'Créer ma séance';
   [...navigation.children].forEach((button,index)=>{button.classList.toggle('active',index===step);button.classList.toggle('completed',index<step);if(index===step)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
   const browsing=drawerOpen&&!libraryOpen&&step===3,bibleTab=$('training-bible-tab');if(bibleTab){bibleTab.classList.toggle('active',browsing);bibleTab.setAttribute('aria-pressed',String(browsing));}prepare.classList.toggle('active',!libraryOpen&&!browsing);saved.classList.toggle('active',libraryOpen);prepare.setAttribute('aria-pressed',String(!libraryOpen&&!browsing));saved.setAttribute('aria-pressed',String(libraryOpen));saved.textContent='Séances · '+trainingLibrary.length;if(bibleTab)bibleTab.textContent='Exercices';prepare.hidden=true;
+  paintComposer();
   previous.disabled=step===0;counter.textContent='Étape '+(step+1)+' / 4';next.textContent=step===3?'Enregistrer la séance ✓':'Suivant →';coach.querySelector('strong').textContent=activeCoach.name;
  }
  function navigate(index,validate=false){restoreCatalogue();if(validate&&!applyTrainingForm()){notify('Vérifiez les informations de la séance avant de continuer.');return false;}step=Math.max(0,Math.min(3,index));libraryOpen=false;refresh();scroll();return true;}
@@ -55,6 +107,17 @@ document.addEventListener('DOMContentLoaded',()=>{
  root.addEventListener('invalid',event=>{const index=pages.findIndex(page=>page.contains(event.target));if(index>=0){step=index;libraryOpen=false;refresh();}},true);
  for(const key of ['date','time','duration','players','keepers','age'])$('training-'+key).required=true;
  const sync=syncTrainingForm;syncTrainingForm=function(){sync();if(currentTraining.id!==knownId){knownId=currentTraining.id;step=0;libraryOpen=false;restoreCatalogue();drawer(false);}refresh();};
+ function paintComposer(){
+  const total=trainingTotal(),remaining=currentTraining.duration-total;
+  composerTitle.textContent=currentTraining.title||'Séance sans titre';
+  composerCount.textContent=total+' / '+currentTraining.duration+' min';
+  composerTime.max=currentTraining.duration;composerTime.value=Math.min(total,currentTraining.duration);
+  composer.dataset.over=String(remaining<0);
+  composerDetails.textContent=remaining>0?remaining+' min à compléter':remaining<0?'Dépassement de '+(-remaining)+' min':'Durée prévue atteinte';
+ }
+ const beforeComposer=renderTrainingBlocks;
+ renderTrainingBlocks=function(){beforeComposer();paintComposer();};
+ paintComposer();
  const renderLibrary=renderTrainingLibrary;renderTrainingLibrary=function(){renderLibrary();renderSaved();refresh();};
  const load=loadTraining;loadTraining=function(session){const before=currentTraining;load(session);if(currentTraining!==before&&currentTraining.id===session.id)navigate(3);};
  const openExercise=openCustomTrainingExercise;openCustomTrainingExercise=function(block=null){openExercise(block);if($('custom-training-dialog').open){restoreCatalogue();step=3;libraryOpen=false;refresh();}};
