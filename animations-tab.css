@@ -203,3 +203,10 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
  #simple-board .animation-edit-tools .animation-steps{flex-wrap:wrap}
  #simple-board .animation-edit-tools .animation-step-add{width:auto}
 }
+
+#simple-board .animation-step-context{display:block;color:#142d50}
+#simple-board .animation-edit-tools .animation-steps{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}
+#simple-board .animation-edit-tools .animation-steps[hidden]{display:none}
+#simple-board .animation-step-navigation{display:flex;flex-wrap:wrap;gap:4px}
+#simple-board .animation-step-navigation .animation-step-chip{min-height:36px;font-size:.78rem;padding-inline:8px}
+#simple-board .animation-edit-tools .animation-step-add{order:0}

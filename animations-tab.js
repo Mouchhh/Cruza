@@ -146,38 +146,63 @@ document.addEventListener('DOMContentLoaded',()=>{
  playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),$('simple-reset'));
  advanced.append(playback);
  const steps=el('div','animation-steps');
- steps.setAttribute('role','group');steps.setAttribute('aria-label','Étapes de l’animation');
+ steps.setAttribute('role','group');steps.setAttribute('aria-label','Construire la séquence');
  const stepHint=el('p','hint animation-steps-hint');
  stepHint.setAttribute('aria-live','polite');
  function goStep(index){$('simple-annotation-off')?.click();customArrowStep=index;customSelectStep(index);customTool='arrow';renderCustomTools();}
  // Supprimer l'étape choisie (la seule étape restante est simplement vidée).
  function deleteStep(){
-  const i=simpleState.step;if(!confirm('Supprimer l’étape '+(i+1)+' et ses flèches ?'))return;
+  const i=simpleState.step;if(!confirm('Supprimer le mouvement '+(i+1)+' et ses trajectoires ?'))return;
   stopAnimation(true);
   if(simpleState.customSteps.length<=1)simpleState.customSteps[0]=[];else simpleState.customSteps.splice(i,1);
   goStep(Math.min(i,simpleState.customSteps.length-1));
  }
  function paintSteps(){
   const custom=simpleState.scenario==='custom';steps.hidden=stepHint.hidden=!custom;if(!custom)return;
-  const arrow=customTool==='arrow',chip=(label,pressed,onclick,cls='')=>{const b=el('button','animation-step-chip '+cls,label);b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=onclick;return b;};
-  stepHint.textContent=arrow
-   ? (simpleState.customSteps[simpleState.step].length
-     ? 'Tes mouvements sont tracés. Clique sur Étape suivante pour enchaîner.'
-     : 'Glisse un joueur vers sa destination ou glisse le ballon pour tracer une passe.')
-   : 'Glisse tes joueurs et le ballon à leur position de départ.';
-  steps.replaceChildren(chip('Départ',!arrow,()=>$('custom-move').click(),'animation-step-placement'));
-  simpleState.customSteps.forEach((actions,i)=>{const b=chip('Étape '+(i+1),arrow&&simpleState.step===i,()=>goStep(i));b.setAttribute('aria-label','Étape '+(i+1)+(actions.length?' · '+actions.length+' mouvement(s)':' · vide'));if(!actions.length)b.classList.add('is-empty');steps.append(b);});
-  const first=!arrow;
-  const next=first?0:simpleState.step+1;
-  const add=chip(first?'Commencer le mouvement':'Étape suivante →',false,()=>{
-   if(next<simpleState.customSteps.length){goStep(next);return;}
+  const editingMove=customTool==='arrow';
+  const timeline=simpleState.customSteps;
+  const index=simpleState.step;
+  const hasMoves=timeline[index].length>0;
+  const next=editingMove?index+1:0;
+  const nextExists=next<timeline.length;
+  const chip=(label,onclick,cls='')=>{
+   const button=el('button','animation-step-chip '+cls,label);
+   button.type='button';
+   button.onclick=onclick;
+   return button;
+  };
+  const title=el('strong','animation-step-context',editingMove?'Mouvement '+(index+1):'Position de départ');
+  stepHint.replaceChildren(title,document.createTextNode(editingMove
+   ? hasMoves
+     ? ' Tu peux aussi déplacer les autres joueurs qui bougent au même moment.'
+     : ' Glisse un joueur ou le ballon vers sa destination.'
+   : ' Place les joueurs et le ballon, puis choisis « Tracer le premier mouvement ».'));
+  const advance=chip(!editingMove?'Tracer le premier mouvement':nextExists?'Voir le mouvement suivant →':'Ajouter la suite →',()=>{
+   if(nextExists){goStep(next);return;}
    $('simple-annotation-off')?.click();
    $('custom-step-add').click();
    customArrowStep=simpleState.step;
   },'animation-step-add');
-  add.disabled=next>=12;
-  const clear=chip('Supprimer l’étape',false,deleteStep,'animation-step-clear');clear.disabled=!arrow||simpleState.customSteps.length<=1&&!simpleState.customSteps[0]?.length;
-  steps.append(add);
+  advance.disabled=editingMove&&(next>=12||(!nextExists&&!hasMoves));
+  const recentFocus=steps.contains(document.activeElement)?document.activeElement.dataset.moveKey:null;
+  const navigation=el('div','animation-step-navigation');
+  navigation.setAttribute('role','group');navigation.setAttribute('aria-label','Revenir dans la séquence');
+  const start=chip('Départ',()=>$('custom-move').click());
+  start.setAttribute('aria-pressed',String(!editingMove));start.dataset.moveKey='start';
+  navigation.append(start);
+  timeline.forEach((actions,i)=>{
+   if(!editingMove&&timeline.length===1&&!actions.length)return;
+   const move=chip('Mouvement '+(i+1),()=>goStep(i));
+   move.dataset.moveKey=String(i);
+   move.setAttribute('aria-pressed',String(editingMove&&index===i));
+   navigation.append(move);
+  });
+  const clear=chip('Supprimer ce mouvement',deleteStep,'animation-step-clear');
+  clear.disabled=!editingMove||(timeline.length===1&&!hasMoves);
+  advance.dataset.moveKey='advance';
+  steps.replaceChildren(advance);
+  if(navigation.childElementCount>1)steps.append(navigation);
+  if(recentFocus)steps.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
   playback.querySelector('.animation-step-clear')?.remove();
   playback.append(clear);
  }
