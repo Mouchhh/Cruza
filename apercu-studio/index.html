@@ -275,6 +275,12 @@ main{padding-top:22px}
  .exercise-layout .kit-grid{grid-template-columns:repeat(auto-fit,minmax(57px,1fr));gap:6px}
  .exercise-layout .kit-grid .kit-tile{min-height:60px;font-size:10px}
 }
+
+.exercise-layout .inventory-row{grid-template-columns:30px minmax(0,1fr) auto;min-height:33px;border-bottom:1px solid #eef0f5;padding:2px 0}
+.exercise-layout .inventory-row canvas{width:28px;height:20px;object-fit:contain}
+.exercise-layout .kit-tile{transition:background .15s,border-color .15s,box-shadow .15s}
+.exercise-layout .kit-tile canvas{transition:transform .15s}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.exercise-layout .kit-tile:hover canvas{transform:translateY(-2px)}}
 </style></head>
 <body><header class="top"><div class="top-inner"><div class="brand"><div class="wordmark">cruza<span>.</span></div><span class="brand-name">STUDIO</span></div><nav id="nav" aria-label="Studio"></nav><span class="preview">Démonstration</span></div></header>
 <main id="app"></main><div class="flash" role="status" id="flash"></div>
@@ -402,7 +408,7 @@ function atelier(){
   '<div class="tool-section"><h2>Tracer et modifier</h2><div class="equipment-toolbar drawing-tools" aria-label="Outils de tracé">'+buttons+'</div></div></section>';
  const counts=exerciseMaterial();
  const inventory=Object.entries(equipment).map(([key,entry])=>
-  '<div class="inventory-row" data-stock="'+key+'" '+(!counts[key]?'hidden':'')+'><span aria-hidden="true">'+entry.glyph+'</span><span>'+esc(entry.plural.charAt(0).toUpperCase()+entry.plural.slice(1))+'</span><strong data-equipment-count="'+key+'">'+(counts[key]||0)+'</strong></div>').join('');
+  '<div class="inventory-row" data-stock="'+key+'" '+(!counts[key]?'hidden':'')+'><canvas width="160" height="112" aria-hidden="true" data-icon="'+key+'"></canvas><span>'+esc(entry.plural.charAt(0).toUpperCase()+entry.plural.slice(1))+'</span><strong data-equipment-count="'+key+'">'+(counts[key]||0)+'</strong></div>').join('');
  const details='<aside class="exercise-details panel"><h2>Fiche exercice</h2><label class="field">Nom<input data-input="exerciseName" value="'+esc(exercise.name)+'"></label>'+
  '<label class="field">Consigne<input data-input="exerciseNote" value="'+esc(exercise.note)+'" placeholder="Ex. Deux touches maximum"></label>'+
  '<section class="exercise-stock"><h2>Matériel posé</h2><div class="inventory">'+inventory+'</div><p class="help" id="exercise-stock-empty" '+(Object.keys(counts).length?'hidden':'')+'>Le matériel posé sur le terrain apparaîtra ici.</p></section></aside>';
@@ -470,7 +476,7 @@ function updateExercise(){
   brush.classList.toggle('on',active);brush.setAttribute('aria-pressed',String(active));
  }
  if(pitch)pitch.dataset.numbers=String(exercise.numbers);
- for(const icon of document.querySelectorAll('.kit-tile canvas')){
+ for(const icon of document.querySelectorAll('.exercise-layout canvas[data-icon]')){
   if(icon.dataset.drawn)continue;
   const ctx=icon.getContext('2d'),key=icon.dataset.icon;
   ctx.clearRect(0,0,160,112);
