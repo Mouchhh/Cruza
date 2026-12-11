@@ -296,3 +296,8 @@ body :is(h1, h2, h3, h4, button, input, select, textarea) { font-family: var(--t
 .tour-visual--ipad .tour-device-base, .tour-visual--android-tablet .tour-device-base, .tour-visual--android-phone .tour-device-base { display: none; }
 .tour-visual--android-phone .tour-device { width: min(100%, 180px); margin-inline: auto; border-radius: 19px; background: #252e31; }
 .tour-visual--android-phone .tour-display { border-radius: 12px; }
+
+.sim__total { flex-wrap: wrap; }
+.sim__total > span { max-width: 15ch; }
+.sim__group { margin: 0 0 8px; }
+.sim__group strong { margin-inline-start: .25em; font-weight: 750; }
