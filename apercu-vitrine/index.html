@@ -16,26 +16,8 @@
   <link rel="icon" href="https://cruza.fr/assets/img/cruza-symbole-B-bleu.svg" type="image/svg+xml">
   <link rel="preload" href="https://cruza.fr/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cruza.fr/styles.css?v=20261209e">
-<style>.cruza-hero{background:#121f43;color:#fff;overflow:hidden;padding:clamp(34px,6vw,92px) 0}
-.cruza-hero__grid{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:clamp(24px,5vw,76px)}
-.cruza-hero__copy h1{font-size:clamp(2.2rem,4.7vw,4.75rem);letter-spacing:-.06em;line-height:1.04;margin:0;color:#fff;max-width:13ch}
-.cruza-hero__copy>p{font-size:clamp(1rem,1.4vw,1.23rem);line-height:1.6;color:#e3eaf9;max-width:40ch;margin:22px 0}
-.cruza-hero__actions{display:flex;align-items:center;flex-wrap:wrap;gap:15px 20px}
-.cruza-hero__actions .btn{background:#ff675b;color:#151f3e;border-color:#ff675b;text-decoration:none}
-.cruza-hero__actions .btn:hover{background:#ff837a}
-.cruza-hero__tour{color:#fff;text-decoration:underline;text-underline-offset:5px;font-weight:650}
-.cruza-hero__copy .cruza-hero__devices{font-size:.875rem;color:#c2cde6;margin:18px 0 0}
-.cruza-hero__product{position:relative;padding:16px 32px 35px 0;isolation:isolate}
-.cruza-hero__product::before{content:"";position:absolute;inset:0 12% 9% -8%;background:radial-gradient(ellipse,#4c6ec880,transparent 71%);z-index:-1}
-.cruza-hero__desktop{background:#263b68;border:1px solid #6b81ae;padding:clamp(5px,1vw,12px);border-radius:16px;box-shadow:0 22px 65px #070d27a0;transform:rotate(-2deg)}
-.cruza-hero__desktop img{display:block;width:100%;height:auto;border-radius:9px}
-.cruza-hero__phone{position:absolute;bottom:0;right:0;width:27%;height:auto;max-height:92%;object-fit:contain;filter:drop-shadow(0 10px 24px #070d27b0)}
-@media(max-width:750px){
- .cruza-hero__grid{grid-template-columns:minmax(0,1fr);gap:22px}
- .cruza-hero__copy h1{max-width:16ch}
- .cruza-hero__product{padding:10px 18px 23px 4px;max-width:540px}
-}
-</style>
+<link rel="stylesheet" href="./motion.css?v=1">
+<script src="./motion.js?v=1" defer></script>
   <script src="https://cruza.fr/assets/config.js?v=7"></script>
 <title>Cruza | Logiciel pour éducateurs de football</title>
 <meta name="description" content="Cruza rassemble séances de football, exercices animés, présences, compositions et bilans. Découvre l’espace éducateur et l’offre pour les clubs.">
@@ -73,11 +55,12 @@
           <p>Prépare tes séances, suis les présences et organise tes matchs. De l’entraînement au bilan, retrouve le travail de ton équipe au même endroit.</p>
           <div class="cruza-hero__actions">
             <a class="btn btn--primary" href="https://cruza.fr/acces">Essayer gratuitement</a>
-            <a class="cruza-hero__tour" href="https://cruza.fr/fonctionnalites">Voir les fonctionnalités</a>
+            <a class="cruza-hero__tour" href="#terrain">Découvrir Cruza</a>
           </div>
           <p class="cruza-hero__devices">Sur ordinateur, tablette et téléphone.</p>
         </div>
         <div class="cruza-hero__product">
+          <div class="hero-pitch" aria-hidden="true"><i></i></div>
           <div class="cruza-hero__desktop">
             <img src="https://cruza.fr/assets/img/ordinateur-accueil.webp" alt="Accueil de Cruza avec les prochains rendez-vous et les résultats de l’équipe" fetchpriority="high" decoding="async">
           </div>
@@ -102,26 +85,34 @@
         </ul>
       </div>
     </section>
-    <section class="product-band" aria-labelledby="terrain">
-      <div class="wrap product-band__inner">
-        <div><h2 id="terrain">De la séance<br>au match.</h2>
-          <p>Choisis ton exercice, prépare ton onze et retrouve ton bilan après le coup de sifflet.</p>
-          <a class="quiet-link" href="https://cruza.fr/fonctionnalites">Les fonctionnalités <span aria-hidden="true">↗</span></a>
+    <section class="product-story" aria-labelledby="terrain">
+      <header class="wrap story-head" data-reveal>
+        <h2 id="terrain">De la séance au match.</h2>
+        <p>Prépare ton exercice, compose ton onze et retrouve les informations de ton équipe.</p>
+      </header>
+      <article class="wrap story-scene" data-motion-progress>
+        <div class="story-copy" data-reveal>
+          <h3>Construis ta séance.</h3>
+          <p>Prépare tes exercices avec le terrain et les consignes à portée de main.</p>
         </div>
-        <div class="devices">
-          <img src="https://cruza.fr/assets/img/iphone-exercice.webp" alt="Sur téléphone, l’exercice de conservation avec ses consignes et son terrain.">
-          <img src="https://cruza.fr/assets/img/iphone-compo.webp" alt="La composition de match sur un second téléphone.">
+        <div class="story-stage story-stage--training">
+          <div class="story-field" aria-hidden="true"><i></i><b></b><span></span></div>
+          <img src="https://cruza.fr/assets/img/iphone-exercice.webp" alt="Fiche d’exercice Cruza sur téléphone" loading="lazy" decoding="async">
         </div>
-      </div>
-      <div class="wrap desk-row">
-        <img src="https://cruza.fr/assets/img/ordinateur-accueil.webp" loading="lazy" alt="Tableau de bord Cruza sur ordinateur avec les résultats et le prochain entraînement.">
-        <div><h3>Préparer la semaine<br>sur grand écran.</h3>
-        <p>Depuis le bureau, retrouve les derniers résultats et la prochaine séance dans ton tableau de bord.</p></div>
-      </div>
+      </article>
+      <article class="wrap story-scene story-scene--reverse" data-motion-progress>
+        <div class="story-copy" data-reveal>
+          <h3>Prépare ton onze.</h3>
+          <p>Place tes joueurs et garde ta composition sous la main le jour du match.</p>
+        </div>
+        <div class="story-stage story-stage--match">
+          <img src="https://cruza.fr/assets/img/iphone-compo.webp" alt="Composition de match Cruza sur téléphone" loading="lazy" decoding="async">
+        </div>
+      </article>
     </section>
     <!-- Points forts : chaque phrase s'appuie sur le README de l'application (vérifié le 2026-12-08). -->
     <section class="strengths wrap" id="points-forts" aria-labelledby="strengths-title">
-      <header class="strengths__head">
+      <header class="strengths__head" data-reveal>
         <h2 id="strengths-title">Pensé pour ton équipe, pas pour une autre.</h2>
         <p>Ce qui change vraiment ta semaine de coach.</p>
       </header>
@@ -135,7 +126,7 @@
       </ol>
     </section>
     <section class="film wrap" aria-labelledby="tuto">
-      <div class="film-copy"><h2 id="tuto">Bien démarrer<br>sur <em>Cruza.</em></h2>
+      <div class="film-copy" data-reveal><h2 id="tuto">Bien démarrer<br>sur <em>Cruza.</em></h2>
       <p>Ton compte, ton club et ton équipe, ton effectif, ton agenda&nbsp;: 4 étapes, à faire une seule fois.</p></div>
       <div class="film-stage"><video controls playsinline preload="none" poster="https://cruza.fr/assets/img/tuto-bien-demarrer.jpg" width="1920" height="1080" aria-label="Tutoriel « Bien démarrer sur Cruza » en 4 étapes : créer son compte, choisir son club et son équipe, importer son effectif, régler son agenda. Vidéo sans son."><source src="https://cruza.fr/assets/video/tuto-bien-demarrer.mp4" type="video/mp4"></video></div>
     </section>
