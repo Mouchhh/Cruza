@@ -270,3 +270,7 @@ body :is(h1, h2, h3, h4, button, input, select, textarea) { font-family: var(--t
   .sim__left, .sim__right { min-width: 0; }
   .sim__row { flex-wrap: wrap; }
 }
+@media (max-width: 360px) {
+  .nav .nav__links { gap: 7px; flex-wrap: wrap; }
+  .nav .nav__links a { font-size: .79rem; }
+}
