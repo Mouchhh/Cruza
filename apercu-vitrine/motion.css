@@ -265,3 +265,8 @@ body :is(h1, h2, h3, h4, button, input, select, textarea) { font-family: var(--t
   letter-spacing: -.04em;
   text-wrap: balance;
 }
+@media (max-width: 360px) {
+  .sim { grid-template-columns: minmax(0, 1fr); }
+  .sim__left, .sim__right { min-width: 0; }
+  .sim__row { flex-wrap: wrap; }
+}
