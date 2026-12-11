@@ -204,3 +204,40 @@
 #app-demo-roster:checked ~ #app-view-roster,
 #app-demo-club:checked ~ #app-view-club,
 #app-demo-responsable:checked ~ #app-view-responsable { display: block; }
+
+.tour-panel { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+.tour-device {
+  position: relative;
+  padding: clamp(5px, .7vw, 11px);
+  border: 1px solid #667493;
+  border-radius: 12px 12px 7px 7px;
+  background: #192542;
+  box-shadow: 0 15px 25px #15224735;
+}
+.tour-camera { position: absolute; top: 3px; left: 50%; width: 3px; height: 3px; border-radius: 50%; background: #8594ae; }
+.tour-display { width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 5px; background: #f1f4fa; }
+.tour-display > img { height: 100%; object-fit: contain; }
+.tour-device-base { width: 108%; height: 7px; margin-inline: -4%; border-radius: 1px 1px 9px 9px; background: linear-gradient(#a7b3c8, #465675); }
+.tour-interface { height: 100%; display: grid; grid-template-columns: minmax(0, .29fr) minmax(0, 1fr); font-size: clamp(7px, 1vw, 13px); }
+.tour-interface aside { display: grid; align-content: start; gap: .12em; padding: .8em .55em; background: #071c55; color: #c7d5f1; overflow: hidden; }
+.tour-interface aside b { color: white; font-size: 1.45em; margin: 0 0 .25em .25em; }
+.tour-interface aside b span { color: #ff7468; }
+.tour-interface aside > span { padding: .23em .35em; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-interface aside .active { background: #25458b; color: white; }
+.tour-workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.tour-workspace header { padding: .65em .9em; border-bottom: 1px solid #dfe5f0; background: white; font-weight: 650; }
+.tour-screen-content { flex: 1; min-height: 0; padding: .85em; }
+.tour-screen-content > strong { display: block; margin-bottom: .6em; }
+.tour-screen-content dl { gap: .45em; }
+.tour-screen-content dl div { padding: .5em .7em; }
+.tour-screen-content dt { font-size: .9em; }
+.tour-screen-content img { height: 100%; object-fit: contain; }
+@media (max-width: 680px) { .tour-panel { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .club-view .tour-copy { animation: tour-slide .32s ease-out both; }
+  .club-view .tour-visual { animation: tour-slide .42s cubic-bezier(.22, 1, .36, 1) both; }
+  @keyframes tour-slide {
+    from { opacity: 0; transform: translateX(18px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
