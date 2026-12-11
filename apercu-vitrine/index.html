@@ -16,7 +16,7 @@
   <link rel="icon" href="https://cruza.fr/assets/img/cruza-symbole-B-bleu.svg" type="image/svg+xml">
   <link rel="preload" href="https://cruza.fr/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cruza.fr/styles.css?v=20261209e">
-<link rel="stylesheet" href="./motion.css?v=2">
+<link rel="stylesheet" href="./motion.css?v=3">
 <script src="./motion.js?v=1" defer></script>
   <script src="https://cruza.fr/assets/config.js?v=7"></script>
 <title>Cruza | Logiciel pour éducateurs de football</title>
@@ -117,12 +117,31 @@
     <section class="wrap story-scene club-story" id="espace-responsable" aria-labelledby="responsable-title">
       <div class="story-copy" data-reveal>
         <h3 id="responsable-title">Coordonne les équipes de ton club.</h3>
-        <p>Depuis l’espace Responsable, attribue les vestiaires, organise les déplacements et ajoute les réunions à l’agenda des éducateurs concernés.</p>
+        <p>Suis le travail des éducateurs, retrouve les documents partagés et organise les matchs et réunions dans leurs agendas.</p>
         <p><a href="#offres" class="quiet-link">Voir l’offre club ↗</a></p>
       </div>
-      <div class="club-board" data-reveal>
-        <header><strong>Responsable · Agenda du club</strong><small>Exemple de planning</small></header>
-        <details open>
+      <fieldset class="club-board" data-reveal>
+        <legend class="sr-only">Explorer l’espace Responsable</legend>
+        <header><strong>Espace Responsable</strong><small>Club de démonstration</small></header>
+        <input class="sr-only" type="radio" name="club-demo" id="club-demo-overview" aria-controls="club-view-overview" checked>
+        <input class="sr-only" type="radio" name="club-demo" id="club-demo-agenda" aria-controls="club-view-agenda">
+        <input class="sr-only" type="radio" name="club-demo" id="club-demo-statistics" aria-controls="club-view-statistics">
+        <input class="sr-only" type="radio" name="club-demo" id="club-demo-educators" aria-controls="club-view-educators">
+        <input class="sr-only" type="radio" name="club-demo" id="club-demo-documents" aria-controls="club-view-documents">
+        <div class="club-nav">
+          <label for="club-demo-overview">Vue du club</label>
+          <label for="club-demo-agenda">Agenda</label>
+          <label for="club-demo-statistics">Statistiques</label>
+          <label for="club-demo-educators">Éducateurs</label>
+          <label for="club-demo-documents">Documents</label>
+        </div>
+        <div class="club-view" id="club-view-overview">
+          <h4>Le travail des équipes en un coup d’œil</h4>
+          <dl><div><dt>Équipes suivies</dt><dd>U17 · Seniors</dd></div><div><dt>Dernier document partagé</dt><dd>Bilan du match U17</dd></div></dl>
+        </div>
+        <div class="club-view" id="club-view-agenda">
+          <h4>Coordonne la semaine du club</h4>
+          <details open>
           <summary><span>Sam. · 15 h</span> Match U17 à domicile</summary>
           <dl><div><dt>Notre équipe</dt><dd>Vestiaire 1</dd></div><div><dt>Équipe adverse</dt><dd>Vestiaire 3</dd></div></dl>
         </details>
@@ -134,7 +153,20 @@
           <summary><span>Lun. · 19 h</span> Réunion des éducateurs</summary>
           <dl><div><dt>Lieu</dt><dd>Club-house</dd></div><div><dt>Agendas concernés</dt><dd>Éducateurs U17 et Seniors</dd></div></dl>
         </details>
-      </div>
+        </div>
+        <div class="club-view" id="club-view-statistics">
+          <h4>Suis l’activité par catégorie</h4>
+          <dl><div><dt>Séances préparées</dt><dd>6</dd></div><div><dt>Séances avec présences renseignées</dt><dd>5</dd></div></dl>
+        </div>
+        <div class="club-view" id="club-view-educators">
+          <h4>Retrouve les éducateurs par équipe</h4>
+          <dl><div><dt>Camille Martin</dt><dd>U17</dd></div><div><dt>Alex Perrin</dt><dd>Seniors</dd></div></dl>
+        </div>
+        <div class="club-view" id="club-view-documents">
+          <h4>Consulte les documents partagés</h4>
+          <dl><div><dt>Séance · U17</dt><dd>Relancer sous pression</dd></div><div><dt>Bilan · Seniors</dt><dd>Retour sur le dernier match</dd></div></dl>
+        </div>
+      </fieldset>
     </section>
     <section class="offers wrap" id="offres" aria-labelledby="offers-title">
       <h2 id="offers-title">Choisir mon offre</h2>

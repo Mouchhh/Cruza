@@ -168,3 +168,34 @@
 .club-board dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0 16px 16px; }
 .club-board dt { color: #c3cfec; font-size: .82rem; }
 .club-board dd { margin: 3px 0 0; font-weight: 600; }
+
+.club-board {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: #071c55;
+}
+.club-nav { display: flex; flex-wrap: wrap; gap: 5px; background: #f3e9d2; padding: 5px; border-radius: 12px; }
+.club-nav label { cursor: pointer; color: #071c55; padding: 8px 10px; font-size: .88rem; font-weight: 650; border-radius: 8px; }
+.club-view { display: none; margin-top: 15px; padding: clamp(12px, 2vw, 22px); background: white; color: #071c55; border-radius: 12px; }
+.club-view h4 { margin: 0 0 12px; font-size: 1.12rem; }
+.club-view details { background: #eef2fa; }
+.club-view summary span { color: #9c2322; }
+.club-view dl { padding: 8px 0 0; }
+.club-view details dl { padding: 0 14px 14px; }
+.club-view dt { color: #425477; }
+#club-demo-overview:checked ~ .club-nav label[for="club-demo-overview"],
+#club-demo-agenda:checked ~ .club-nav label[for="club-demo-agenda"],
+#club-demo-statistics:checked ~ .club-nav label[for="club-demo-statistics"],
+#club-demo-educators:checked ~ .club-nav label[for="club-demo-educators"],
+#club-demo-documents:checked ~ .club-nav label[for="club-demo-documents"] { background: #0b2e8a; color: white; }
+#club-demo-overview:focus-visible ~ .club-nav label[for="club-demo-overview"],
+#club-demo-agenda:focus-visible ~ .club-nav label[for="club-demo-agenda"],
+#club-demo-statistics:focus-visible ~ .club-nav label[for="club-demo-statistics"],
+#club-demo-educators:focus-visible ~ .club-nav label[for="club-demo-educators"],
+#club-demo-documents:focus-visible ~ .club-nav label[for="club-demo-documents"] { outline: 2px solid #a72520; outline-offset: -2px; }
+#club-demo-overview:checked ~ #club-view-overview,
+#club-demo-agenda:checked ~ #club-view-agenda,
+#club-demo-statistics:checked ~ #club-view-statistics,
+#club-demo-educators:checked ~ #club-view-educators,
+#club-demo-documents:checked ~ #club-view-documents { display: block; }
