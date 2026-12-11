@@ -241,3 +241,27 @@
     to { opacity: 1; transform: none; }
   }
 }
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./bricolage-grotesque.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+body {
+  --title: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: var(--title);
+}
+body :is(h1, h2, h3, h4, button, input, select, textarea) { font-family: var(--title); }
+.cruza-hero__copy h1 {
+  font-weight: 740;
+  letter-spacing: -.042em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.story-head h2, .story-copy h3, .tour-copy h3 {
+  font-weight: 690;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
