@@ -16,7 +16,7 @@
   <link rel="icon" href="https://cruza.fr/assets/img/cruza-symbole-B-bleu.svg" type="image/svg+xml">
   <link rel="preload" href="https://cruza.fr/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cruza.fr/styles.css?v=20261209e">
-<link rel="stylesheet" href="./motion.css?v=1">
+<link rel="stylesheet" href="./motion.css?v=2">
 <script src="./motion.js?v=1" defer></script>
   <script src="https://cruza.fr/assets/config.js?v=7"></script>
 <title>Cruza | Logiciel pour éducateurs de football</title>
@@ -39,7 +39,7 @@
       </a>
       <nav class="nav__links" aria-label="Navigation principale">
         <a href="https://cruza.fr/fonctionnalites">Fonctionnalités</a>
-        <a href="#clubs">Pour les clubs</a>
+        <a href="#espace-responsable">Pour les clubs</a>
         <a href="#offres">Offres</a>
       </nav>
       <a class="btn btn--primary btn--small" href="https://cruza.fr/acces">Essayer gratuitement</a>
@@ -113,6 +113,28 @@
         <li><details><summary><h3>Retrouver les matchs à analyser</h3></summary><p>Dans les bilans, la liste des matchs de la saison te permet de voir quels matchs restent à analyser et de revenir sur les bilans déjà saisis.</p></details></li>
         <li><details><summary><h3>Partager les documents avec les éducateurs autorisés</h3></summary><p>Dans l’espace club, les éducateurs autorisés retrouvent les documents partagés. Chaque éducateur peut aussi conserver ses préparations privées.</p></details></li>
       </ol>
+    </section>
+    <section class="wrap story-scene club-story" id="espace-responsable" aria-labelledby="responsable-title">
+      <div class="story-copy" data-reveal>
+        <h3 id="responsable-title">Coordonne les équipes de ton club.</h3>
+        <p>Depuis l’espace Responsable, attribue les vestiaires, organise les déplacements et ajoute les réunions à l’agenda des éducateurs concernés.</p>
+        <p><a href="#offres" class="quiet-link">Voir l’offre club ↗</a></p>
+      </div>
+      <div class="club-board" data-reveal>
+        <header><strong>Responsable · Agenda du club</strong><small>Exemple de planning</small></header>
+        <details open>
+          <summary><span>Sam. · 15 h</span> Match U17 à domicile</summary>
+          <dl><div><dt>Notre équipe</dt><dd>Vestiaire 1</dd></div><div><dt>Équipe adverse</dt><dd>Vestiaire 3</dd></div></dl>
+        </details>
+        <details>
+          <summary><span>Dim. · 13 h</span> Déplacement Seniors</summary>
+          <dl><div><dt>Minibus disponible</dt><dd>1</dd></div><div><dt>Voitures à prévoir</dt><dd>2</dd></div></dl>
+        </details>
+        <details>
+          <summary><span>Lun. · 19 h</span> Réunion des éducateurs</summary>
+          <dl><div><dt>Lieu</dt><dd>Club-house</dd></div><div><dt>Agendas concernés</dt><dd>Éducateurs U17 et Seniors</dd></div></dl>
+        </details>
+      </div>
     </section>
     <section class="offers wrap" id="offres" aria-labelledby="offers-title">
       <h2 id="offers-title">Choisir mon offre</h2>
