@@ -52,3 +52,5 @@
  }
  .agenda-day-details .agenda-event-card.agenda-kind-match.agenda-status-confirmed strong {color:#2855a2}
 }
+
+.agenda-kind-direction{--agenda-kind-color:#6e3ca0;background-color:#f2eafb!important;color:#492777!important}

@@ -38,6 +38,7 @@
   if(!response.ok){let reason={};try{reason=await response.json();}catch{}
    if(response.status===401)throw Object.assign(Error('Votre session est terminée. Connectez-vous à nouveau.'),{code:'login'});
    if(response.status===403||reason.code==='42501')throw Error('Votre compte n’a pas de droit Responsable pour cet espace. Le club doit vous attribuer un périmètre.');
+   if(reason.code==='40001')throw Error('Cet événement a été modifié ailleurs. Cliquez sur Actualiser, puis réessayez.');
    if(reason.code==='PGRST202')throw Error('L’espace Responsable doit être installé dans Supabase avant son utilisation.');
    throw Error('Chargement impossible pour le moment. Aucun document n’a été modifié.');
   }
@@ -105,7 +106,11 @@
   for(const doc of filtered)root.append(docRow(doc));if(!filtered.length)root.append(node('p','empty','Aucun document partagé pour ces filtres.'));
  }
  function render(){
-  if(!data)return;const docs=visible();renderMetrics(docs);renderEducators(docs);renderDocuments(docs);
+  if(!data)return;
+  if(data.access.role==='agenda'){
+   $('content').hidden=false;document.dispatchEvent(new CustomEvent('manager-updated'));return;
+  }
+  const docs=visible();renderMetrics(docs);renderEducators(docs);renderDocuments(docs);
   $('latest-list').replaceChildren(...docs.slice(0,4).map(docRow));if(!docs.length)$('latest-list').append(node('p','empty','Aucun partage pour la période choisie.'));
   const older=docs.filter(d=>age(d.updated_at)>=14).length;
   $('priority-text').textContent=older?older+' document'+(older>1?'s ont':' a')+' été partagé'+(older>1?'s':'')+' il y a au moins 14 jours. Un point de départ pour préparer une revue avec les éducateurs.':'Les derniers documents sont à portée de main pour préparer votre prochain échange avec les éducateurs.';
@@ -114,7 +119,7 @@
  }
  function setTab(value){
   tab=value;document.body.classList.toggle('manager-statistics-mode',tab==='statistics');document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));});
-  $('overview-panel').hidden=tab!=='overview';$('educators-panel').hidden=!['overview','educators'].includes(tab);$('documents-panel').hidden=tab!=='documents';$('statistics-panel').hidden=tab!=='statistics';$('metrics').hidden=tab==='statistics';document.querySelector('.period-label').hidden=tab==='statistics';render();
+  $('overview-panel').hidden=tab!=='overview';$('educators-panel').hidden=!['overview','educators'].includes(tab);$('documents-panel').hidden=tab!=='documents';$('statistics-panel').hidden=tab!=='statistics';$('coordination-panel').hidden=tab!=='coordination';$('metrics').hidden=['statistics','coordination'].includes(tab);document.querySelector('.period-label').hidden=['statistics','coordination'].includes(tab);render();
  }
  function demoPayload(doc){const source=window.CruzaManagerDemo.documents().find(d=>d.id===doc.id);if(source)return {...source.stats,notes:'Exemple fictif pour découvrir la consultation du travail partagé.'};return {category:doc.category,team:doc.team,objective:'Créer des repères communs et favoriser la prise de décision.',notes:'Exemple fictif pour découvrir la consultation du travail partagé.',blocks:[{title:'Mise en route',duration:15,objective:'Mobilité et disponibilité autour du porteur.'},{title:'Situation collective',duration:25,objective:'Trouver le joueur libre et progresser ensemble.'},{title:'Retour avec le groupe',duration:5,objective:'Identifier un repère à conserver pour la prochaine séance.'}]};}
  function payloadPreview(payload){
@@ -174,11 +179,18 @@
   affiliationsGeneration++;if($('affiliations'))$('affiliations').hidden=true;
   data=null;portraits.clear();$('educators-list').replaceChildren();$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
   try{
-   const result=demo?fixtures():await rpc('club_management_overview');if(!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
+   const canPublish=demo||await rpc('cruza_agenda_can_publish').catch(()=>false);
+   const access=demo?{allowed:true}:await rpc('club_management_access_info');
+   const agendaOnly=canPublish&&!access?.allowed;
+   const result=demo?fixtures():agendaOnly?{access:{role:'agenda',categories:[],display_name:'Coordination du club'},educators:[],documents:[],generated_at:new Date().toISOString()}:await rpc('club_management_overview');
+   if(!agendaOnly&&!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
+   document.querySelectorAll('[data-tab]').forEach(button=>{button.hidden=button.dataset.tab==='coordination'?!canPublish:agendaOnly;});
+   document.querySelector('.readonly').textContent=canPublish?'Coordination':'Lecture seule';
+   if((agendaOnly||(tab==='coordination'&&!canPublish))&&tab!==(agendaOnly?'coordination':'overview'))setTab(agendaOnly?'coordination':'overview');
    data=result;$('manager-name').textContent=data.access.display_name;
    $('club-name').textContent=demo?'Club Horizon · Démo':(window.CLUB_MANAGEMENT_NAME||'Stade Mayennais');
    $('data-date').textContent=(demo?'Exemple fictif actualisé le ':'Actualisé le ')+new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(data.generated_at));
-   if(!demo){$('scope').replaceChildren(new Option(data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
+   if(!demo){$('scope').replaceChildren(new Option(data.access.role==='agenda'?'Agenda du club':data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
    if(data.truncated){setStatus('La vue présente les 500 derniers documents autorisés sur '+data.total_documents+'. Les indicateurs concernent ces documents chargés, pas tout l’historique du club.');}
    render();
    if(!demo)void loadPortraits(result);
