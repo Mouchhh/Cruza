@@ -103,3 +103,11 @@
   #custom-training-form .tactical-tools>button{width:43px}
  }
 }
+
+.exercise-zone-fields{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:4px 8px 8px;border:1px solid #d5deeb;border-radius:8px}
+.exercise-zone-fields[hidden]{display:none!important}
+.exercise-zone-fields legend{padding:0 4px;font-weight:650}
+.exercise-zone-fields label{display:grid;gap:4px}
+.exercise-zone-fields input{width:7rem;max-width:100%}
+.exercise-zone-dimensions{display:flex;flex-wrap:wrap;gap:6px 12px;list-style:none;padding:0;margin:8px 0;color:#14254b}
+.exercise-zone-dimensions li{background:#e8effb;border-radius:8px;padding:5px 9px;font-weight:650}

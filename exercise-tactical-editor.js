@@ -1,7 +1,8 @@
 // Extension de présentation et de dessin des exercices personnels uniquement.
 (() => {
  const baseValid=validExerciseBoard;
- validExerciseBoard=b=>baseValid(b)&&(!b.view||['full','half','area'].includes(b.view))&&(!b.surface||['grass','synthetic','indoor'].includes(b.surface))&&(!b.zoning||['none','corridors','halfspaces','thirds'].includes(b.zoning))&&(!b.drawings||Array.isArray(b.drawings)&&b.drawings.length<=200&&b.drawings.every(d=>d&&['pass','run','zone','text'].includes(d.type)&&['x','y','xx','yy'].every(k=>Number.isFinite(d[k])&&d[k]>=0&&d[k]<=100)&&(d.cones===undefined||d.type==='zone'&&[0,4,8,12,16,20,24].includes(d.cones))&&typeof d.text==='string'&&d.text.length<=120));
+ const dimensionValid=value=>typeof value==='number'&&Number.isFinite(value)&&value>=.1&&value<=1000;
+ validExerciseBoard=b=>baseValid(b)&&(!b.view||['full','half','area'].includes(b.view))&&(!b.surface||['grass','synthetic','indoor'].includes(b.surface))&&(!b.zoning||['none','corridors','halfspaces','thirds'].includes(b.zoning))&&(!b.drawings||Array.isArray(b.drawings)&&b.drawings.length<=200&&b.drawings.every(d=>d&&['pass','run','zone','text'].includes(d.type)&&['x','y','xx','yy'].every(k=>Number.isFinite(d[k])&&d[k]>=0&&d[k]<=100)&&(d.cones===undefined||d.type==='zone'&&[0,4,8,12,16,20,24].includes(d.cones))&&['lengthM','widthM'].every(key=>d[key]===undefined||d.type==='zone'&&dimensionValid(d[key]))&&typeof d.text==='string'&&d.text.length<=120));
  let selectedZone=null;
  const render=drawExerciseBoard;
  drawExerciseBoard=function(canvas,board,objects,previous){
@@ -12,8 +13,10 @@
   const cuts=board.zoning==='halfspaces'?[20,40,60,80]:board.zoning==='corridors'?[33.33,66.67]:[];
   for(const y of cuts){c.beginPath();c.moveTo(30,y*7.5);c.lineTo(1170,y*7.5);c.stroke();}
   if(board.zoning==='thirds')for(const x of [410,790]){c.beginPath();c.moveTo(x,30);c.lineTo(x,720);c.stroke();}
+  let zoneNumber=0;
   for(const d of board.drawings||[]){const x=d.x*12,y=d.y*7.5,xx=d.xx*12,yy=d.yy*7.5;c.strokeStyle=c.fillStyle='#ffffff';c.lineWidth=3;c.setLineDash(d.type==='run'?[12,8]:[]);
    if(d.type==='zone'){
+    zoneNumber++;
     if(board===exerciseDraft&&d===selectedZone){
      c.fillStyle='#ffe58c';for(const [hx,hy] of [[x,y],[xx,y],[xx,yy],[x,yy]])c.fillRect(hx-7,hy-7,14,14);
     }
@@ -23,7 +26,22 @@
      const [a,b]=corners[i],[u,v]=corners[(i+1)%4];
      for(let j=0;j<perSide;j++)drawTrainingEquipment(c,'cone',a+(u-a)*j/perSide,b+(v-b)*j/perSide,'#ffcf52',1.45);
     }
-}
+    const dimensions=exerciseZoneDimensions(d,true);
+    const portrait=canvas.dataset.portrait==='true';
+    const inset=portrait?0:board.view==='half'?600:board.view==='area'?876:0;
+    if(dimensions&&Math.max(x,xx)>=inset){
+     const label='Zone '+zoneNumber+' · '+dimensions;
+     c.save();
+     c.font='700 25px Arial';c.textAlign='center';c.textBaseline='middle';
+     const length=c.measureText(label).width+24;
+     const mx=portrait?Math.max(20,Math.min(1180,(x+xx)/2)):Math.max(inset+length/2,Math.min(1200-length/2,(x+xx)/2));
+     const my=portrait?Math.max(length/2,Math.min(750-length/2,(y+yy)/2)):Math.max(20,Math.min(730,(y+yy)/2));
+     c.translate(mx,my);
+     if(portrait)c.rotate(Math.PI/2);
+     c.fillStyle='#102a3cf5';c.beginPath();c.roundRect(-length/2,-19,length,38,7);c.fill();
+     c.fillStyle='#fff';c.fillText(label,0,0);c.restore();
+    }
+   }
    else if(d.type==='text'){c.font='600 22px Arial';c.fillText(d.text,x,y);}
    else {c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke();const a=Math.atan2(yy-y,xx-x);c.setLineDash([]);c.beginPath();c.moveTo(xx-18*Math.cos(a-.45),yy-18*Math.sin(a-.45));c.lineTo(xx,yy);c.lineTo(xx-18*Math.cos(a+.45),yy-18*Math.sin(a+.45));c.stroke();}
   }c.restore();
@@ -93,13 +111,28 @@
   for(const n of [0,4,8,12,16,20,24])count.add(new Option(String(n),String(n)));
   countLabel.append(count);
   const inventory=el('span','exercise-live-inventory');
-  props.append(hint,countLabel,inventory);
+  const dimensions=el('fieldset','exercise-zone-fields');
+  dimensions.append(el('legend','','Dimensions de la zone'));
+  const dimensionsInputs=new Map();
+  for(const [key,text] of [['lengthM','Longueur (m)'],['widthM','Largeur (m)']]){
+   const label=el('label','',text),input=el('input');
+   input.type='number';input.min='.1';input.max='1000';input.step='any';input.inputMode='decimal';input.placeholder='—';
+   label.append(input);dimensions.append(label);dimensionsInputs.set(key,input);
+   input.oninput=()=>{
+    if(!selectedZone||!input.validity.valid)return;
+    if(input.value==='')delete selectedZone[key];
+    else selectedZone[key]=input.valueAsNumber;
+    exerciseEnabled=true;exerciseEditorRefresh();
+   };
+  }
+  props.append(hint,countLabel,dimensions,inventory);
   layout.after(props);
   count.onchange=()=>{if(selectedZone){selectedZone.cones=Number(count.value);exerciseEnabled=true;exerciseEditorRefresh();}};
   syncWorkshop=()=>{
    if(!dialog.open)return;
    if(!exerciseDraft.drawings?.includes(selectedZone))selectedZone=null;
-   countLabel.hidden=!selectedZone;
+   countLabel.hidden=dimensions.hidden=!selectedZone;
+   for(const [key,input] of dimensionsInputs)if(document.activeElement!==input)input.value=selectedZone?.[key]??'';
    if(selectedZone)count.value=String(selectedZone.cones||0);
    markingCheck.checked=exerciseDraft.lines;
    hint.textContent=tool==='zone'?'Glisse pour tracer une zone.':tool==='coneLine'?'Glisse pour répartir les coupelles.':equipmentActions.has(tool)?'Clique sur le terrain pour poser le matériel.':selectedZone?'Tire un coin pour redimensionner.':'Sélectionne un joueur ou un objet sur le terrain.';

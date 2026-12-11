@@ -26,7 +26,25 @@ function drawExerciseBoard(canvas,board,objects=board.frames[0].objects,previous
    c.strokeStyle='#10263f';c.lineWidth=3;c.strokeText(o.label,x,y);c.fillStyle='#fff';c.fillText(o.label,x,y);c.restore();}
  }
 }
-function exerciseBoardPreview(board,title){const root=el('div','exercise-board-preview'),canvas=document.createElement('canvas');canvas.setAttribute('aria-label','Terrain de l’exercice : '+title);root.append(canvas);drawExerciseBoard(canvas,board);const actions=el('div','exercise-board-actions');for(const [label,fn]of [['▶ Lire l’animation',()=>playExerciseBoard(canvas,board)],['↓ Image PNG',()=>canvas.toBlob(blob=>mediaDownload(blob,namedDocumentFilename(title,'png')))],['↓ Vidéo',()=>exportExerciseVideo(board,title,actions)]]){const btn=el('button','export',label);btn.type='button';btn.onclick=fn;actions.append(btn);}root.append(actions);return root;}
+function exerciseZoneDimensions(zone,compact=false){
+ const format=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+ const values=[['lengthM','Longueur'],['widthM','Largeur']].flatMap(([key,label])=>
+  Number.isFinite(zone[key])&&zone[key]>0?[{label,value:format.format(zone[key])}]:[]
+ );
+ if(compact&&values.length===2)return values.map(entry=>entry.value).join(' × ')+' m';
+ return values.map(entry=>entry.label+' '+entry.value+' m').join(' × ');
+}
+function exerciseBoardPreview(board,title){const root=el('div','exercise-board-preview'),canvas=document.createElement('canvas');canvas.setAttribute('aria-label','Terrain de l’exercice : '+title);root.append(canvas);
+ const dimensions=el('ul','exercise-zone-dimensions');
+ let zoneNumber=0;
+ for(const zone of board.drawings||[]){
+  if(zone.type!=='zone')continue;
+  zoneNumber++;
+  const label=exerciseZoneDimensions(zone);
+  if(label)dimensions.append(el('li','','Zone '+zoneNumber+' · '+label));
+ }
+ if(dimensions.childElementCount)root.append(dimensions);
+ drawExerciseBoard(canvas,board);const actions=el('div','exercise-board-actions');for(const [label,fn]of [['▶ Lire l’animation',()=>playExerciseBoard(canvas,board)],['↓ Image PNG',()=>canvas.toBlob(blob=>mediaDownload(blob,namedDocumentFilename(title,'png')))],['↓ Vidéo',()=>exportExerciseVideo(board,title,actions)]]){const btn=el('button','export',label);btn.type='button';btn.onclick=fn;actions.append(btn);}root.append(actions);return root;}
 let exercisePlayback=0;
 function exerciseInterpolated(board,t){t=Math.max(0,Math.min(board.frames.length-1,t));const n=Math.min(board.frames.length-1,Math.floor(t)),next=Math.min(board.frames.length-1,n+1),p=t-n,s=p*p*(3-2*p);return board.frames[n].objects.map(a=>{const b=board.frames[next].objects.find(o=>o.id===a.id);return {...a,x:a.x+(b.x-a.x)*s,y:a.y+(b.y-a.y)*s,rotation:(a.rotation+((b.rotation-a.rotation+540)%360-180)*s+360)%360};});}
 function playExerciseBoard(canvas,board){const token=++exercisePlayback,start=performance.now();function tick(now){if(token!==exercisePlayback||!canvas.isConnected)return;const t=Math.min(board.frames.length-1,(now-start)/(board.seconds*1000));drawExerciseBoard(canvas,board,exerciseInterpolated(board,t));if(t<board.frames.length-1)requestAnimationFrame(tick);}requestAnimationFrame(tick);}
