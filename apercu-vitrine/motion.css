@@ -152,50 +152,55 @@
   .story-scene--reverse .story-stage { grid-area: auto; }
 }
 
-.club-story { padding-block: clamp(42px, 7vw, 105px); scroll-margin-top: 85px; }
-.club-board {
-  background: #101b39;
-  color: #fff;
-  padding: clamp(16px, 3vw, 32px);
-  border-radius: 24px;
-  box-shadow: 0 16px 35px #15224722;
-}
-.club-board header { display: grid; gap: 5px; margin-bottom: 20px; }
-.club-board header small { color: #c3cfec; }
-.club-board details { background: #25365e; border-radius: 11px; margin-top: 8px; }
-.club-board summary { cursor: pointer; padding: 14px; font-weight: 650; }
-.club-board summary span { color: #ffc2ba; display: inline-block; margin-inline: 5px 10px; }
-.club-board dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0 16px 16px; }
-.club-board dt { color: #c3cfec; font-size: .82rem; }
-.club-board dd { margin: 3px 0 0; font-weight: 600; }
-
+.app-tour { padding-block: clamp(42px, 7vw, 105px); scroll-margin-top: 85px; }
 .club-board {
   min-width: 0;
   margin: 0;
-  border: 0;
-  background: #071c55;
+  padding: clamp(10px, 2vw, 24px);
+  border: 1px solid #dfe5f0;
+  border-radius: 26px;
+  background: #f7f8fb;
+  color: #071c55;
 }
-.club-nav { display: flex; flex-wrap: wrap; gap: 5px; background: #f3e9d2; padding: 5px; border-radius: 12px; }
-.club-nav label { cursor: pointer; color: #071c55; padding: 8px 10px; font-size: .88rem; font-weight: 650; border-radius: 8px; }
-.club-view { display: none; margin-top: 15px; padding: clamp(12px, 2vw, 22px); background: white; color: #071c55; border-radius: 12px; }
-.club-view h4 { margin: 0 0 12px; font-size: 1.12rem; }
-.club-view details { background: #eef2fa; }
-.club-view summary span { color: #9c2322; }
-.club-view dl { padding: 8px 0 0; }
-.club-view details dl { padding: 0 14px 14px; }
-.club-view dt { color: #425477; }
-#club-demo-overview:checked ~ .club-nav label[for="club-demo-overview"],
-#club-demo-agenda:checked ~ .club-nav label[for="club-demo-agenda"],
-#club-demo-statistics:checked ~ .club-nav label[for="club-demo-statistics"],
-#club-demo-educators:checked ~ .club-nav label[for="club-demo-educators"],
-#club-demo-documents:checked ~ .club-nav label[for="club-demo-documents"] { background: #0b2e8a; color: white; }
-#club-demo-overview:focus-visible ~ .club-nav label[for="club-demo-overview"],
-#club-demo-agenda:focus-visible ~ .club-nav label[for="club-demo-agenda"],
-#club-demo-statistics:focus-visible ~ .club-nav label[for="club-demo-statistics"],
-#club-demo-educators:focus-visible ~ .club-nav label[for="club-demo-educators"],
-#club-demo-documents:focus-visible ~ .club-nav label[for="club-demo-documents"] { outline: 2px solid #a72520; outline-offset: -2px; }
-#club-demo-overview:checked ~ #club-view-overview,
-#club-demo-agenda:checked ~ #club-view-agenda,
-#club-demo-statistics:checked ~ #club-view-statistics,
-#club-demo-educators:checked ~ #club-view-educators,
-#club-demo-documents:checked ~ #club-view-documents { display: block; }
+.club-nav { display: flex; flex-wrap: wrap; gap: 5px; background: #ebeef6; padding: 6px; border-radius: 14px; }
+.club-nav label { cursor: pointer; color: #364568; padding: 8px 12px; font-size: .88rem; font-weight: 650; border-radius: 9px; }
+.club-view { display: none; margin-top: 14px; }
+.tour-panel { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); align-items: center; gap: 20px; min-height: 265px; padding: clamp(16px, 3vw, 40px); border-radius: 16px; background: white; }
+.tour-copy h3 { font-size: clamp(1.65rem, 3vw, 3rem); line-height: 1.06; letter-spacing: -.045em; margin: 0 0 10px; }
+.tour-copy p { margin: 0; color: #435474; }
+.tour-visual { padding: clamp(16px, 2.5vw, 28px); border-radius: 14px; background: #f5efdf; }
+.tour-visual > strong { display: block; margin-bottom: 12px; }
+.tour-visual > strong::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #e4312b; vertical-align: middle; }
+.tour-visual dl { display: grid; gap: 10px; margin: 0; }
+.tour-visual dl div { background: white; border-radius: 9px; padding: 10px 12px; }
+.tour-visual dt { font-size: .84rem; color: #526183; }
+.tour-visual dd { margin: 2px 0 0; font-weight: 650; }
+.tour-visual img { display: block; width: 100%; height: 245px; object-fit: contain; }
+@media (max-width: 680px) { .tour-panel { grid-template-columns: minmax(0, 1fr); } }
+#app-demo-home:checked ~ .club-nav label[for="app-demo-home"],
+#app-demo-match:checked ~ .club-nav label[for="app-demo-match"],
+#app-demo-animations:checked ~ .club-nav label[for="app-demo-animations"],
+#app-demo-sessions:checked ~ .club-nav label[for="app-demo-sessions"],
+#app-demo-agenda:checked ~ .club-nav label[for="app-demo-agenda"],
+#app-demo-reports:checked ~ .club-nav label[for="app-demo-reports"],
+#app-demo-roster:checked ~ .club-nav label[for="app-demo-roster"],
+#app-demo-club:checked ~ .club-nav label[for="app-demo-club"],
+#app-demo-responsable:checked ~ .club-nav label[for="app-demo-responsable"] { background: #071c55; color: white; }
+#app-demo-home:focus-visible ~ .club-nav label[for="app-demo-home"],
+#app-demo-match:focus-visible ~ .club-nav label[for="app-demo-match"],
+#app-demo-animations:focus-visible ~ .club-nav label[for="app-demo-animations"],
+#app-demo-sessions:focus-visible ~ .club-nav label[for="app-demo-sessions"],
+#app-demo-agenda:focus-visible ~ .club-nav label[for="app-demo-agenda"],
+#app-demo-reports:focus-visible ~ .club-nav label[for="app-demo-reports"],
+#app-demo-roster:focus-visible ~ .club-nav label[for="app-demo-roster"],
+#app-demo-club:focus-visible ~ .club-nav label[for="app-demo-club"],
+#app-demo-responsable:focus-visible ~ .club-nav label[for="app-demo-responsable"] { outline: 2px solid #a72520; outline-offset: -2px; }
+#app-demo-home:checked ~ #app-view-home,
+#app-demo-match:checked ~ #app-view-match,
+#app-demo-animations:checked ~ #app-view-animations,
+#app-demo-sessions:checked ~ #app-view-sessions,
+#app-demo-agenda:checked ~ #app-view-agenda,
+#app-demo-reports:checked ~ #app-view-reports,
+#app-demo-roster:checked ~ #app-view-roster,
+#app-demo-club:checked ~ #app-view-club,
+#app-demo-responsable:checked ~ #app-view-responsable { display: block; }
