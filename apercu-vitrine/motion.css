@@ -274,3 +274,25 @@ body :is(h1, h2, h3, h4, button, input, select, textarea) { font-family: var(--t
   .nav .nav__links { gap: 7px; flex-wrap: wrap; }
   .nav .nav__links a { font-size: .79rem; }
 }
+
+:where(.cruza-hero, .story-head, .strengths__head, .offers, .film) h1 em,
+:where(.cruza-hero, .story-head, .strengths__head, .offers, .film) h2 em {
+  font-style: oblique 10deg;
+  font-weight: 540;
+}
+.cruza-hero h1 em { color: #f3e9d2; }
+.story-head h2 em, .strengths__head h2 em, .offers h2 em { color: #24448e; }
+.tour-copy p, .story-copy p { font-weight: 450; }
+.tour-visual { margin: 0; min-width: 0; }
+.tour-visual figcaption { margin-top: 16px; text-align: center; font-size: .82rem; font-weight: 650; color: #435474; }
+.tour-visual:is(figure) .tour-display { aspect-ratio: auto; }
+.tour-visual:is(figure) .tour-display > img { height: auto; object-fit: initial; }
+.tour-visual--windows .tour-device { background: #222830; }
+.tour-visual--windows .tour-device-base { background: linear-gradient(#7a828c, #29313b); }
+.tour-visual--imac .tour-device { padding-bottom: 18px; border-color: #606a7b; background: #323c4e; }
+.tour-visual--imac .tour-device-base { width: 21%; height: 23px; margin: auto; border-radius: 0 0 9px 9px; }
+.tour-visual--ipad .tour-device, .tour-visual--android-tablet .tour-device { border-radius: 17px; }
+.tour-visual--android-tablet .tour-device { background: #354139; }
+.tour-visual--ipad .tour-device-base, .tour-visual--android-tablet .tour-device-base, .tour-visual--android-phone .tour-device-base { display: none; }
+.tour-visual--android-phone .tour-device { width: min(100%, 180px); margin-inline: auto; border-radius: 19px; background: #252e31; }
+.tour-visual--android-phone .tour-display { border-radius: 12px; }

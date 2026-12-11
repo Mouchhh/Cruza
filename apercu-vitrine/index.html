@@ -16,7 +16,7 @@
   <link rel="icon" href="https://cruza.fr/assets/img/cruza-symbole-B-bleu.svg" type="image/svg+xml">
   <link rel="preload" href="./bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cruza.fr/styles.css?v=20261209e">
-<link rel="stylesheet" href="./motion.css?v=8">
+<link rel="stylesheet" href="./motion.css?v=9">
 <script src="./motion.js?v=1" defer></script>
   <script src="https://cruza.fr/assets/config.js?v=7"></script>
 <title>Cruza | Logiciel pour éducateurs de football</title>
@@ -51,7 +51,7 @@
         <section class="cruza-hero" aria-labelledby="titre-accueil">
       <div class="wrap cruza-hero__grid">
         <div class="cruza-hero__copy">
-          <h1 id="titre-accueil">Cruza, le logiciel des éducateurs de football.</h1>
+          <h1 id="titre-accueil">Cruza, le logiciel des <em>éducateurs de football.</em></h1>
           <p>Prépare ta séance selon les joueurs présents, construis ta causerie et transforme un point du bilan en objectif pour le prochain entraînement.</p>
           <div class="cruza-hero__actions">
             <a class="btn btn--primary" href="https://cruza.fr/acces">Essayer gratuitement</a>
@@ -80,7 +80,7 @@
     </section>
     <section class="product-story" aria-labelledby="terrain">
       <header class="wrap story-head" data-reveal>
-        <h2 id="terrain">Du terrain à la prochaine séance.</h2>
+        <h2 id="terrain">Du terrain à <em>la prochaine séance.</em></h2>
         <p>Retrouve tes séances, tes préparations de match et tes bilans dans l’espace de ton équipe.</p>
       </header>
       <article class="wrap story-scene" data-motion-progress>
@@ -105,7 +105,7 @@
     </section>
     <section class="strengths wrap" id="points-forts" aria-labelledby="strengths-title">
       <header class="strengths__head" data-reveal>
-        <h2 id="strengths-title">Le bilan prépare déjà la suite.</h2>
+        <h2 id="strengths-title">Le bilan prépare déjà <em>la suite.</em></h2>
         <p>Ton équipe a du mal à ressortir sous pression&nbsp;? Note-le dans le bilan, puis reprends cette priorité pour construire ta prochaine séance.</p>
       </header>
       <ol class="strengths__list">
@@ -116,8 +116,8 @@
     </section>
     <section class="wrap app-tour" id="espace-responsable" aria-labelledby="tour-title">
       <header class="story-head" data-reveal>
-        <h2 id="tour-title">Explore Cruza.</h2>
-        <p>Choisis un onglet pour voir ce que tu peux y faire.</p>
+        <h2 id="tour-title">Explore <em>Cruza.</em></h2>
+        <p>Découvre Cruza sur ordinateur, tablette ou téléphone, directement dans le navigateur.</p>
       </header>
       <fieldset class="club-board" data-reveal>
         <legend class="sr-only">Onglets de l’application Cruza</legend>
@@ -144,61 +144,93 @@
         <div class="club-view" id="app-view-home">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Ta semaine en un coup d’œil</h3><p>Retrouve les prochains rendez-vous et les résultats de ton équipe.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="https://cruza.fr/assets/img/ordinateur-accueil.webp" alt="Aperçu de l’onglet Accueil" loading="lazy"></div></div><div class="tour-device-base" aria-hidden="true"></div></div>
+            <figure class="tour-visual tour-visual--windows">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-home.webp" alt="Accueil Cruza" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>PC Windows</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-match">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Prépare ton prochain match</h3><p>Compose ton onze et prépare les consignes de ta causerie.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span class=active>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><img src="https://cruza.fr/assets/img/iphone-compo.webp" alt="Composition 4-3-3 dans Cruza" loading="lazy"></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div>
+            <figure class="tour-visual tour-visual--ipad">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-match.webp" alt="Composition et préparation du match" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>iPad</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-animations">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Montre les déplacements sur le terrain</h3><p>Prépare une séquence pour expliquer les courses et les options de passe.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span class=active>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Animations</strong><dl><div><dt>Animation offensive</dt><dd>Sortir du pressing</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Consigne</dt><dd>Attirer à gauche, jouer à droite</dd></div></dl></div>
+            <figure class="tour-visual tour-visual--imac">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-animations.webp" alt="Éditeur d’animations tactiques" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>iMac</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-sessions">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Construis ton entraînement</h3><p>Adapte tes exercices à ton groupe et organise les temps de travail.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span class=active>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><img src="https://cruza.fr/assets/img/iphone-exercice.webp" alt="Fiche d’exercice Cruza avec terrain et consignes" loading="lazy"></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div>
+            <figure class="tour-visual tour-visual--android-phone">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-sessions.webp" alt="Séances et exercices" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>Téléphone Android</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-agenda">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Visualise les rendez-vous de la semaine</h3><p>Retrouve tes séances et tes matchs dans le même calendrier.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span class=active>Agenda</span><span>Bilans</span><span>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Agenda</strong><dl><div><dt>Mercredi · 18 h 30</dt><dd>Entraînement U17</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Samedi · 15 h</dt><dd>Match à domicile</dd></div></dl></div>
+            <figure class="tour-visual tour-visual--android-tablet">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-agenda.webp" alt="Agenda de l’éducateur" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>Tablette Android</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-reports">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Passe de l’analyse à la prochaine séance</h3><p>Retrouve la préparation du match et reprends une priorité du bilan à l’entraînement.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span class=active>Bilans</span><span>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Bilans</strong><dl><div><dt>Bilan du match</dt><dd>Relance difficile sous pression</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Priorité de la prochaine séance</dt><dd>Relancer avec un appui axial</dd></div></dl></div>
+            <figure class="tour-visual tour-visual--windows">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-reports.webp" alt="Éditeur de bilan" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>PC Windows</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-roster">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Suis les joueurs de ton équipe</h3><p>Consulte les présences et le temps de jeu depuis la fiche de chaque joueur.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span class=active>Votre effectif</span><span>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Votre effectif</strong><dl><div><dt>Présences aux séances</dt><dd>6 sur 8 ce mois-ci</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Temps de jeu</dt><dd>72 minutes au dernier match</dd></div></dl></div>
+            <figure class="tour-visual tour-visual--android-tablet">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-roster.webp" alt="Suivi de l’effectif" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>Tablette Android</figcaption>
+            </figure>
           </div>
         </div>
         <div class="club-view" id="app-view-club">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Retrouve les documents partagés</h3><p>Consulte les ressources que les éducateurs autorisés ont partagées avec le club.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span class=active>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Club</strong><dl><div><dt>Séance · U17</dt><dd>Relancer sous pression</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Bilan · Seniors</dt><dd>Retour sur le dernier match</dd></div></dl></div>
+            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span class=active>Club</span><span>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Club · exemple illustré</strong><dl><div><dt>Séance · U17</dt><dd>Relancer sous pression</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Bilan · Seniors</dt><dd>Retour sur le dernier match</dd></div></dl></div>
           </div>
         </div>
         <div class="club-view" id="app-view-responsable">
           <div class="tour-panel">
             <div class="tour-copy"><h3>Coordonne la semaine du club</h3><p>Organise les vestiaires, les déplacements et les réunions pour les équipes concernées.</p></div>
-            <div class="tour-visual"><div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><div class="tour-interface"><aside aria-hidden="true"><b>cruza<span>.</span></b><span>Accueil</span><span>Match</span><span>Animations</span><span>Séances</span><span>Agenda</span><span>Bilans</span><span>Votre effectif</span><span>Club</span><span class=active>Responsable</span></aside><div class="tour-workspace"><header>Club de démonstration</header><div class="tour-screen-content"><strong>Responsable</strong><dl><div><dt>Match U17 · Samedi</dt><dd>Vestiaires 1 et 3</dd></div></div></div></div></div><div class="tour-device-base" aria-hidden="true"></div></div><div><dt>Déplacement Seniors · Dimanche</dt><dd>1 minibus · 2 voitures</dd></div></dl></div>
+            <figure class="tour-visual tour-visual--imac">
+              <div class="tour-device"><div class="tour-camera" aria-hidden="true"></div><div class="tour-display"><img src="./capture-responsable.webp" alt="Espace Responsable en mode démonstration" loading="lazy" decoding="async"></div></div>
+              <div class="tour-device-base" aria-hidden="true"></div>
+              <figcaption>iMac</figcaption>
+            </figure>
           </div>
         </div>
       </fieldset>
     </section>
     <section class="offers wrap" id="offres" aria-labelledby="offers-title">
-      <h2 id="offers-title">Choisir mon offre</h2>
+      <h2 id="offers-title">Choisir <em>mon offre.</em></h2>
       <fieldset class="offer-pick"><legend class="sr-only">Pour qui ?</legend>
         <label><input type="radio" name="offre" value="club" checked>Version club</label>
         <label><input type="radio" name="offre" value="educateur">Version éducateur</label>
