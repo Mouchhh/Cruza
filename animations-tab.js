@@ -365,6 +365,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 wzNext.onclick=()=>{
   if(stage<3)return setStage(stage+1);
   $('simple-sequence-save').click();
+  // Une fois enregistrée, on revient à l'accueil des animations (la liste), pas à une page de plus.
+  if(simpleState.sequenceId){window.tacticFullscreen?.close();setEditing(false);}
  };
  // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par le séquençage.
  let wasOpen=false;

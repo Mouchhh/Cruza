@@ -385,3 +385,5 @@ html body .sq-tray{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
  #simple-board.wz-3 .sq-playtoggle .sq-lab{display:none}
  #simple-board.wz-3 .sq-playtoggle .sq-ico{width:46px;height:46px}
 }
+/* Plus de page « Consignes de l'animation » : on enregistre, puis on revient à la liste. */
+body.simple-mode #terrain-next{display:none!important}
