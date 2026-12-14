@@ -1,0 +1,13 @@
+{
+  "name": "dawn-rain-7e8d",
+  "compatibility_date": "2026-12-14",
+  "routes": [
+    { "pattern": "cruza.fr", "custom_domain": true },
+    { "pattern": "www.cruza.fr", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./vitrine-production",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

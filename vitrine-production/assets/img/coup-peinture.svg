@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 160" preserveAspectRatio="none">
+  <defs>
+    <!-- Bords irréguliers, corps plein -->
+    <filter id="bord" x="-4%" y="-30%" width="108%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="4" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- Poils secs en fin de trait -->
+    <filter id="sec" x="-4%" y="-30%" width="108%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.003 0.6" numOctaves="2" seed="4" result="s"/>
+      <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.1" result="stries"/>
+      <feComposite in="SourceGraphic" in2="stries" operator="in"/>
+    </filter>
+  </defs>
+  <g fill="#FF4530">
+    <!-- Corps du trait : attaque arrondie à gauche, légère courbe -->
+    <path filter="url(#bord)" d="M30 92 C 28 62, 70 44, 150 40 C 330 32, 560 30, 790 36 C 850 38, 880 44, 884 70
+      C 888 104, 860 118, 790 122 C 560 130, 320 132, 150 128 C 70 126, 32 116, 30 92 Z"/>
+    <!-- Sortie du pinceau, effet sec -->
+    <path filter="url(#sec)" d="M780 40 C 860 40, 930 46, 968 58 C 990 66, 992 84, 975 96 C 940 112, 870 120, 780 122 Z"/>
+  </g>
+</svg>

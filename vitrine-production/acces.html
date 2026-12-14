@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essai gratuit de 15 jours · Cruza</title>
+  <!-- Partage (réseaux, messageries). Après la mise en ligne, remplacer le chemin de l’image par l’adresse complète (voir README). -->
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" href="assets/img/cruza-symbole-B-bleu.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261208t">
+  <script src="assets/config.js?v=7"></script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="nav__logo" href="index.html" aria-label="Cruza, accueil">
+        <img src="assets/img/cruza-logo-horizontal-B-bleu.svg" alt="Cruza" width="122" height="36">
+      </a>
+      <nav class="nav__links" aria-label="Navigation principale">
+        <a href="fonctionnalites.html">Fonctionnalités</a>
+        <a href="index.html#clubs">Pour les clubs</a>
+      </nav>
+      <a class="btn btn--primary btn--small" href="acces.html">Essayer gratuitement</a>
+    </div>
+  </header>
+
+<main class="reading wrap" id="contenu"><h1>Essaie Cruza gratuitement pendant 15&nbsp;jours</h1>
+<p>L’essai s’adresse aux éducateurs et aux responsables de club. Laisse ton e-mail dans le formulaire&nbsp;: on te recontacte pour ouvrir ton accès.</p>
+<p>Ton e-mail et ton rôle servent à traiter ta demande. Le club est facultatif. Tu peux retirer ton consentement. <a href="confidentialite.html">Lire la politique de confidentialité</a>.</p>
+<fieldset id="preview-fields" disabled>
+  <legend>Aperçu du formulaire</legend>
+  <label>E-mail <input type="email" placeholder="nom@exemple.fr"></label>
+  <label>Ton rôle <select><option>Choisir</option><option>Éducateur</option><option>Responsable de club</option></select></label>
+  <label>Club (facultatif) <input type="text"></label>
+  <label class="agreement"><input type="checkbox"> J’accepte que Cruza utilise ces informations pour me recontacter au sujet de mon essai gratuit.</label>
+</fieldset>
+<p id="access-status" role="status">Les demandes ouvriront prochainement.</p>
+<a id="access-form" class="btn btn--primary" hidden>Ouvrir le formulaire</a>
+<script>
+  const params = new URLSearchParams(location.search);
+  const profile = params.get("profil");
+  const teams = params.get("equipes");
+  const showTeams = profile === "club" && ["1","2-5","6-10","11+"].includes(teams);
+  const paths = {
+    club: ["Demander une démo pour mon club", "Laisse ton e-mail pour échanger sur les besoins de tes éducateurs.", "Responsable de club"],
+    educateur: ["Tester Cruza avec mon équipe", "Laisse ton e-mail : on te recontacte pour lancer tes 15 jours d’essai gratuit.", "Éducateur"]
+  };
+  if (Object.hasOwn(paths, profile)) {
+    const [title, intro, role] = paths[profile];
+    const heading = document.querySelector("main h1");
+    heading.textContent = title;
+    heading.nextElementSibling.textContent = intro;
+    if (showTeams) heading.nextElementSibling.textContent += " Nombre d’équipes indiqué : " + teams + ".";
+    document.title = title + " · Cruza";
+    document.querySelector("#preview-fields select").value = role;
+  }
+  const formUrl = window.CRUZA_CONFIG?.TALLY_URL?.trim();
+  if (formUrl) {
+    const link = document.getElementById("access-form");
+    const destination = new URL(formUrl);
+    if (Object.hasOwn(paths, profile)) destination.searchParams.set("profil", profile);
+    if (showTeams) destination.searchParams.set("equipes", teams);
+    link.href = destination.href;
+    link.hidden = false;
+    document.getElementById("preview-fields").hidden = true;
+    document.getElementById("access-status").hidden = true;
+  }
+</script></main>  <footer class="footer"><div class="wrap footer__inner">
+    <a href="index.html"><img src="assets/img/cruza-logo-horizontal-B-bleu.svg" alt="Accueil Cruza" width="92"></a>
+    <ul class="footer__legal"><li><a href="mentions-legales.html">Mentions légales</a></li><li><a href="confidentialite.html">Confidentialité</a></li></ul>
+  </div></footer>
+</body></html>
