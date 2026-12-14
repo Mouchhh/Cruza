@@ -325,7 +325,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const titles=['De quelle situation part-on ?','Que se passe-t-il ensuite ?','Comment s’appelle cette animation ?'];
  const subtitles=['Place les joueurs et le ballon comme au début de l’action.','','Donne-lui un nom et choisis sa phase de jeu.'];
  const backLabels=['','← Placement','← Séquencer'];
- const nextLabels=['C’est placé','Terminé',''];
+ const nextLabels=['C’est placé','Terminé','Enregistrer l’animation'];
  // Pastilles de phase (remplacent la liste déroulante sur la page Enregistrer).
  const chipsBox=mk('div','sq-phase-chips');chipsBox.setAttribute('role','radiogroup');chipsBox.setAttribute('aria-label','Phase de jeu');
  phaseLabel.after(chipsBox);
@@ -344,8 +344,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(subtitles[n-1])wizard.append(mk('span','sq-sub',subtitles[n-1]));
   const bars=mk('span','sq-progress');for(let k=1;k<=3;k++)bars.append(mk('i',k<=n?'on':''));wizard.append(bars);
   wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];
-  wzNext.replaceChildren();if(n<3){const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
-  wzNext.hidden=n===3;
+  wzNext.replaceChildren();{const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
   if(n===3)paintPhaseChips();
   if(n===1)$('custom-move').click();
   else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
@@ -353,8 +352,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
  wzBack.onclick=()=>setStage(stage-1);
- wzNext.onclick=()=>{
+wzNext.onclick=()=>{
   if(stage<3)return setStage(stage+1);
+  $('simple-sequence-save').click();
  };
  // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par le séquençage.
  let wasOpen=false;
@@ -368,7 +368,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  const fitItems=()=>[wizard,board.querySelector(':scope>.simple-library-panel'),stepHint,viewport,dock];
  function fitPitch(){
   if(!board.classList.contains('tactic-fs'))return;
-  const shown=fitItems().filter(e=>e&&e.getClientRects().length&&e!==viewport);
+  const wide=board.classList.contains('wz-3')&&matchMedia('(min-width:640px)').matches;
+  const shown=fitItems().filter(e=>e&&e.getClientRects().length&&e!==viewport&&!(wide&&e.classList.contains('simple-library-panel')));
   const count=shown.length+1;
   const used=shown.reduce((sum,e)=>sum+e.offsetHeight,0)+10*(count-1)+6;
   board.style.setProperty('--sq-extra',used+'px');

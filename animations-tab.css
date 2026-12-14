@@ -362,3 +362,21 @@ html body .sq-tray{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 .sq-dock button:focus,.sq-dock button:focus-visible,.sq-nav button:focus{outline:none!important}
 .sq-dock button:focus-visible .sq-ico{outline:3px solid #8fa9d6;outline-offset:2px}
 .sq-dock .sq-phase-chip:focus-visible,.sq-nav button:focus-visible{outline:3px solid #8fa9d6!important;outline-offset:2px}
+/* Page 3 : le bouton vert du bas enregistre ; celui de la carte disparaît. */
+#simple-board.wz-3 #simple-sequence-save{display:none!important}
+/* Page 3 sur écran large : terrain à gauche (grand), nom + phase à droite. */
+@media (min-width:640px){
+ html body #simple-board#simple-board.tactic-fs.wz-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)!important;column-gap:16px;align-content:start;justify-items:stretch}
+ html body #simple-board#simple-board.tactic-fs.wz-3>.animation-wizard{grid-column:1/-1}
+ html body #simple-board#simple-board.tactic-fs.wz-3>.simple-library-panel{grid-column:2;grid-row:2;align-self:start;margin-top:12px}
+ html body #simple-board#simple-board.tactic-fs.wz-3>.simple-layout{grid-column:1;grid-row:2;width:100%!important}
+ html body #simple-board#simple-board.tactic-fs.wz-3 #simple-pitch{width:calc(min(50vw - 28px,(100dvh - 92px - var(--sq-extra,200px)) * .8095) * var(--fs-zoom))!important}
+ html body.landscape-mode #simple-board#simple-board.tactic-fs.wz-3 #simple-pitch{width:calc(min(50vw - 28px,(100dvh - 92px - var(--sq-extra,200px)) * 1.2353) * var(--fs-zoom))!important}
+}
+/* Téléphone, page 3 : carte plus compacte pour laisser de la place au terrain. */
+@media (max-width:639px){
+ #simple-board.wz-3 .animation-wizard .sq-sub{display:none}
+ #simple-board.wz-3 .sq-phase-chip{font-size:.78rem!important;padding:0 9px!important;min-height:38px!important}
+ #simple-board.wz-3 .sq-phase-chips{gap:5px}
+ html body #simple-board#simple-board.tactic-fs.wz-3>.simple-library-panel{padding:10px!important;gap:6px!important}
+}
