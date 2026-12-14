@@ -214,3 +214,37 @@ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pi
 }
 #simple-board .animation-edit-tools .animation-playback-options{display:grid;gap:8px;align-items:stretch}
 #simple-board .animation-edit-tools .animation-playback-options button{border-radius:8px;white-space:normal}
+
+/* ===== Éditeur guidé : 1 Placement · 2 Mouvements · 3 Enregistrer ===== */
+.animation-wizard,.animation-wizard-nav{display:none}
+#simple-board.tactic-fs>.animation-wizard{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1;grid-row:1;width:100%;max-width:760px;margin:0 auto}
+.animation-wizard-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 6px;border:2px solid #cbd8e7;border-radius:12px;background:#fff;color:#526b88;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.animation-wizard-num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e3eaf4;color:#142d50;font-size:.75rem}
+.animation-wizard-tab[aria-current="step"]{border-color:#2855a2;background:#2855a2;color:#fff}
+.animation-wizard-tab[aria-current="step"] .animation-wizard-num{background:#fff;color:#2855a2}
+.animation-wizard-tab.is-done .animation-wizard-num{background:#247342;color:#fff}
+html body #simple-board.tactic-fs>.simple-layout{grid-row:3!important}
+html body #simple-board.tactic-fs>.simple-library-panel{grid-column:1;grid-row:2;width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}
+#simple-board.tactic-fs .animation-wizard-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px auto 0;width:100%;max-width:560px}
+#simple-board.tactic-fs .animation-wizard-nav button{min-height:50px;font-size:.95rem;font-weight:700;border-radius:12px;white-space:normal}
+#simple-board.tactic-fs .animation-wizard-nav .animation-wizard-next{grid-column:2}
+#simple-board.tactic-fs .animation-wizard-nav .animation-wizard-back[hidden]{display:none}
+#simple-board.tactic-fs .animation-wizard-nav .animation-wizard-back[hidden]+.animation-wizard-next{grid-column:1/-1}
+@media(min-width:768px){#simple-board.tactic-fs .animation-wizard-nav{grid-column:2;grid-row:3}}
+/* Étape 1 : le terrain, les adversaires, la vue, Annuler / Rétablir / Réinitialiser. */
+#simple-board.tactic-fs.wz-1>.simple-library-panel,#simple-board.tactic-fs.wz-2>.simple-library-panel,
+#simple-board.tactic-fs.wz-1 #animation-play,#simple-board.tactic-fs.wz-1 #animation-pause,#simple-board.tactic-fs.wz-1 #animation-restart,
+#simple-board.tactic-fs.wz-1 .animation-playbar>.simple-annotation-box,#simple-board.tactic-fs.wz-1 .animation-panel-title,
+#simple-board.tactic-fs.wz-1 .animation-steps,#simple-board.tactic-fs.wz-1 .animation-steps-hint,#simple-board.tactic-fs.wz-1 .animation-playback-options,
+/* Étape 3 : seulement le nom, la phase et Enregistrer ; le terrain reste pour relire. */
+#simple-board.tactic-fs.wz-3 .animation-edit-tools,#simple-board.tactic-fs.wz-3 .animation-steps-hint,#simple-board.tactic-fs.wz-3 .animation-playbar>.simple-annotation-box{display:none!important}
+/* La barre d'étapes et le bouton « Valider » prennent de la place : le terrain rétrécit d'autant. */
+@media(min-width:768px){
+ html body #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 235px) * .8095) * var(--fs-zoom))!important}
+ html body.landscape-mode #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 235px) * 1.2353) * var(--fs-zoom))!important}
+ html body.animation-half:not(.landscape-mode) #simple-board.tactic-fs #simple-pitch{width:calc(min(100cqw,(100dvh - 235px) * 1.619) * var(--fs-zoom))!important}
+}
+@media(max-width:480px){
+ #simple-board.tactic-fs>.animation-wizard{gap:4px;max-width:100%}
+ .animation-wizard-tab{flex-direction:column;gap:2px;min-height:52px;padding:4px 2px;font-size:.74rem;min-width:0}
+}

@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!history||controls.querySelector('.animation-edit-history'))return;
   const row=el('div','animation-edit-history');
   row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
-  row.append(history);editTools.prepend(row);
+  row.append(history,$('simple-reset'));editTools.prepend(row);
  }
  arrangeTools();requestAnimationFrame(arrangeTools);
  $('custom-arrow').hidden=true;
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  controls.append($('animation-restart'));
  const reset=$('simple-reset');
  reset.textContent='Réinitialiser';
- playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'),reset);
+ playback.append($('animation-step'),$('animation-speed').closest('label'),$('animation-status'));
  const steps=el('div','animation-steps');
  steps.setAttribute('role','group');steps.setAttribute('aria-label','Construire la séquence');
  const stepHint=el('p','hint animation-steps-hint');
@@ -242,5 +242,42 @@ document.addEventListener('DOMContentLoaded',()=>{
  },true);
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
+ // Éditeur en grand guidé : 1) placer les joueurs, 2) tracer les mouvements, 3) nommer, ranger et enregistrer.
+ const wizard=el('div','animation-wizard'),wizardNav=el('div','animation-wizard-nav');
+ wizard.setAttribute('role','group');wizard.setAttribute('aria-label','Étapes de création');
+ let stage=2;
+ const stageButtons=['Placement','Mouvements','Enregistrer'].map((name,i)=>{
+  const b=el('button','animation-wizard-tab');b.type='button';
+  b.append(el('span','animation-wizard-num',String(i+1)),el('span','',name));
+  b.onclick=()=>setStage(i+1);wizard.append(b);return b;
+ });
+ const wzBack=el('button','export animation-wizard-back'),wzNext=el('button','primary animation-wizard-next');
+ wzBack.type=wzNext.type='button';wizardNav.append(wzBack,wzNext);
+ board.prepend(wizard);viewport.after(wizardNav);
+ const backLabels=['','← Revoir le placement','← Revoir les mouvements'];
+ const nextLabels=['Valider le placement →','Terminer · nommer l’animation →','Consignes de l’animation →'];
+ function setStage(n){
+  const before=stage;stage=n;
+  for(const c of ['wz-1','wz-2','wz-3'])board.classList.remove(c);board.classList.add('wz-'+n);
+  stageButtons.forEach((b,i)=>{b.setAttribute('aria-current',i+1===n?'step':'false');b.classList.toggle('is-done',i+1<n);});
+  wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];wzNext.textContent=nextLabels[n-1];
+  if(n===1)$('custom-move').click();
+  else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
+  if(n===3){stopAnimation(true);requestAnimationFrame(()=>$('simple-sequence-name').focus());}
+  requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ }
+ wzBack.onclick=()=>setStage(stage-1);
+ wzNext.onclick=()=>{
+  if(stage<3)return setStage(stage+1);
+  window.tacticFullscreen?.close();workspaceFlows.terrain.go(1); // les consignes sont la page suivante de l'animation
+ };
+ // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par les mouvements.
+ let wasOpen=false;
+ new MutationObserver(()=>{
+  const now=body.classList.contains('tactic-fs-open')&&body.classList.contains('simple-mode');
+  if(now&&!wasOpen){const filled=!!simpleState.sequenceId||simpleState.customSteps?.some(a=>a.length);setStage(filled?2:1);}
+  wasOpen=now;
+ }).observe(body,{attributes:true,attributeFilter:['class']});
+ setStage(2);
  syncPhase();syncNavigation();
 });
