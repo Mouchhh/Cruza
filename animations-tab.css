@@ -350,3 +350,4 @@ html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-
 .sq-tools{justify-content:center;gap:6px}
 #simple-board.tactic-fs>.animation-wizard .sq-sub{font-size:.85rem;color:#526b88}
 .sq-tools{flex-wrap:nowrap}
+.sq-nav button[hidden]{display:none!important}

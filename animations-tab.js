@@ -325,7 +325,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const titles=['De quelle situation part-on ?','Que se passe-t-il ensuite ?','Comment s’appelle cette animation ?'];
  const subtitles=['Place les joueurs et le ballon comme au début de l’action.','','Donne-lui un nom et choisis sa phase de jeu.'];
  const backLabels=['','← Placement','← Séquencer'];
- const nextLabels=['C’est placé','Terminé','Ajouter les consignes →'];
+ const nextLabels=['C’est placé','Terminé',''];
  // Pastilles de phase (remplacent la liste déroulante sur la page Enregistrer).
  const chipsBox=mk('div','sq-phase-chips');chipsBox.setAttribute('role','radiogroup');chipsBox.setAttribute('aria-label','Phase de jeu');
  phaseLabel.after(chipsBox);
@@ -345,6 +345,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const bars=mk('span','sq-progress');for(let k=1;k<=3;k++)bars.append(mk('i',k<=n?'on':''));wizard.append(bars);
   wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];
   wzNext.replaceChildren();if(n<3){const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
+  wzNext.hidden=n===3;
   if(n===3)paintPhaseChips();
   if(n===1)$('custom-move').click();
   else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
@@ -354,7 +355,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  wzBack.onclick=()=>setStage(stage-1);
  wzNext.onclick=()=>{
   if(stage<3)return setStage(stage+1);
-  window.tacticFullscreen?.close();workspaceFlows.terrain.go(1); // les consignes sont la page suivante de l'animation
  };
  // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par le séquençage.
  let wasOpen=false;
