@@ -318,3 +318,24 @@ html body #simple-board.tactic-fs.wz-3 #simple-sequence-save{width:100%;min-heig
 #simple-board.wz-3{--sq-extra:392px}
 #simple-board.wz-3{--sq-extra:404px}
 #simple-board.tactic-fs.wz-3 .sq-phase-chips{gap:5px}
+
+/* Croix de suppression sur le mouvement choisi. */
+.sq-dotwrap{position:relative;display:inline-flex;margin-left:16px}
+.sq-dock .sq-dotwrap>.sq-dot{margin-left:0}
+.sq-dock .sq-dotwrap>.sq-x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border-radius:50%;border:2px solid #f2f5fa;background:#b42318;color:#fff;font-size:.65rem;line-height:1;display:grid;place-items:center}
+/* Affichage : étape 1 seulement. Lecture : étape 2 seulement. */
+#simple-board.wz-2 .sq-display,#simple-board.wz-3 .sq-display,#simple-board.wz-1 .sq-playopt,#simple-board.wz-3 .sq-playopt{display:none!important}
+/* En-tête plus visuel. */
+#simple-board.tactic-fs>.animation-wizard{display:grid;gap:2px;text-align:center}
+#simple-board.tactic-fs>.animation-wizard small{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2855a2}
+#simple-board.tactic-fs>.animation-wizard strong{display:block;min-width:0;padding:0;margin:0;background:none;color:#142d50;font-size:1.15rem;border-radius:0}
+.sq-progress{display:flex;gap:5px;justify-content:center;margin-top:3px}
+.sq-progress i{width:44px;height:5px;border-radius:3px;background:#d3deec}
+.sq-progress i.on{background:#2855a2}
+/* Terrain en carte, icônes colorées. */
+html body #simple-board#simple-board.tactic-fs .simple-pitch-viewport #simple-pitch{border-radius:12px;box-shadow:0 6px 18px #142d5026}
+.sq-ico{color:#2855a2;box-shadow:0 1px 3px #142d5018}
+.sq-undo .sq-ico,.sq-redo .sq-ico{color:#142d50}
+.sq-reset .sq-ico{color:#b45309}
+.sq-playtoggle .sq-ico{color:#fff;box-shadow:0 4px 12px #2855a255}
+html body #simple-board .sq-dock .sq-dotwrap>.sq-x{top:-6px;right:-6px;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;padding:0;font-size:.7rem;box-shadow:0 1px 4px #0003}

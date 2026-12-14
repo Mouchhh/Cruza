@@ -194,13 +194,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    const move=chip(String(i+1),()=>goStep(i),'sq-dot');move.setAttribute('aria-label','Mouvement '+(i+1));
    move.dataset.moveKey=String(i);
    move.setAttribute('aria-pressed',String(editingMove&&index===i));
-   navigation.append(move);
+   const wrap=el('span','sq-dotwrap');wrap.append(move);
+   if(editingMove&&index===i&&!(timeline.length===1&&!hasMoves)){const x=chip('✕',deleteStep,'sq-x');x.setAttribute('aria-label','Supprimer le mouvement '+(i+1));x.title='Supprimer ce mouvement';x.dataset.moveKey='delete';wrap.append(x);}
+   navigation.append(wrap);
   });
-  const clear=chip('Supprimer le mouvement '+(index+1),deleteStep,'animation-step-clear');
-  clear.hidden=!editingMove||(timeline.length===1&&!hasMoves);
-  advance.dataset.moveKey='advance';
+    advance.dataset.moveKey='advance';
   const row=el('div','sq-timeline');row.append(navigation,advance);
-  steps.replaceChildren(row,clear);
+  steps.replaceChildren(row);
   if(recentFocus)steps.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
  }
  const toolsBefore=renderCustomTools;
@@ -248,6 +248,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const mk=(tag,cls,text)=>el(tag,cls,text),btn=(label,cls,onclick)=>{const b=el('button',cls,label);b.type='button';if(onclick)b.onclick=onclick;return b;};
  const dock=mk('div','sq-dock');
  const ICONS={
+  sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
   reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
@@ -273,7 +274,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  roundify(undoBtn,'undo','Annuler','sq-undo');undoBtn.setAttribute('aria-label','Annuler la dernière action');
  roundify(redoBtn,'redo','Rétablir','sq-redo');redoBtn.setAttribute('aria-label','Rétablir l’action annulée');
  const resetBtn=roundify($('simple-reset'),'reset','Remettre à zéro','sq-reset');resetBtn.setAttribute('aria-label','Remettre le terrain à zéro');
- const drawBtn=roundify(btn('','sq-draw sq-tray-button'),'pencil','Dessiner'),displayBtn=roundify(btn('','sq-display sq-tray-button'),'eye','Affichage');
+ const drawBtn=roundify(btn('','sq-draw sq-tray-button'),'pencil','Dessiner'),displayBtn=roundify(btn('','sq-display sq-tray-button'),'eye','Affichage'),playOptBtn=roundify(btn('','sq-playopt sq-tray-button'),'sliders','Lecture');
  // Un seul bouton Voir / Pause à la place de « Lire », « Pause » et « Ce mouvement ».
  const playBtn=btn('','sq-tool sq-playtoggle');
  const nativePlay=$('animation-play'),nativePause=$('animation-pause'),holder=mk('div','sq-native');holder.hidden=true;
@@ -287,7 +288,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  playBtn.onclick=()=>{if(!nativePause.disabled)nativePause.click();else nativePlay.click();};
  new MutationObserver(paintPlay).observe(nativePause,{attributes:true,attributeFilter:['disabled']});
  paintPlay();
- toolRow.append(historyBox,resetBtn,drawBtn,displayBtn,playBtn);
+ toolRow.append(historyBox,resetBtn,drawBtn,displayBtn,playOptBtn,playBtn);
  const wzBack=btn('','animation-wizard-back'),wzNext=btn('','animation-wizard-next'),nav=mk('div','sq-row sq-nav');
  nav.append(wzBack,wzNext);
  dock.append(steps,toolRow,nav,holder);
@@ -305,21 +306,23 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(clearDraw){clearDraw.textContent='Effacer le dessin';zoneBox?.append(clearDraw);}
  const speedLabel=$('animation-speed').closest('label');
  const moveOnly=btn('▶ Voir seulement ce mouvement','export',()=>{openTray(null);$('animation-step').click();});
- const trayDisplay=tray('Affichage et lecture','sq-tray-display',$('simple-opponents'),orientation,viewLabel,speedLabel,moveOnly,$('animation-restart'));
+ const trayDisplay=tray('Affichage du terrain','sq-tray-display',$('simple-opponents'),orientation,viewLabel);
+ const trayPlay=tray('Options de lecture','sq-tray-play',speedLabel,moveOnly,$('animation-restart'));
  $('animation-restart').textContent='↶ Revenir au départ';
- const trays=[trayDraw,trayDisplay];
+ const trays=[trayDraw,trayDisplay,trayPlay];
  function openTray(which){
   for(const t of trays)t.hidden=t!==which;
-  drawBtn.setAttribute('aria-expanded',String(which===trayDraw));displayBtn.setAttribute('aria-expanded',String(which===trayDisplay));
+  drawBtn.setAttribute('aria-expanded',String(which===trayDraw));displayBtn.setAttribute('aria-expanded',String(which===trayDisplay));playOptBtn.setAttribute('aria-expanded',String(which===trayPlay));
  }
  drawBtn.onclick=()=>openTray(trayDraw.hidden?trayDraw:null);
  displayBtn.onclick=()=>openTray(trayDisplay.hidden?trayDisplay:null);
+ playOptBtn.onclick=()=>openTray(trayPlay.hidden?trayPlay:null);
  // Un outil choisi : la fenêtre se ferme pour laisser tracer.
  zoneBox?.addEventListener('click',event=>{if(event.target.closest('.pitch-annotation-tool'))setTimeout(()=>openTray(null),0);});
  if(zoneBox)new MutationObserver(()=>drawBtn.setAttribute('aria-pressed',String(zoneBox.classList.contains('active')))).observe(zoneBox,{attributes:true,attributeFilter:['class']});
  // Les anciennes barres sont vidées : on les masque.
  controls.classList.add('sq-gone');editTools.classList.add('sq-gone');
- const titles=['Placement · place les joueurs et le ballon','Séquencer · crée les mouvements un par un','Enregistrer · donne un nom à l’animation'];
+ const titles=['Place les joueurs','Crée les mouvements','Nomme ton animation'];
  const backLabels=['','← Placement','← Séquencer'];
  const nextLabels=['C’est placé','Terminé','Ajouter les consignes →'];
  // Pastilles de phase (remplacent la liste déroulante sur la page Enregistrer).
@@ -336,7 +339,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  function setStage(n){
   stage=n;openTray(null);
   for(const c of ['wz-1','wz-2','wz-3'])board.classList.remove(c);board.classList.add('wz-'+n);
-  wizard.replaceChildren(mk('strong','',(n)+'/3'),document.createTextNode(' '+titles[n-1]));
+  wizard.replaceChildren(mk('small','','Étape '+n+' sur 3'),mk('strong','',titles[n-1]));
+  const bars=mk('span','sq-progress');for(let k=1;k<=3;k++)bars.append(mk('i',k<=n?'on':''));wizard.append(bars);
   wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];
   wzNext.replaceChildren();if(n<3){const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
   if(n===3)paintPhaseChips();
