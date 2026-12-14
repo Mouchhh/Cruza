@@ -6,7 +6,7 @@ Le test individuel propose 8 € au mois ou 79 € à la saison. Le prix club s'
 
 ## Préparer une instance isolée
 
-1. Utiliser une base Supabase de préproduction avec le schéma multi-clubs, l'espace personnel, la direction et les affiliations déjà installés. Appliquer `supabase/multi-clubs/016-abonnements-test.sql` sur cette instance. Cette migration applique directement les quotas de documents de la bêta.
+1. Utiliser une base Supabase de préproduction avec le schéma multi-clubs, l'espace personnel, la direction et les affiliations déjà installés. Appliquer `supabase/multi-clubs/017-abonnements-test.sql` sur cette instance. Cette migration applique directement les quotas de documents de la bêta.
 2. Sur cette copie de l'application, configurer `club-cloud-config.js` avec le projet et le club de test, puis passer `window.CRUZA_BILLING_TEST` à `true` dans ce fichier. Pour les boutons de la vitrine de test, pointer vers `/index.html?auth=signup&utm_source=site-vitrine` pour l’éducateur et ajouter `&offre=club` pour le bouton Club.
 3. Dans Stripe, utiliser exclusivement un environnement de test. Configurer le portail client pour la facturation, les moyens de paiement et la résiliation en fin de période. Laisser les changements de prix et de quantité désactivés pour ce premier parcours.
 4. Déployer la fonction `cruza-billing` sur ce projet, avec la vérification JWT de la passerelle désactivée pour que Stripe puisse appeler le webhook. La fonction authentifie séparément les requêtes des éducateurs et vérifie la signature cryptographique de Stripe.
