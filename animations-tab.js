@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  tools.hidden=true;
  function arrangeTools(){
   const history=document.querySelector('[data-terrain-history="simple"]');
-  if(!history||controls.querySelector('.animation-edit-history'))return;
+  if(!history||controls.querySelector('.animation-edit-history')||document.querySelector('.sq-dock'))return;
   const row=el('div','animation-edit-history');
   row.setAttribute('role','group');row.setAttribute('aria-label','Corriger l’animation');
   row.append(history,$('simple-reset'));editTools.prepend(row);
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      ? ' Tu peux aussi déplacer les autres joueurs qui bougent au même moment.'
      : ' Glisse un joueur ou le ballon vers sa destination.'
    : ' Place les joueurs et le ballon, puis choisis « Tracer le premier mouvement ».'));
-  const advance=chip(!editingMove?'Tracer le premier mouvement':'Prochain mouvement →',()=>{
+  const advance=chip(!editingMove?'Tracer le premier mouvement':'＋ Nouveau mouvement',()=>{
    if(nextExists){goStep(next);return;}
    $('simple-annotation-off')?.click();
    $('custom-step-add').click();
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    move.setAttribute('aria-pressed',String(editingMove&&index===i));
    navigation.append(move);
   });
-  const clear=chip('Supprimer ce mouvement',deleteStep,'animation-step-clear');
+  const clear=chip('🗑 Supprimer',deleteStep,'animation-step-clear');clear.setAttribute('aria-label','Supprimer ce mouvement');
   clear.disabled=!editingMove||(timeline.length===1&&!hasMoves);
   advance.dataset.moveKey='advance';
   steps.replaceChildren(advance);
@@ -242,28 +242,60 @@ document.addEventListener('DOMContentLoaded',()=>{
  },true);
  const savesBefore=renderSaves;
  renderSaves=function(...args){const value=savesBefore.apply(this,args);paint();return value;};
- // Éditeur en grand guidé : 1) placer les joueurs, 2) tracer les mouvements, 3) nommer, ranger et enregistrer.
- const wizard=el('div','animation-wizard'),wizardNav=el('div','animation-wizard-nav');
- wizard.setAttribute('role','group');wizard.setAttribute('aria-label','Étapes de création');
+ // Éditeur en grand guidé, sans défilement : 1) Placement, 2) Séquencer, 3) Enregistrer.
+ // Tout ce qui sert à l'étape en cours tient sous le terrain (« dock ») ; le reste s'ouvre à la demande.
+ const wizard=el('div','animation-wizard');wizard.setAttribute('aria-live','polite');
+ board.prepend(wizard);
+ const mk=(tag,cls,text)=>el(tag,cls,text),btn=(label,cls,onclick)=>{const b=el('button',cls,label);b.type='button';if(onclick)b.onclick=onclick;return b;};
+ const dock=mk('div','sq-dock');
+ const rowEdit=mk('div','sq-row sq-edit'),rowPlay=playback;rowPlay.classList.add('sq-row','sq-play');
+ const historyBox=document.querySelector('[data-terrain-history="simple"]');historyBox.classList.add('sq-hist');
+ const resetBtn=$('simple-reset');resetBtn.classList.add('sq-reset');resetBtn.textContent='↺ Réinitialiser';
+ const drawBtn=btn('✏ Dessiner','sq-draw sq-tray-button'),displayBtn=btn('⚙ Affichage','sq-display sq-tray-button');
+ rowEdit.append(historyBox,resetBtn,drawBtn,displayBtn);
+ rowPlay.prepend($('animation-play'));$('animation-step').after($('animation-pause'));
+ const wzBack=btn('','export animation-wizard-back'),wzNext=btn('','primary animation-wizard-next'),nav=mk('div','sq-row sq-nav');
+ nav.append(wzBack,wzNext);
+ dock.append(steps,rowEdit,rowPlay,nav);
+ viewport.after(dock);
+ // Fenêtres du bas : « Dessiner » (zones, passes) et « Affichage » (adversaires, orientation, vue, vitesse).
+ function tray(title,cls,...nodes){
+  const t=mk('section','sq-tray '+cls);t.hidden=true;t.setAttribute('aria-label',title);
+  const head=mk('div','sq-tray-head');head.append(mk('strong','',title),btn('Fermer','export sq-tray-close',()=>openTray(null)));
+  t.append(head,...nodes);board.append(t);return t;
+ }
+ const drawHint=mk('p','hint','Touche un outil, puis trace sur le terrain. Touche-le encore pour l’arrêter.');
+ const clearDraw=playback.querySelector('.pitch-annotation-clear')||zoneBox?.querySelector('.pitch-annotation-clear');
+ const trayDraw=tray('Dessiner sur le terrain','sq-tray-draw',drawHint,...(zoneBox?[zoneBox]:[]));
+ if(clearDraw){clearDraw.textContent='Effacer le dessin';zoneBox?.append(clearDraw);}
+ const speedLabel=$('animation-speed').closest('label');
+ const trayDisplay=tray('Affichage et lecture','sq-tray-display',$('simple-opponents'),orientation,viewLabel,speedLabel,$('animation-restart'));
+ $('animation-restart').textContent='↶ Revenir au départ';
+ $('animation-step').textContent='▶ Ce mouvement';
+ const trays=[trayDraw,trayDisplay];
+ function openTray(which){
+  for(const t of trays)t.hidden=t!==which;
+  drawBtn.setAttribute('aria-expanded',String(which===trayDraw));displayBtn.setAttribute('aria-expanded',String(which===trayDisplay));
+ }
+ drawBtn.onclick=()=>openTray(trayDraw.hidden?trayDraw:null);
+ displayBtn.onclick=()=>openTray(trayDisplay.hidden?trayDisplay:null);
+ // Un outil choisi : la fenêtre se ferme pour laisser tracer.
+ zoneBox?.addEventListener('click',event=>{if(event.target.closest('.pitch-annotation-tool'))setTimeout(()=>openTray(null),0);});
+ if(zoneBox)new MutationObserver(()=>drawBtn.setAttribute('aria-pressed',String(zoneBox.classList.contains('active')))).observe(zoneBox,{attributes:true,attributeFilter:['class']});
+ // Les anciennes barres sont vidées : on les masque.
+ controls.classList.add('sq-gone');editTools.classList.add('sq-gone');
+ const titles=['Placement · place les joueurs et le ballon','Séquencer · crée les mouvements un par un','Enregistrer · donne un nom à l’animation'];
+ const backLabels=['','← Placement','← Séquencer'];
+ const nextLabels=['Valider le placement →','Terminer →','Consignes →'];
  let stage=2;
- const stageButtons=['Placement','Mouvements','Enregistrer'].map((name,i)=>{
-  const b=el('button','animation-wizard-tab');b.type='button';
-  b.append(el('span','animation-wizard-num',String(i+1)),el('span','',name));
-  b.onclick=()=>setStage(i+1);wizard.append(b);return b;
- });
- const wzBack=el('button','export animation-wizard-back'),wzNext=el('button','primary animation-wizard-next');
- wzBack.type=wzNext.type='button';wizardNav.append(wzBack,wzNext);
- board.prepend(wizard);viewport.after(wizardNav);
- const backLabels=['','← Revoir le placement','← Revoir les mouvements'];
- const nextLabels=['Valider le placement →','Terminer · nommer l’animation →','Consignes de l’animation →'];
  function setStage(n){
-  const before=stage;stage=n;
+  stage=n;openTray(null);
   for(const c of ['wz-1','wz-2','wz-3'])board.classList.remove(c);board.classList.add('wz-'+n);
-  stageButtons.forEach((b,i)=>{b.setAttribute('aria-current',i+1===n?'step':'false');b.classList.toggle('is-done',i+1<n);});
+  wizard.replaceChildren(mk('strong','',(n)+'/3'),document.createTextNode(' '+titles[n-1]));
   wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];wzNext.textContent=nextLabels[n-1];
   if(n===1)$('custom-move').click();
   else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
-  if(n===3){stopAnimation(true);requestAnimationFrame(()=>$('simple-sequence-name').focus());}
+  if(n===3){stopAnimation(true);requestAnimationFrame(()=>$('simple-sequence-name').focus({preventScroll:true}));}
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
  wzBack.onclick=()=>setStage(stage-1);
@@ -271,7 +303,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(stage<3)return setStage(stage+1);
   window.tacticFullscreen?.close();workspaceFlows.terrain.go(1); // les consignes sont la page suivante de l'animation
  };
- // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par les mouvements.
+ // À l'ouverture en grand : une nouvelle animation commence par le placement ; une animation déjà faite, par le séquençage.
  let wasOpen=false;
  new MutationObserver(()=>{
   const now=body.classList.contains('tactic-fs-open')&&body.classList.contains('simple-mode');
