@@ -4,6 +4,8 @@
  const testMode = mode === "test";
  let panel;
  let requestNumber = 0;
+ let refreshTimer;
+ let refreshAttempts = 0;
  const rpc = (name, body) => clubNetworkRequest('/rest/v1/rpc/cruza_billing_' + name, {
   method: 'POST', body,
  });
@@ -11,7 +13,7 @@
  function openClub(club) {
   if (!flushCoachWorkspace()) throw new Error('Enregistrez votre travail avant de changer d’espace.');
   const url = new URL(location.href);
-  for (const key of ['auth', 'essai', 'offre', 'paiement']) url.searchParams.delete(key);
+  for (const key of ['auth', 'essai', 'offre', 'paiement', 'abonnement']) url.searchParams.delete(key);
   url.searchParams.set('club', club);
   url.hash = '';
   sessionStorage.setItem('vestiaire-private-session:' + clubNetworkBase + '/' + club,
@@ -100,6 +102,7 @@
  }
 
  async function render() {
+  clearTimeout(refreshTimer);
   const turn = ++requestNumber;
   panel?.remove();
   if (!clubNetworkBound() || !clubNetworkClubId) return;
@@ -120,12 +123,25 @@
   status.textContent = plan.paid ? 'Abonnement actif' :
    plan.status === 'existing_club' ? 'Club existant' : 'Aucun abonnement payé confirmé';
   const query = new URLSearchParams(location.search);
-  if (query.has('paiement')) {
+  const target = query.get('abonnement');
+  const confirmed = target === club ? plan.paid :
+   Array.isArray(orders) && orders.some(order => order.club_id === target && !order.pending);
+  if (query.has('paiement') && confirmed) {
+   status.textContent = 'Paiement confirmé · Abonnement actif';
+   const cleanUrl = new URL(location.href);
+   cleanUrl.searchParams.delete('paiement');
+   cleanUrl.searchParams.delete('abonnement');
+   history.replaceState(history.state, '', cleanUrl.href);
+  } else if (query.has('paiement')) {
    const refresh = el('button', 'export', 'Actualiser les droits');
    refresh.type = 'button';
-   refresh.onclick = render;
-   status.textContent += ' · Stripe peut prendre quelques secondes pour confirmer le paiement.';
+   refresh.onclick = () => { refreshAttempts = 0; void render(); };
+   status.textContent = 'Confirmation du paiement par Stripe en attente.';
    panel.append(refresh);
+   if (refreshAttempts < 10) {
+    refreshAttempts++;
+    refreshTimer = setTimeout(render, 3000);
+   }
   }
   panel.append(status);
   if (plan.seats && plan.offer === 'club') panel.append(el('p', '', plan.seats + ' places'));

@@ -171,6 +171,7 @@ Deno.serve(async (req) => {
     if (error) throw error;
 
     resultUrl.searchParams.set("paiement", "confirmation");
+    resultUrl.searchParams.set("abonnement", input.club);
     const metadata = { club: input.club, checkout: draft.id };
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",

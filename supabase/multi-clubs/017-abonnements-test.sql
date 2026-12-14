@@ -1,5 +1,10 @@
 begin;
 
+-- Keep pre-launch personal workspaces on their current terms.
+alter table public.cruza_clubs
+ add column billing_free_quota boolean not null default false;
+alter table public.cruza_clubs alter column billing_free_quota set default true;
+
 create table public.cruza_billing (
  club_id uuid primary key references public.cruza_clubs(id),
  checkout_id uuid not null default gen_random_uuid(),
@@ -216,7 +221,7 @@ declare
  billing public.cruza_billing;
 begin
  if auth.uid() is not null then
-  select trial_owner_id is not null into personal from public.cruza_clubs where id=target;
+  select trial_owner_id is not null and billing_free_quota into personal from public.cruza_clubs where id=target;
   select * into billing from public.cruza_billing where club_id=target;
   if billing.access_until > now() then
    return case when tg_op='DELETE' then old else new end;
