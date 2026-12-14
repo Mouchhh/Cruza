@@ -380,3 +380,8 @@ html body .sq-tray{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
  #simple-board.wz-3 .sq-phase-chips{gap:5px}
  html body #simple-board#simple-board.tactic-fs.wz-3>.simple-library-panel{padding:10px!important;gap:6px!important}
 }
+@media (max-width:639px){
+ #simple-board.wz-3 .sq-phase-chip{padding:0 8px!important;font-size:.76rem!important}
+ #simple-board.wz-3 .sq-playtoggle .sq-lab{display:none}
+ #simple-board.wz-3 .sq-playtoggle .sq-ico{width:46px;height:46px}
+}

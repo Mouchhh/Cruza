@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function paintPhaseChips(){
   chipsBox.replaceChildren();
   for(const [key,label] of [...Object.entries(phases),['',OTHER]]){
-   const c=btn(label.replace(/^Animation /,'').replace(/^./,m=>m.toUpperCase()),'sq-phase-chip',()=>{phase.value=key;phase.dispatchEvent(new Event('change',{bubbles:true}));paintPhaseChips();});
+   const c=btn(label.replace(/^Animation /,'').replace(/^./,m=>m.toUpperCase()).replace(/^Transition /,'Trans. ').replace(/^Autre.*/,'Autre'),'sq-phase-chip',()=>{phase.value=key;phase.dispatchEvent(new Event('change',{bubbles:true}));paintPhaseChips();});
    c.setAttribute('role','radio');c.setAttribute('aria-checked',String(phase.value===key));chipsBox.append(c);
   }
  }
