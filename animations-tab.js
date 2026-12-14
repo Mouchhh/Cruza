@@ -175,34 +175,33 @@ document.addEventListener('DOMContentLoaded',()=>{
      ? ' Tu peux aussi déplacer les autres joueurs qui bougent au même moment.'
      : ' Glisse un joueur ou le ballon vers sa destination.'
    : ' Place les joueurs et le ballon, puis choisis « Tracer le premier mouvement ».'));
-  const advance=chip(!editingMove?'Tracer le premier mouvement':'＋ Nouveau mouvement',()=>{
+  const advance=chip(!editingMove?'Tracer le premier mouvement':'＋',()=>{
    if(nextExists){goStep(next);return;}
    $('simple-annotation-off')?.click();
    $('custom-step-add').click();
    customArrowStep=simpleState.step;
   },'animation-step-add');
   advance.disabled=editingMove&&(next>=12||(!nextExists&&!hasMoves));
+  if(editingMove){advance.classList.add('sq-dot','sq-plus');advance.setAttribute('aria-label','Ajouter un mouvement');}
   const recentFocus=steps.contains(document.activeElement)?document.activeElement.dataset.moveKey:null;
   const navigation=el('div','animation-step-navigation');
   navigation.setAttribute('role','group');navigation.setAttribute('aria-label','Revenir dans la séquence');
-  const start=chip('Départ',()=>$('custom-move').click());
+  const start=chip('Départ',()=>$('custom-move').click(),'sq-start');
   start.setAttribute('aria-pressed',String(!editingMove));start.dataset.moveKey='start';
   navigation.append(start);
   timeline.forEach((actions,i)=>{
    if(!editingMove&&timeline.length===1&&!actions.length)return;
-   const move=chip('Mouvement '+(i+1),()=>goStep(i));
+   const move=chip(String(i+1),()=>goStep(i),'sq-dot');move.setAttribute('aria-label','Mouvement '+(i+1));
    move.dataset.moveKey=String(i);
    move.setAttribute('aria-pressed',String(editingMove&&index===i));
    navigation.append(move);
   });
-  const clear=chip('🗑 Supprimer',deleteStep,'animation-step-clear');clear.setAttribute('aria-label','Supprimer ce mouvement');
-  clear.disabled=!editingMove||(timeline.length===1&&!hasMoves);
+  const clear=chip('Supprimer le mouvement '+(index+1),deleteStep,'animation-step-clear');
+  clear.hidden=!editingMove||(timeline.length===1&&!hasMoves);
   advance.dataset.moveKey='advance';
-  steps.replaceChildren(advance);
-  if(navigation.childElementCount>1)steps.append(navigation);
+  const row=el('div','sq-timeline');row.append(navigation,advance);
+  steps.replaceChildren(row,clear);
   if(recentFocus)steps.querySelector('[data-move-key="'+recentFocus+'"]')?.focus({preventScroll:true});
-  playback.querySelector('.animation-step-clear')?.remove();
-  playback.append(clear);
  }
  const toolsBefore=renderCustomTools;
  renderCustomTools=function(...args){const value=toolsBefore.apply(this,args);paintSteps();return value;};
@@ -248,16 +247,52 @@ document.addEventListener('DOMContentLoaded',()=>{
  board.prepend(wizard);
  const mk=(tag,cls,text)=>el(tag,cls,text),btn=(label,cls,onclick)=>{const b=el('button',cls,label);b.type='button';if(onclick)b.onclick=onclick;return b;};
  const dock=mk('div','sq-dock');
- const rowEdit=mk('div','sq-row sq-edit'),rowPlay=playback;rowPlay.classList.add('sq-row','sq-play');
- const historyBox=document.querySelector('[data-terrain-history="simple"]');historyBox.classList.add('sq-hist');
- const resetBtn=$('simple-reset');resetBtn.classList.add('sq-reset');resetBtn.textContent='↺ Réinitialiser';
- const drawBtn=btn('✏ Dessiner','sq-draw sq-tray-button'),displayBtn=btn('⚙ Affichage','sq-display sq-tray-button');
- rowEdit.append(historyBox,resetBtn,drawBtn,displayBtn);
- rowPlay.prepend($('animation-play'));$('animation-step').after($('animation-pause'));
- const wzBack=btn('','export animation-wizard-back'),wzNext=btn('','primary animation-wizard-next'),nav=mk('div','sq-row sq-nav');
+ const ICONS={
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>'
+ };
+ const svg=name=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[name]+'</svg>';
+ // Bouton rond : une icône, un mot dessous. On garde les vrais boutons (leurs actions et leur état « grisé »).
+ function roundify(button,icon,label,extra=''){
+  button.classList.remove('tool');button.classList.add('sq-tool');if(extra)button.classList.add(extra);
+  button.replaceChildren();
+  const ico=mk('span','sq-ico');ico.innerHTML=svg(icon);
+  button.append(ico,mk('span','sq-lab',label));
+  return button;
+ }
+ const toolRow=mk('div','sq-row sq-tools');
+ const historyBox=document.querySelector('[data-terrain-history="simple"]');
+ const [undoBtn,redoBtn]=historyBox.querySelectorAll('button');
+ historyBox.classList.add('sq-hist');
+ roundify(undoBtn,'undo','Annuler','sq-undo');undoBtn.setAttribute('aria-label','Annuler la dernière action');
+ roundify(redoBtn,'redo','Rétablir','sq-redo');redoBtn.setAttribute('aria-label','Rétablir l’action annulée');
+ const resetBtn=roundify($('simple-reset'),'reset','Remettre à zéro','sq-reset');resetBtn.setAttribute('aria-label','Remettre le terrain à zéro');
+ const drawBtn=roundify(btn('','sq-draw sq-tray-button'),'pencil','Dessiner'),displayBtn=roundify(btn('','sq-display sq-tray-button'),'eye','Affichage');
+ // Un seul bouton Voir / Pause à la place de « Lire », « Pause » et « Ce mouvement ».
+ const playBtn=btn('','sq-tool sq-playtoggle');
+ const nativePlay=$('animation-play'),nativePause=$('animation-pause'),holder=mk('div','sq-native');holder.hidden=true;
+ holder.append(nativePlay,nativePause,$('animation-step'),$('animation-status'));
+ function paintPlay(){
+  const running=!nativePause.disabled;
+  playBtn.replaceChildren();const ico=mk('span','sq-ico');ico.innerHTML=svg(running?'pause':'play');
+  playBtn.append(ico,mk('span','sq-lab',running?'Pause':'Voir'));
+  playBtn.setAttribute('aria-label',running?'Mettre en pause':'Voir l’animation');
+ }
+ playBtn.onclick=()=>{if(!nativePause.disabled)nativePause.click();else nativePlay.click();};
+ new MutationObserver(paintPlay).observe(nativePause,{attributes:true,attributeFilter:['disabled']});
+ paintPlay();
+ toolRow.append(historyBox,resetBtn,drawBtn,displayBtn,playBtn);
+ const wzBack=btn('','animation-wizard-back'),wzNext=btn('','animation-wizard-next'),nav=mk('div','sq-row sq-nav');
  nav.append(wzBack,wzNext);
- dock.append(steps,rowEdit,rowPlay,nav);
+ dock.append(steps,toolRow,nav,holder);
  viewport.after(dock);
+ const rowPlay=playback;playback.hidden=true;
  // Fenêtres du bas : « Dessiner » (zones, passes) et « Affichage » (adversaires, orientation, vue, vitesse).
  function tray(title,cls,...nodes){
   const t=mk('section','sq-tray '+cls);t.hidden=true;t.setAttribute('aria-label',title);
@@ -269,9 +304,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const trayDraw=tray('Dessiner sur le terrain','sq-tray-draw',drawHint,...(zoneBox?[zoneBox]:[]));
  if(clearDraw){clearDraw.textContent='Effacer le dessin';zoneBox?.append(clearDraw);}
  const speedLabel=$('animation-speed').closest('label');
- const trayDisplay=tray('Affichage et lecture','sq-tray-display',$('simple-opponents'),orientation,viewLabel,speedLabel,$('animation-restart'));
+ const moveOnly=btn('▶ Voir seulement ce mouvement','export',()=>{openTray(null);$('animation-step').click();});
+ const trayDisplay=tray('Affichage et lecture','sq-tray-display',$('simple-opponents'),orientation,viewLabel,speedLabel,moveOnly,$('animation-restart'));
  $('animation-restart').textContent='↶ Revenir au départ';
- $('animation-step').textContent='▶ Ce mouvement';
  const trays=[trayDraw,trayDisplay];
  function openTray(which){
   for(const t of trays)t.hidden=t!==which;
@@ -286,13 +321,25 @@ document.addEventListener('DOMContentLoaded',()=>{
  controls.classList.add('sq-gone');editTools.classList.add('sq-gone');
  const titles=['Placement · place les joueurs et le ballon','Séquencer · crée les mouvements un par un','Enregistrer · donne un nom à l’animation'];
  const backLabels=['','← Placement','← Séquencer'];
- const nextLabels=['Valider le placement →','Terminer →','Consignes →'];
+ const nextLabels=['C’est placé','Terminé','Ajouter les consignes →'];
+ // Pastilles de phase (remplacent la liste déroulante sur la page Enregistrer).
+ const chipsBox=mk('div','sq-phase-chips');chipsBox.setAttribute('role','radiogroup');chipsBox.setAttribute('aria-label','Phase de jeu');
+ phaseLabel.after(chipsBox);
+ function paintPhaseChips(){
+  chipsBox.replaceChildren();
+  for(const [key,label] of [...Object.entries(phases),['',OTHER]]){
+   const c=btn(label.replace(/^Animation /,'').replace(/^./,m=>m.toUpperCase()),'sq-phase-chip',()=>{phase.value=key;phase.dispatchEvent(new Event('change',{bubbles:true}));paintPhaseChips();});
+   c.setAttribute('role','radio');c.setAttribute('aria-checked',String(phase.value===key));chipsBox.append(c);
+  }
+ }
  let stage=2;
  function setStage(n){
   stage=n;openTray(null);
   for(const c of ['wz-1','wz-2','wz-3'])board.classList.remove(c);board.classList.add('wz-'+n);
   wizard.replaceChildren(mk('strong','',(n)+'/3'),document.createTextNode(' '+titles[n-1]));
-  wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];wzNext.textContent=nextLabels[n-1];
+  wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];
+  wzNext.replaceChildren();if(n<3){const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
+  if(n===3)paintPhaseChips();
   if(n===1)$('custom-move').click();
   else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
   if(n===3){stopAnimation(true);requestAnimationFrame(()=>$('simple-sequence-name').focus({preventScroll:true}));}

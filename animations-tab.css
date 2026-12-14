@@ -271,3 +271,50 @@ html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-
 @media(max-width:480px){.sq-row button,.sq-hist button{font-size:.76rem}}
 #simple-board .animation-playbar[hidden],#simple-board .animation-edit-tools[hidden]{display:none!important}
 #simple-board .sq-gone{display:none!important}
+
+/* ===== Boutons ronds : une icône, un mot dessous ===== */
+.sq-row button.sq-tool{flex:1 1 0;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#142d50;opacity:1}
+.sq-hist button.sq-tool{border:0;background:none;min-height:0;opacity:1}
+.sq-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid #cbd8e7}
+.sq-lab{font-size:.7rem;font-weight:600;line-height:1.1;color:#526b88;text-align:center}
+.sq-row button.sq-tool:disabled{opacity:.38}
+.sq-playtoggle .sq-ico{width:54px;height:54px;background:#2855a2;border-color:#2855a2;color:#fff}
+.sq-playtoggle .sq-lab{color:#2855a2;font-weight:700}
+.sq-tray-button[aria-expanded="true"] .sq-ico,.sq-draw[aria-pressed="true"] .sq-ico{background:#142d50;border-color:#142d50;color:#fff}
+.sq-tools{align-items:flex-start;gap:2px}
+.sq-hist{display:contents}
+/* Fil des mouvements : Départ, 1, 2, ＋ reliés entre eux. */
+.sq-dock .animation-steps{display:grid!important;justify-items:center;gap:2px;overflow:visible;padding:0}
+.sq-timeline{display:flex;align-items:center;justify-content:center;max-width:100%;overflow-x:auto;padding:2px}
+.sq-timeline .animation-step-navigation{display:flex;align-items:center;flex-wrap:nowrap;gap:0}
+.sq-dock .sq-dot{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:.95rem}
+.sq-dock .sq-start{min-height:38px;border-radius:999px;font-size:.82rem}
+.sq-dock .sq-dot,.sq-dock .sq-start{position:relative;margin-left:16px}
+.sq-dock .sq-start{margin-left:0}
+.sq-dock .animation-step-navigation>.sq-dot::before,.sq-dock .sq-timeline>.sq-plus::before{content:"";position:absolute;right:100%;top:50%;width:16px;height:2px;background:#cbd8e7}
+.sq-dock .sq-timeline>.sq-plus{border-style:dashed;margin-left:16px;font-size:1.3rem}
+.sq-dock .sq-timeline>.sq-plus:disabled{opacity:.35}
+.sq-dock .animation-step-clear{min-height:28px;padding:0 6px;border:0;background:none;color:#b42318;font-size:.8rem;font-weight:600;text-decoration:underline;border-radius:6px}
+.sq-dock .animation-step-clear[hidden]{display:none!important}
+/* Gros bouton vert unique + retour discret. */
+.sq-nav{align-items:stretch}
+.sq-nav button.animation-wizard-next{flex:1 1 auto;min-height:50px;border:0;border-radius:12px;background:#247342;color:#fff;font-size:1rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.sq-nav button.animation-wizard-back{flex:0 0 auto;min-height:50px;padding:0 14px;border:1px solid #cbd8e7;border-radius:12px;background:#fff;color:#142d50;font-size:.85rem;font-weight:600}
+.sq-ico-inline{display:inline-grid}
+/* Qui est visible à chaque étape. */
+#simple-board.wz-1 .sq-playtoggle,#simple-board.wz-1 .sq-draw,#simple-board.wz-2 .sq-reset,
+#simple-board.wz-3 .sq-hist,#simple-board.wz-3 .sq-reset,#simple-board.wz-3 .sq-draw,#simple-board.wz-3 .sq-display{display:none!important}
+/* Page Enregistrer : nom, pastilles de phase, gros bouton Enregistrer. */
+.sq-phase-chips{display:none}
+#simple-board.tactic-fs .animation-phase-field{display:none!important}
+html body #simple-board#simple-board.tactic-fs.wz-3>.simple-library-panel{grid-template-columns:minmax(0,1fr);gap:10px!important;padding:12px!important}
+#simple-board.tactic-fs.wz-3 .sq-phase-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sq-phase-chip{min-height:32px;padding:0 9px;border-radius:999px;border:1px solid #cbd8e7;background:#fff;color:#142d50;font:inherit;font-size:.76rem;font-weight:600;cursor:pointer}
+.sq-phase-chip[aria-checked="true"]{background:#2855a2;border-color:#2855a2;color:#fff}
+html body #simple-board.tactic-fs.wz-3 #simple-sequence-save{width:100%;min-height:48px;height:48px;font-size:1rem;background:#247342;border-color:#247342;color:#fff;border-radius:12px}
+#simple-board.tactic-fs.wz-3 .simple-library-panel .report-actions{display:block}
+#simple-board.wz-1{--sq-extra:262px}
+#simple-board.wz-2{--sq-extra:312px}
+#simple-board.wz-3{--sq-extra:392px}
+#simple-board.wz-3{--sq-extra:404px}
+#simple-board.tactic-fs.wz-3 .sq-phase-chips{gap:5px}
