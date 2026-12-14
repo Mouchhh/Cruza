@@ -351,3 +351,10 @@ html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-
 #simple-board.tactic-fs>.animation-wizard .sq-sub{font-size:.85rem;color:#526b88}
 .sq-tools{flex-wrap:nowrap}
 .sq-nav button[hidden]{display:none!important}
+/* Cibles tactiles confortables */
+.sq-phase-chip{min-height:40px!important}
+html body #simple-board .sq-dock .sq-dot,html body #simple-board .sq-dock .sq-plus,html body #simple-board .sq-dock .sq-start{min-height:40px;min-width:40px}
+/* Tiroir Dessiner : cibles confortables, pas collé au bord */
+html body .sq-tray .pitch-annotation-swatch{width:40px;height:40px;min-width:40px}
+html body .sq-tray .pitch-annotation-clear{min-height:44px;border:1px solid #c7d3e3;border-radius:12px;background:#fff;color:#b42318;text-decoration:none;font-weight:700;padding:0 14px}
+html body .sq-tray{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}

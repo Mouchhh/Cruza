@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!board.classList.contains('tactic-fs'))return;
   const shown=fitItems().filter(e=>e&&e.getClientRects().length&&e!==viewport);
   const count=shown.length+1;
-  const used=shown.reduce((sum,e)=>sum+e.offsetHeight,0)+8*(count-1);
+  const used=shown.reduce((sum,e)=>sum+e.offsetHeight,0)+10*(count-1)+6;
   board.style.setProperty('--sq-extra',used+'px');
  }
  const fitObserver=new ResizeObserver(fitPitch);
