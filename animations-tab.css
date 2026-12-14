@@ -358,3 +358,7 @@ html body #simple-board .sq-dock .sq-dot,html body #simple-board .sq-dock .sq-pl
 html body .sq-tray .pitch-annotation-swatch{width:40px;height:40px;min-width:40px}
 html body .sq-tray .pitch-annotation-clear{min-height:44px;border:1px solid #c7d3e3;border-radius:12px;background:#fff;color:#b42318;text-decoration:none;font-weight:700;padding:0 14px}
 html body .sq-tray{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+/* Anneau de focus : sur le rond de l'icône, jamais un rectangle autour du bouton + mot. */
+.sq-dock button:focus,.sq-dock button:focus-visible,.sq-nav button:focus{outline:none!important}
+.sq-dock button:focus-visible .sq-ico{outline:3px solid #8fa9d6;outline-offset:2px}
+.sq-dock .sq-phase-chip:focus-visible,.sq-nav button:focus-visible{outline:3px solid #8fa9d6!important;outline-offset:2px}
