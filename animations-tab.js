@@ -300,7 +300,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const head=mk('div','sq-tray-head');head.append(mk('strong','',title),btn('Fermer','export sq-tray-close',()=>openTray(null)));
   t.append(head,...nodes);board.append(t);return t;
  }
- const drawHint=mk('p','hint','Touche un outil, puis trace sur le terrain. Touche-le encore pour l’arrêter.');
+ const drawHint=mk('p','hint','Choisis un outil, puis trace une fois sur le terrain : ensuite tu peux de nouveau déplacer les joueurs.');
  const clearDraw=playback.querySelector('.pitch-annotation-clear')||zoneBox?.querySelector('.pitch-annotation-clear');
  const trayDraw=tray('Dessiner sur le terrain','sq-tray-draw',drawHint,...(zoneBox?[zoneBox]:[]));
  if(clearDraw){clearDraw.textContent='Effacer le dessin';zoneBox?.append(clearDraw);}
@@ -377,6 +377,17 @@ document.addEventListener('DOMContentLoaded',()=>{
  for(const e of fitItems())if(e&&e!==viewport)fitObserver.observe(e);
  window.addEventListener('resize',fitPitch);
  new MutationObserver(()=>requestAnimationFrame(fitPitch)).observe(board,{attributes:true,attributeFilter:['class']});
+ // Un dessin terminé : on repasse tout de suite en « déplacer les joueurs » (la gomme reste active pour effacer plusieurs tracés).
+ const countDrawings=()=>Object.values(simpleState.annotations||{}).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0);
+ let drawings=countDrawings();
+ const renderBeforeDrawing=renderSimple;
+ renderSimple=function(...args){
+  const value=renderBeforeDrawing.apply(this,args);
+  const now=countDrawings();
+  if(now>drawings&&zoneBox?.classList.contains('active'))$('simple-annotation-off')?.click();
+  drawings=now;
+  return value;
+ };
  setStage(2);
  syncPhase();syncNavigation();
 });
