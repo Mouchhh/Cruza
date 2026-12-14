@@ -322,7 +322,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(zoneBox)new MutationObserver(()=>drawBtn.setAttribute('aria-pressed',String(zoneBox.classList.contains('active')))).observe(zoneBox,{attributes:true,attributeFilter:['class']});
  // Les anciennes barres sont vidées : on les masque.
  controls.classList.add('sq-gone');editTools.classList.add('sq-gone');
- const titles=['Place les joueurs','Crée les mouvements','Nomme ton animation'];
+ const titles=['De quelle situation part-on ?','Que se passe-t-il ensuite ?','Comment s’appelle cette animation ?'];
+ const subtitles=['Place les joueurs et le ballon comme au début de l’action.','','Donne-lui un nom et choisis sa phase de jeu.'];
  const backLabels=['','← Placement','← Séquencer'];
  const nextLabels=['C’est placé','Terminé','Ajouter les consignes →'];
  // Pastilles de phase (remplacent la liste déroulante sur la page Enregistrer).
@@ -340,6 +341,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   stage=n;openTray(null);
   for(const c of ['wz-1','wz-2','wz-3'])board.classList.remove(c);board.classList.add('wz-'+n);
   wizard.replaceChildren(mk('small','','Étape '+n+' sur 3'),mk('strong','',titles[n-1]));
+  if(subtitles[n-1])wizard.append(mk('span','sq-sub',subtitles[n-1]));
   const bars=mk('span','sq-progress');for(let k=1;k<=3;k++)bars.append(mk('i',k<=n?'on':''));wizard.append(bars);
   wzBack.hidden=n===1;wzBack.textContent=backLabels[n-1];
   wzNext.replaceChildren();if(n<3){const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
@@ -361,6 +363,20 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(now&&!wasOpen){const filled=!!simpleState.sequenceId||simpleState.customSteps?.some(a=>a.length);setStage(filled?2:1);}
   wasOpen=now;
  }).observe(body,{attributes:true,attributeFilter:['class']});
+
+ // Le terrain prend toute la hauteur laissée par le reste (titre, boutons) : mesurée, pas devinée.
+ const fitItems=()=>[wizard,board.querySelector(':scope>.simple-library-panel'),stepHint,viewport,dock];
+ function fitPitch(){
+  if(!board.classList.contains('tactic-fs'))return;
+  const shown=fitItems().filter(e=>e&&e.getClientRects().length&&e!==viewport);
+  const count=shown.length+1;
+  const used=shown.reduce((sum,e)=>sum+e.offsetHeight,0)+8*(count-1);
+  board.style.setProperty('--sq-extra',used+'px');
+ }
+ const fitObserver=new ResizeObserver(fitPitch);
+ for(const e of fitItems())if(e&&e!==viewport)fitObserver.observe(e);
+ window.addEventListener('resize',fitPitch);
+ new MutationObserver(()=>requestAnimationFrame(fitPitch)).observe(board,{attributes:true,attributeFilter:['class']});
  setStage(2);
  syncPhase();syncNavigation();
 });

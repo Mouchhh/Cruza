@@ -228,9 +228,9 @@ html body #simple-board#simple-board.tactic-fs .simple-pitch-viewport{width:100%
 #simple-board.wz-1{--sq-extra:226px}
 #simple-board.wz-2{--sq-extra:306px}
 #simple-board.wz-3{--sq-extra:300px}
-html body #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 114px - var(--sq-extra,260px)) * .8095) * var(--fs-zoom))!important}
-html body.landscape-mode #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 114px - var(--sq-extra,260px)) * 1.2353) * var(--fs-zoom))!important}
-html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 114px - var(--sq-extra,260px)) * 1.619) * var(--fs-zoom))!important}
+html body #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 92px - var(--sq-extra,260px)) * .8095) * var(--fs-zoom))!important}
+html body.landscape-mode #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 92px - var(--sq-extra,260px)) * 1.2353) * var(--fs-zoom))!important}
+html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,680px,(100dvh - 92px - var(--sq-extra,260px)) * 1.619) * var(--fs-zoom))!important}
 /* Dock sous le terrain. */
 .sq-dock{display:grid;gap:8px}
 .sq-row{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;justify-content:center}
@@ -339,3 +339,14 @@ html body #simple-board#simple-board.tactic-fs .simple-pitch-viewport #simple-pi
 .sq-reset .sq-ico{color:#b45309}
 .sq-playtoggle .sq-ico{color:#fff;box-shadow:0 4px 12px #2855a255}
 html body #simple-board .sq-dock .sq-dotwrap>.sq-x{top:-6px;right:-6px;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;padding:0;font-size:.7rem;box-shadow:0 1px 4px #0003}
+
+/* Plus d'espace sur grand écran : le terrain et les boutons s'étalent au centre. */
+html body #simple-board#simple-board.tactic-fs>.simple-layout{width:min(100%,980px)!important}
+html body #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,980px,(100dvh - 92px - var(--sq-extra,260px)) * .8095) * var(--fs-zoom))!important}
+html body.landscape-mode #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,980px,(100dvh - 92px - var(--sq-extra,260px)) * 1.2353) * var(--fs-zoom))!important}
+html body.animation-half:not(.landscape-mode) #simple-board#simple-board.tactic-fs #simple-pitch{width:calc(min(100vw - 24px,980px,(100dvh - 92px - var(--sq-extra,260px)) * 1.619) * var(--fs-zoom))!important}
+.sq-dock{width:100%;max-width:720px;margin:0 auto}
+.sq-row button.sq-tool{flex:0 1 92px}
+.sq-tools{justify-content:center;gap:6px}
+#simple-board.tactic-fs>.animation-wizard .sq-sub{font-size:.85rem;color:#526b88}
+.sq-tools{flex-wrap:nowrap}
