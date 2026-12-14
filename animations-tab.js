@@ -218,15 +218,25 @@ document.addEventListener('DOMContentLoaded',()=>{
  view.append(new Option('Terrain entier','full'),new Option('Moitié adverse','top'),new Option('Notre moitié','bottom'));
  viewLabel.append(view);
  controls.append(viewLabel);
+ // Terrain entier = toujours en paysage ; une moitié de terrain = toujours en portrait. Plus de choix à faire.
+ let savedLandscape=null;
+ function applyOrientation(){
+  if(!body.classList.contains('tactic-fs-open')||!body.classList.contains('simple-mode'))return;
+  if(savedLandscape===null)savedLandscape=body.classList.contains('landscape-mode');
+  const want=!body.classList.contains('animation-half');
+  if(body.classList.contains('landscape-mode')!==want)setLandscape(want);
+ }
+ new MutationObserver(applyOrientation).observe(body,{attributes:true,attributeFilter:['class']});
  function setView(value){
   body.classList.toggle('animation-half',value!=='full');
   body.classList.toggle('animation-half-bottom',value==='bottom');
   view.value=value;
+  applyOrientation();
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
  view.onchange=()=>setView(view.value);
  setView('full');
- document.addEventListener('tactic-fs-closed',()=>setView('full'));
+ document.addEventListener('tactic-fs-closed',()=>{setView('full');if(savedLandscape!==null){setLandscape(savedLandscape);savedLandscape=null;}});
  // « Fermer les zones » retiré : rappuyer sur l'outil de zone actif l'éteint (Placement et Flèches l'éteignent aussi).
  const zoneBox=document.querySelector('#simple-board .simple-annotation-box');
  if(zoneBox){
@@ -306,7 +316,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(clearDraw){clearDraw.textContent='Effacer le dessin';zoneBox?.append(clearDraw);}
  const speedLabel=$('animation-speed').closest('label');
  const moveOnly=btn('▶ Voir seulement ce mouvement','export',()=>{openTray(null);$('animation-step').click();});
- const trayDisplay=tray('Affichage du terrain','sq-tray-display',$('simple-opponents'),orientation,viewLabel);
+ const trayDisplay=tray('Affichage du terrain','sq-tray-display',$('simple-opponents'),viewLabel);
  const trayPlay=tray('Options de lecture','sq-tray-play',speedLabel,moveOnly,$('animation-restart'));
  $('animation-restart').textContent='↶ Revenir au départ';
  const trays=[trayDraw,trayDisplay,trayPlay];
