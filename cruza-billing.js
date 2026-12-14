@@ -1,5 +1,7 @@
 (() => {
- if (window.CRUZA_BILLING_TEST !== true) return;
+ const mode = window.CRUZA_BILLING_MODE;
+ if (mode !== "test" && mode !== "live") return;
+ const testMode = mode === "test";
  let panel;
  let requestNumber = 0;
  const rpc = (name, body) => clubNetworkRequest('/rest/v1/rpc/cruza_billing_' + name, {
@@ -19,7 +21,7 @@
 
  function paymentForm({club, offer, portal, status, turn, newClub = false, pending}) {
   const form = el('form');
-  const submit = el('button', 'export', portal ? 'Gérer mon abonnement test' : 'Payer en mode test');
+  const submit = el('button', 'export', portal ? 'Gérer mon abonnement' : testMode ? 'Payer en mode test' : 'Souscrire');
   submit.type = 'submit';
   const cadence = el('select');
   const seats = el('input');
@@ -89,7 +91,7 @@
     }
     if (turn === requestNumber && clubNetworkBound()) location.assign(destination.href);
    } catch (error) {
-    status.textContent = error.message || 'Le paiement test est indisponible.';
+    status.textContent = error.message || 'Le paiement est indisponible.';
    } finally {
     submit.disabled = false;
    }
@@ -112,7 +114,7 @@
   if (!plan || turn !== requestNumber || !clubNetworkBound()) return;
 
   panel = el('section', 'report-panel');
-  panel.append(el('h2', '', 'Abonnement · Mode test'));
+  panel.append(el('h2', '', testMode ? 'Abonnement · Mode test' : 'Abonnement'));
   const status = el('p', 'hint');
   status.setAttribute('role', 'status');
   status.textContent = plan.paid ? 'Abonnement actif' :

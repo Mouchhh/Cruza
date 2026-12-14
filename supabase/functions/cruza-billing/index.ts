@@ -4,7 +4,11 @@ import { amountInCents } from "./pricing.ts";
 
 const env = (name: string) => Deno.env.get(name) ?? "";
 const secret = env("STRIPE_SECRET_KEY");
-const stripe = /^sk_test_/.test(secret) ? new Stripe(secret, {
+const mode = env("CRUZA_BILLING_MODE") || "test";
+const live = mode === "live";
+const keyMatchesMode = (mode === "test" || live) &&
+  new RegExp("^sk_" + mode + "_").test(secret);
+const stripe = keyMatchesMode ? new Stripe(secret, {
   httpClient: Stripe.createFetchHttpClient(),
 }) : null;
 const verifier = Stripe.createSubtleCryptoProvider();
@@ -34,7 +38,7 @@ async function syncSubscription(api: Stripe, subscriptionId: string) {
     expand: ["latest_invoice"],
   });
   const { club, checkout } = subscription.metadata;
-  if (subscription.livemode || !uuid.test(club ?? "") || !uuid.test(checkout ?? "")) return;
+  if (subscription.livemode !== live || !uuid.test(club ?? "") || !uuid.test(checkout ?? "")) return;
   const admin = createClient(supabaseUrl, serviceKey);
   const { data: row, error: readError } = await admin.from("cruza_billing")
     .select("offer,cadence,seats,stripe_subscription").eq("club_id", club)
@@ -69,7 +73,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return respond(null);
   if (req.method !== "POST") return respond({ message: "Méthode non autorisée" }, 405);
   if (!stripe || !origin || !serviceKey || !publicKey || !env("STRIPE_WEBHOOK_SECRET")) {
-    return respond({ message: "Paiements test indisponibles" }, 503);
+    return respond({ message: "Paiements indisponibles" }, 503);
   }
 
   try {
@@ -83,7 +87,7 @@ Deno.serve(async (req) => {
       } catch {
         throw new RequestError(400, "Signature Stripe invalide");
       }
-      if (event.livemode) throw new RequestError(400, "Mode test requis");
+      if (event.livemode !== live) throw new RequestError(400, "Mode Stripe incompatible");
       switch (event.type) {
         case "checkout.session.completed":
         case "checkout.session.async_payment_succeeded": {
@@ -166,7 +170,7 @@ Deno.serve(async (req) => {
     }
     if (error) throw error;
 
-    resultUrl.searchParams.set("paiement", "test");
+    resultUrl.searchParams.set("paiement", "confirmation");
     const metadata = { club: input.club, checkout: draft.id };
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -181,7 +185,7 @@ Deno.serve(async (req) => {
       subscription_data: { metadata },
       success_url: resultUrl.toString(),
       cancel_url: back.toString(),
-    }, { idempotencyKey: "cruza-test-" + draft.id });
+    }, { idempotencyKey: "cruza-" + mode + "-" + draft.id });
 
     if (session.status !== "open" || !session.url) {
       throw new RequestError(409, "Paiement déjà traité. Rechargez votre espace.");
