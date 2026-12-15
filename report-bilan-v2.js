@@ -288,7 +288,7 @@
     }
     normalize(currentReport);
     reportEventsApply(currentReport, squadPlayers());
-    root.append(checklist(), matchSheet());
+    root.append(matchLineupEditor(), checklist(), matchSheet());
     renderReportQuickMinutes(root);
     // L'ancienne liste reste disponible pour les cas particuliers (occasions, faits adverses…).
     const list = el("details", "bilan-events-list");
@@ -372,6 +372,64 @@
     queueMicrotask(() => minute.focus());
     return form;
   }
+  function matchLineupEditor() {
+    const panel = el("details", "report-panel bilan-lineup");
+    panel.append(el("summary", "", "Composer l’équipe après le match"));
+    panel.append(el("p", "hint", "Choisissez les titulaires et les remplaçants qui ont participé à ce match. Les changements et les minutes saisies restent dans le bilan."));
+    const roster = squadPlayers();
+    if (!roster.length) {
+      panel.append(el("p", "hint", "Ajoutez d’abord vos joueurs dans Votre effectif."));
+      return panel;
+    }
+
+    const form = el("form", "bilan-lineup-form");
+    const statuses = ["Titulaire", "Impacteur / Finisseur", "Non entré"];
+    const rows = new Map(currentReport.players.map((row) => [playerStatsResolve(row, roster)?.id, row]));
+    const entries = roster.map((player) => {
+      const row = rows.get(player.id);
+      const plannedRole = roleOf(currentReport, player);
+      const field = el("label", "report-field");
+      const select = el("select");
+      select.append(
+        new Option("Non renseigné", ""),
+        new Option("Titulaire", statuses[0]),
+        new Option("Remplaçant", statuses[1]),
+        new Option("Non entré", statuses[2]),
+      );
+      select.value = row?.role || (plannedRole === "starter" ? statuses[0] : plannedRole === "sub" ? statuses[1] : "");
+      const initial = select.value;
+      select.options[0].disabled = Boolean(initial);
+      field.append(el("span", "", player.name), select);
+      form.append(field);
+      return { player, row, select, initial };
+    });
+    const save = el("button", "primary", "Enregistrer l’équipe du match");
+    save.type = "submit";
+    form.append(save);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const changes = entries.filter(({ select, initial }) => select.value && select.value !== initial);
+      if (currentReport.players.length + changes.filter(({ row }) => !row).length > 40) {
+        notify("Le bilan peut contenir 40 joueurs au maximum.");
+        return;
+      }
+      for (const { player, row, select } of changes) {
+        if (row) row.role = select.value;
+        else currentReport.players.push({
+          id: crypto.randomUUID(), squadPlayerId: player.id, name: player.name,
+          number: reportMatchNumber(currentReport, player), role: select.value,
+          minutes: "", score: "", note: "", objective: "",
+        });
+      }
+      reportEventsApply(currentReport, roster);
+      reportAutosave();
+      renderReportContent();
+      notify("Équipe du match enregistrée dans le bilan.");
+    };
+    panel.append(form);
+    return panel;
+  }
+
   function matchSheet() {
     const panel = reportSection("Le match, joueur par joueur", "Touchez une action sur un joueur et indiquez la minute : buts, cartons, changements et temps de jeu se remplissent tout seuls. « ✎ Focus » : un point à relayer (3 joueurs au plus).");
     panel.classList.add("bilan-sheet");
