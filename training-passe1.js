@@ -184,6 +184,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const inBible = document.body.classList.contains('training-mode') && root.classList.contains('training-exercises-open');
       if (bibleButton.classList.contains('active') !== inBible) bibleButton.classList.toggle('active', inBible);
       setAttr(bibleButton, 'aria-pressed', String(inBible));
+      if (!inBible && trainingButton && document.body.classList.contains('training-mode')) {
+        if (!trainingButton.classList.contains('active')) trainingButton.classList.add('active');
+        setAttr(trainingButton, 'aria-pressed', 'true');
+        setAttr(trainingButton, 'aria-current', 'page');
+      }
       if (inBible && trainingButton) {
         if (trainingButton.classList.contains('active')) trainingButton.classList.remove('active');
         setAttr(trainingButton, 'aria-pressed', 'false');
@@ -194,6 +199,15 @@ document.addEventListener('DOMContentLoaded', () => {
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     if (trainingButton) new MutationObserver(sync).observe(trainingButton, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
     sync();
+    // « Séances » ramène toujours à l'écran Séance : si la Bible est ouverte, on la referme.
+    window.addEventListener('click', (event) => {
+      if (!event.target.closest || !event.target.closest('#view-training')) return;
+      if (!root.classList.contains('training-exercises-open')) return;
+      setTimeout(() => {
+        if (root.classList.contains('training-exercises-open')) trainingWizard.openLibrary();
+        sync();
+      }, 0);
+    }, true);
   }
 
   // ── Rappel « équipe · date · durée » en haut des étapes 2 à 4 ─────────────────────────────────

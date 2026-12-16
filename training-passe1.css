@@ -67,7 +67,11 @@
   html body #training-space select { min-height: 44px; height: auto; }
   html body #training-space .training-step-footer button { min-height: 48px; }
   .task-section-tab { min-height: 44px; font-size: 16px; }
-  body.training-mode .task-section-tabs { grid-template-columns: 1fr; }
+  /* Une seule rubrique : plus de barre d'onglets. */
+  body.training-mode #task-section-navigation .task-section-tabs { display: none !important; }
+  body.training-mode #task-section-navigation:not(:has(> :not(.task-section-tabs))) { display: none !important; }
+  /* En-tête : « Choisir une équipe » n'est plus coupé. */
+  .team-space-trigger strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.15; }
 
   /* ── Bouton rond des réglages : il ne cache plus « Précédent » ──────────── */
   body.training-mode .settings-navigation-footer {
@@ -91,4 +95,10 @@
   #training-space .report-actions,
   #training-space .report-library { flex-wrap: wrap; }
   .training-recap { flex-wrap: wrap; }
+}
+
+/* Menu du bas : « Bible de l'éduc » ajoute une entrée, donc 10 colonnes dont le logo (une seule ligne). */
+@media screen and (min-width: 701px) and (max-width: 1099px) {
+  body.task-navigation.responsive-navigation #workspace-navigation { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  body.task-navigation.responsive-navigation #workspace-navigation > button .navigation-label { font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; text-align: center; }
 }
