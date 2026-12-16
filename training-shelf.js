@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function paintChips(todo) {
     const count = (key) => (key === "todo" ? todo.length : trainingLibrary.filter((s) => key === "all" || kindOf(s) === key).length + (key === "all" ? todo.length : 0));
     // Par défaut : les séances à venir, sinon tout (pour ne jamais arriver sur une liste vide).
-    if (!filter) filter = count("upcoming") || todo.length ? "upcoming" : "all";
+    if (!filter) filter = "all"; // « Mes séances » montre tout ; les séances de l'agenda à préparer sont listées au-dessus.
     chips.replaceChildren();
     for (const [key, label] of [
       ["upcoming", "À venir"],

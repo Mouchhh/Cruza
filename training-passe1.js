@@ -43,23 +43,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const days = el('button', 'export training-days-button', 'Mes jours d’entraînement');
     days.type = 'button';
     days.onclick = () => typeof agendaRecurringConfigure === 'function' && agendaRecurringConfigure();
-    const parts = [
+    // « Mes séances » : une vraie rubrique, avec les 3 dernières séances visibles ;
+    // la recherche et les filtres sont rangés dans « Rechercher et filtrer ».
+    const search = more('Rechercher et filtrer', [
       shelf?.querySelector('.animation-shelf-filters'),
       library.querySelector('.mc-search-row'),
       library.querySelector('.training-session-filters'),
       library.querySelector('.training-session-results'),
       library.querySelector('.report-library'),
-      days,
       library.querySelector(':scope > p.hint'),
-      $$('training-saved-cards'),
-    ];
-    const box = more('Mes séances', parts, 'training-my-sessions');
+    ], 'p1-search');
+    const box = el('section', 'p1-my-sessions');
     box.id = 'training-my-sessions';
+    const myTitle = el('h3', '', 'Mes séances');
+    const myCount = el('span', 'p1-count', '');
+    myTitle.append(myCount);
+    const cards = $$('training-saved-cards');
+    const showAll = el('button', 'export p1-show-all', '');
+    showAll.type = 'button';
+    showAll.onclick = () => { box.classList.toggle('p1-all'); paintMine(); };
+    box.append(myTitle, search, cards || '', showAll);
     (shelf || heading || library).after(box);
+    function paintMine() {
+      const n = cards ? cards.querySelectorAll('.training-saved-card').length : 0;
+      myCount.textContent = n ? String(n) : '';
+      showAll.hidden = true; // les séances sont déjà rangées par thème
+      showAll.textContent = box.classList.contains('p1-all') ? 'Voir moins' : 'Voir toutes mes séances (' + n + ')';
+    }
+    if (cards) new MutationObserver(paintMine).observe(cards, { childList: true, subtree: true });
+    paintMine();
     // La ligne de recherche est créée un peu plus tard par mobile-comfort.js : on la range dès qu'elle apparaît.
     const adopt = () => {
       const row = library.querySelector(':scope > .mc-search-row');
-      if (row) box.querySelector('.training-more-body').prepend(row);
+      if (row) search.querySelector('.training-more-body').prepend(row);
     };
     adopt();
     new MutationObserver(adopt).observe(library, { childList: true });
@@ -75,9 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (todo) {
         const title = todo.querySelector('h3');
         if (title?.firstChild?.nodeType === 3) title.firstChild.textContent = 'À préparer · 2 prochaines semaines ';
-        upcoming.replaceChildren(todo);
-      } else upcoming.replaceChildren();
-      upcoming.hidden = !todo;
+        upcoming.replaceChildren(todo, days);
+      } else upcoming.replaceChildren(days);
+      upcoming.hidden = false;
       return todo && !shown ? false : result;
     };
     if (typeof renderTrainingLibrary === 'function') renderTrainingLibrary();

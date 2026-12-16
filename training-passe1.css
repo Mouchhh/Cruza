@@ -113,3 +113,13 @@
 .p1-upcoming .training-shelf-todo-card{position:static;padding-left:14px}
 .p1-upcoming .training-shelf-todo-card::before{display:none}
 .p1-upcoming .training-shelf-todo-card>div{min-width:0}
+/* « Mes séances » : une rubrique comme « À préparer », 3 séances visibles */
+.p1-my-sessions{display:grid;gap:10px;margin-top:8px}
+.p1-my-sessions>h3,.p1-upcoming .training-shelf-todo h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#0b2e8a;margin:0;display:flex;gap:8px;align-items:center}
+.p1-count:not(:empty){display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:#e9eefb;font-size:12px}
+.p1-my-sessions:not(.p1-all) #training-saved-cards>.training-saved-card:nth-of-type(n+4){display:none}
+.p1-my-sessions #training-saved-cards:empty::before{content:"Aucune séance enregistrée pour l’instant.";color:#5b6785;font-size:14px}
+.p1-show-all{min-height:44px}
+#training-space .p1-my-sessions details.p1-search{border:0;background:none;box-shadow:none}
+#training-space .p1-my-sessions details.p1-search>summary{padding:6px 0;min-height:44px;font-weight:500;font-size:14px;border:0;background:none}
+.p1-upcoming .training-days-button{min-height:44px;margin-top:4px}
