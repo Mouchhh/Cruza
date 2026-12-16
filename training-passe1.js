@@ -64,6 +64,23 @@ document.addEventListener('DOMContentLoaded', () => {
     adopt();
     new MutationObserver(adopt).observe(library, { childList: true });
     if (resume) shelf?.after(resume);
+    // Les entraînements de l'agenda (jours habituels) restent visibles sous le bandeau, hors de « Mes séances ».
+    const upcoming = el('section', 'p1-upcoming');
+    upcoming.id = 'training-upcoming';
+    box.before(upcoming);
+    const originalAfter = window.trainingShelfAfter;
+    window.trainingShelfAfter = function (list, shown) {
+      const result = typeof originalAfter === 'function' ? originalAfter.apply(this, arguments) : false;
+      const todo = list?.querySelector(':scope > .training-shelf-todo') || document.querySelector('#training-saved-cards .training-shelf-todo');
+      if (todo) {
+        const title = todo.querySelector('h3');
+        if (title?.firstChild?.nodeType === 3) title.firstChild.textContent = 'À préparer · 2 prochaines semaines ';
+        upcoming.replaceChildren(todo);
+      } else upcoming.replaceChildren();
+      upcoming.hidden = !todo;
+      return todo && !shown ? false : result;
+    };
+    if (typeof renderTrainingLibrary === 'function') renderTrainingLibrary();
     const [themeFilter, objectiveFilter] = library.querySelectorAll('.training-session-filters label');
     rename(themeFilter, 'Thème');
     rename(objectiveFilter, 'Sous-thème');
