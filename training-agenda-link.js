@@ -58,7 +58,7 @@ function trainingAgendaOpen(event) {
     if(!workspaceReplaceDraft('training',next))return;
   }
   // Séance à préparer : on ouvre directement « On travaille quoi ? » — équipe, date et durée sont déjà remplies.
-  workspaceNavigation.run('view-training',()=>trainingWizard.go(event.session?3:1));
+  workspaceNavigation.run('view-training',()=>trainingWizard.go(event.session?3:0));
 }
 function trainingAgendaChanged() {
   renderTrainingLibrary();renderCoachAgenda();renderHomeQuick();

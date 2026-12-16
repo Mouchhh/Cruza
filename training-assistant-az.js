@@ -1613,6 +1613,39 @@ document.addEventListener("DOMContentLoaded", () => {
       status.textContent = "";
     }
   });
+  // Passe 2 : le parcours « Séance » appelle l'assistant SANS lui montrer de formulaire.
+  // Tout ce que le coach a déjà dit (équipe, date, durée, effectif, espace, thème, commentaire)
+  // est repris tel quel ; on rend une séance complète, prête à être mise dans le brouillon.
+  function proposeFrom(training, options = {}) {
+    const keys = (options.objectives || []).filter((key) => bmfSubcategories[key]).slice(0, 4);
+    if (!keys.length) throw new Error("Choisissez d’abord ce que vous voulez travailler.");
+    for (const check of objectives.querySelectorAll("input[type=checkbox]")) check.checked = keys.includes(check.value);
+    goal.value = keys.map(bmfObjectiveLabel).join(" · ").slice(0, 200);
+    level.value = training.category || (training.age ? "U" + training.age : "") || activeCoachTeam.category || "Groupe";
+    const total = Math.max(Number(training.players) || 14, 4);
+    const keepers = Math.min(Math.max(Number(training.keepers) || 0, 0), Math.max(total - 4, 0));
+    players.value = total - keepers + " + " + keepers;
+    space.value = { full: "full", half: "half", quarter: "quarter", small: "quarter" }[training.space] || "half";
+    organisation.value = "auto";
+    physical.value = "none";
+    form.elements.coachRequest.value = "";
+    coachBrief = null;
+    const minutes = Math.max(Number(training.duration) || 90, 45);
+    if (![...sessionDuration.options].some((option) => option.value === String(minutes)))
+      sessionDuration.append(new Option(minutes + " min", String(minutes)));
+    sessionDuration.value = String(minutes);
+    status.textContent = "";
+    form.onsubmit(new Event("submit"));
+    if (stale || !session) throw new Error(status.textContent || "La proposition n’a pas pu être générée.");
+    const out = cleanSession(session);
+    for (const key of ["id", "teamContext", "team", "category", "coach", "date", "time", "duration", "players", "keepers", "age", "level", "context", "space", "libraryOnly", "agendaLink"])
+      if (training[key] !== undefined) out[key] = training[key];
+    if (training.title) out.title = training.title;
+    if (options.comment) out.notes = (out.notes ? out.notes + "\n\n" : "") + "Demande du coach :\n" + options.comment;
+    out.creationMode = "assisted";
+    stale = true;
+    return out;
+  }
   function reset() {
     session = null; owner = ""; stale = true; generated = []; bibleNeeds = null;
     coachBrief = null; form.reset(); goal.value = ""; level.value = activeCoachTeam.category || "";
@@ -1622,5 +1655,5 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const b of [edit, save, plan, pdf]) b.disabled = true;
     hide(); panel.scrollTop = 0;
   }
-  window.trainingAssistantAZ = { open: () => tab.click(), reset };
+  window.trainingAssistantAZ = { open: () => tab.click(), reset, proposeFrom };
 });
