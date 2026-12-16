@@ -3,6 +3,13 @@ const trainingAgendaIdentity = () => activeCoach.id + ':' + activeCoachTeam.id;
 function trainingAgendaNow() {
   const now=homeClubNow();return {day:now.day,time:new Date(now.minutes*60000).toISOString().slice(11,16)};
 }
+// Date en clair pour les éducateurs : « mar. 17 déc. · 18 h 30 » (jamais « 2026-12-17 à 18:30 »).
+function trainingDateClair(date,time){
+  const ok=/^\d{4}-\d{2}-\d{2}$/.test(date||'');
+  const day=ok?new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(date+'T12:00:00Z')):'Date à préciser';
+  const m=/^(\d{1,2}):(\d{2})$/.exec(time||''),hour=m?(Number(m[1])+' h'+(m[2]==='00'?'':' '+m[2])):'';
+  return [day,hour].filter(Boolean).join(' · ');
+}
 function trainingAgendaKey(item) { return [item.date,item.time||''].join('T'); }
 function trainingAgendaOccurrence(session) {
   if(session.libraryOnly===true&&!session.agendaLink)return null;
@@ -47,9 +54,11 @@ function trainingAgendaOpen(event) {
     if(!workspaceReplaceDraft('training',copy))return;
   } else {
     const next=trainingAgendaAttach(newTraining(),event);next.title=event.title.slice(0,100);
+    if(Number.isInteger(event.duration)&&event.duration>=30&&event.duration<=150)next.duration=event.duration;
     if(!workspaceReplaceDraft('training',next))return;
   }
-  workspaceNavigation.run('view-training',()=>trainingWizard.go(event.session?3:2));
+  // Séance à préparer : on ouvre directement « On travaille quoi ? » — équipe, date et durée sont déjà remplies.
+  workspaceNavigation.run('view-training',()=>trainingWizard.go(event.session?3:1));
 }
 function trainingAgendaChanged() {
   renderTrainingLibrary();renderCoachAgenda();renderHomeQuick();

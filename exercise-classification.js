@@ -43,11 +43,11 @@ function bmfTrainingThemes(axis,objective=''){
 function bmfExerciseObjective(exercise){return Object.keys(bmfSubcategories).find(key=>bmfSubcategories[key].ids.includes(exercise.id))||'';}
 function bmfObjectiveLabel(key){return bmfSubcategories[key]?.label||'';}
 function bmfSubcategorySelect(select,axis='',value=''){
- if(!select)return;select.replaceChildren(new Option('Toutes les sous-parties',''));
+ if(!select)return;select.replaceChildren(new Option('Tous les sous-thèmes',''));
  for(const [key,category]of Object.entries(bmfCategories)){if(axis&&key!==axis)continue;const entries=Object.entries(bmfSubcategories).filter(([,sub])=>sub.axis===key);if(!entries.length)continue;const parent=axis?select:document.createElement('optgroup');if(!axis)parent.label=category.label;for(const [id,sub]of entries)parent.append(new Option(sub.label,id));if(!axis)select.append(parent);}
  select.value=Object.hasOwn(bmfSubcategories,value)&&(!axis||bmfSubcategories[value].axis===axis)?value:'';
 }
 function bmfExerciseCategory(exercise){return Object.keys(bmfExerciseGroups).find(key=>bmfExerciseGroups[key].includes(exercise.id))||'ludic';}
 function bmfCategoryLabel(key){return bmfCategories[bmfCanonicalCategory(key)]?.label||'';}
 function bmfCategorySelect(select,allLabel){select.replaceChildren(new Option(allLabel,''));for(const [key,category]of Object.entries(bmfCategories))select.append(new Option(category.label,key));}
-document.addEventListener('DOMContentLoaded',()=>{const select=$('training-bmf-category');if(select){bmfCategorySelect(select,'Toutes les intentions');select.value=bmfCanonicalCategory(currentTraining.bmfCategory||'');}});
+document.addEventListener('DOMContentLoaded',()=>{const select=$('training-bmf-category');if(select){bmfCategorySelect(select,'Tous les thèmes');select.value=bmfCanonicalCategory(currentTraining.bmfCategory||'');}});

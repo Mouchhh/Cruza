@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
       '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="14" r="2"/><path d="M10 12.5c2-3 4.5-4 7-3"/><path d="m15 7.5 2 2-2.6.8"/>',
     "view-training":
       '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h6"/>',
+    "view-bible":
+      '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/>',
     "view-coach-agenda":
       '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M7 15h2M13 15h2"/>',
     "view-reports": '<path d="M4 20h17M7 16v-5M12 16V5M17 16V9"/>',

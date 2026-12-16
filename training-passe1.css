@@ -1,0 +1,94 @@
+/* Séance · passe 1 : rangement + lisibilité (14 px mini, 16 px champs/boutons, zones tactiles 44 px). */
+@media screen {
+  /* ── Un seul onglet, plus d'anciens onglets ─────────────────────────────── */
+  #training-space .training-workspace-tabs { display: none !important; }
+
+  /* ── Doublons ───────────────────────────────────────────────────────────── */
+  #training-space .training-step-heading .eyebrow,
+  #training-space #training-step-counter,
+  #training-space .mc-step-label.mc-step-duplicate { display: none !important; }
+  #training-space.training-one-save .reports-heading #training-save,
+  #training-space.training-one-save .reports-heading #training-new,
+  #workflow-training-agenda,
+  #training-library-page #training-create-session { display: none !important; }
+  #training-space.training-library-open .reports-heading { display: none !important; }
+  #training-space #training-catalogue-toggle:not(.training-keep) { display: none !important; }
+  html body #training-space #training-status { font-size: 14px !important; }
+  #training-space .training-legacy-doors { display: none !important; }
+  #training-space .training-step-footer { justify-content: space-between; }
+
+  /* ── Plus d'options / Mes séances ───────────────────────────────────────── */
+  #training-space details.training-more {
+    margin: 14px 0;
+    border: 1px solid #d4dfea;
+    border-radius: 14px;
+    background: #fff;
+  }
+  #training-space details.training-more > summary {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #2855a2;
+    cursor: pointer;
+  }
+  #training-space details.training-more > summary::after { content: "›"; margin-left: auto; font-size: 22px; transition: transform .15s; }
+  #training-space details.training-more[open] > summary::after { transform: rotate(90deg); }
+  #training-space .training-more-body { display: grid; gap: 14px; padding: 4px 16px 16px; }
+  #training-space .training-more-body > * { margin: 0; }
+
+  /* ── Accueil Séance ─────────────────────────────────────────────────────── */
+  #training-library-page .training-step-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .training-create-row { margin: 12px 0; }
+  .training-create-row .training-create-other { width: 100%; }
+  #training-library-page .training-session-filters { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  #training-library-page .animation-shelf-filters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; overflow: visible; }
+  #training-library-page .animation-shelf-filters .animation-shelf-chip { min-width: 0; white-space: normal; text-align: center; }
+
+  /* ── « + Ajouter un exercice » ──────────────────────────────────────────── */
+  #training-step-3 .training-add-exercise { width: 100%; margin: 10px 0 0; }
+  .training-add-choices { display: grid; gap: 8px; margin: 10px 0; padding: 10px; background: #fff; border: 1px solid #d4dfea; border-radius: 14px; }
+  .training-add-choices[hidden] { display: none; }
+  .training-add-choice { display: grid; gap: 2px; min-height: 56px; padding: 10px 14px; text-align: left; border: 1px solid #d4dfea; border-radius: 12px; background: #f5f7fb; color: #1b2d52; font: inherit; }
+  .training-add-choice strong { font-size: 16px; }
+  .training-add-choice span { font-size: 14px; color: #4a5f7e; }
+
+  /* ── Rappel équipe · date · durée ───────────────────────────────────────── */
+  .training-recap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 12px; padding: 8px 12px; border-radius: 12px; background: #eaf0fa; color: #1b2d52; font-size: 15px; font-weight: 700; }
+  .training-recap .training-recap-edit { min-height: 44px; }
+  .training-open-assistant { width: 100%; margin-top: 12px; }
+
+  /* ── Lisibilité : 14 px mini, 16 px champs et boutons, 44 px au doigt ───── */
+  html body #training-space :is(label, p, small, li, a, summary, h3, strong, span, .eyebrow, .hint, .bible-field, .mc-step-label, .training-session-results, .training-alert) { font-size: max(14px, 1em) !important; }
+  html body #training-space :is(input, select, textarea, button) { font-size: 16px !important; }
+  html body #training-space :is(button, select, input:not([type="checkbox"]):not([type="radio"]), summary) { min-height: 44px; }
+  html body #training-space select { min-height: 44px; height: auto; }
+  html body #training-space .training-step-footer button { min-height: 48px; }
+  .task-section-tab { min-height: 44px; font-size: 16px; }
+  body.training-mode .task-section-tabs { grid-template-columns: 1fr; }
+
+  /* ── Bouton rond des réglages : il ne cache plus « Précédent » ──────────── */
+  body.training-mode .settings-navigation-footer {
+    bottom: calc(var(--navigation-bottom-clearance, 0px) + env(safe-area-inset-bottom, 0px) + 88px);
+  }
+
+  /* ── Fenêtres opaques (la semaine type laissait voir l'écran dessous) ───── */
+  dialog.agenda-recurring-dialog,
+  dialog.completion-dialog,
+  dialog.workspace-sheet { background: #fff !important; }
+  dialog.agenda-recurring-dialog[open] { animation: none !important; opacity: 1 !important; }
+  html body dialog.workspace-sheet :is(p, span, label, small, li, summary, .hint) { font-size: max(14px, 1em) !important; }
+  html body dialog.workspace-sheet :is(input, select, textarea, button) { font-size: 16px !important; min-height: 44px; }
+  dialog.agenda-recurring-dialog::backdrop { background: rgba(20, 45, 80, .45); }
+}
+
+/* Téléphone : rien ne dépasse, rien n'est coupé. */
+@media screen and (max-width: 700px) {
+  #training-space :is(select, input, label) { max-width: 100%; }
+  #training-space select { text-overflow: ellipsis; }
+  #training-space .report-actions,
+  #training-space .report-library { flex-wrap: wrap; }
+  .training-recap { flex-wrap: wrap; }
+}

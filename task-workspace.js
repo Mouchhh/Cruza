@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    add('task-match-composition','Composition',composition,index!==1&&!simple&&kind==='composition');
    add('task-match-causerie','Causerie',talk,index===1&&!simple);
   }else if(parent==='view-training'){
-   add('task-training-library','Séances',()=>trainingWizard.openLibrary(),trainingPanel!=='bible'&&!$('training-space').classList.contains('training-assistant-open'));add('task-training-bible','Exercices',()=>trainingWizard.openCatalogue(),trainingPanel==='bible');add('task-training-assistant','Assistant A à Z',()=>window.trainingAssistantAZ?.open(),$('training-space').classList.contains('training-assistant-open'));
+   add('task-training-library','Séance',()=>trainingWizard.openLibrary(),trainingPanel!=='bible');
   }else if(parent==='view-home'){
    add('task-home-dashboard','Tableau de bord',()=>workspaceFlows.home.go(0),workspaceFlows.home.index()===0);add('task-home-coaches','Éducateurs',()=>workspaceFlows.home.go(1),workspaceFlows.home.index()===1);
   }else if(parent==='view-coach-agenda'){

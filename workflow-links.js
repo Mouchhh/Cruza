@@ -34,7 +34,7 @@ function workflowShowTrainingWeek(){
 }
 function workflowRenderTrainingLinks(){
  const root=$('workflow-training-links');if(!root)return;root.replaceChildren();
- root.append(el('h3','','La suite de ma séance'),el('p','hint',currentTraining.date+' à '+currentTraining.time+' · Enregistrez cette fiche pour la retrouver dans votre agenda.'));
+ root.append(el('h3','','La suite de ma séance'),el('p','hint',trainingDateClair(currentTraining.date,currentTraining.time)+' · Enregistrez cette fiche pour la retrouver dans votre agenda.'));
  const actions=el('div','workflow-actions'),agenda=el('button','export','Enregistrer et voir dans l’agenda');agenda.id='workflow-training-agenda';agenda.type='button';agenda.onclick=workflowShowTrainingWeek;actions.append(agenda);
  const ids=[...new Set(currentTraining.blocks.map(b=>b.matchSource?.reportId).filter(Boolean))];
  for(const id of ids){const source=currentReport.id===id?currentReport:reportLibrary.find(r=>r.id===id),reference=currentTraining.blocks.find(b=>b.matchSource?.reportId===id).matchSource;

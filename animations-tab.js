@@ -357,7 +357,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   wzNext.replaceChildren();{const ci=mk('span','sq-ico-inline');ci.innerHTML=svg('check');wzNext.append(ci);}wzNext.append(document.createTextNode(nextLabels[n-1]));
   if(n===3)paintPhaseChips();
   if(n===1)$('custom-move').click();
-  else if(n===2&&customTool!=='arrow')goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
+  else if(n===2&&customTool!=='arrow'&&simpleState.customSteps?.length)goStep(Math.min(Math.max(customArrowStep||0,0),simpleState.customSteps.length-1));
   if(n===3){stopAnimation(true);requestAnimationFrame(()=>$('simple-sequence-name').focus({preventScroll:true}));}
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }

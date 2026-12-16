@@ -7,8 +7,6 @@ document.addEventListener("DOMContentLoaded", () => {
     heading = page?.querySelector(".training-step-heading");
   if (!page || !heading) return;
   const today = () => homeClubNow().day;
-  const dateLabel = (day, options = { weekday: "short", day: "numeric", month: "short" }) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(new Date(day + "T12:00:00Z")) : "Date à préciser";
   const kindOf = (session) => (session.libraryOnly ? "unplanned" : session.date >= today() ? "upcoming" : "past");
   let filter = null;
 
@@ -33,7 +31,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const chips = el("div", "animation-shelf-filters");
   chips.setAttribute("role", "group");
   chips.setAttribute("aria-label", "Filtrer les séances");
-  shelf.append(banner, chips); // le titre « Mes séances » de la page reste au-dessus
+  const createRow = el("div", "training-create-row");
+  shelf.append(banner, createRow, chips); // les filtres rejoignent « Mes séances » (training-passe1.js)
   heading.after(shelf);
 
   function paintBanner() {
@@ -43,29 +42,29 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {
       next = null;
     }
-    bannerText.replaceChildren(el("p", "eyebrow", "PROCHAINE SÉANCE · AGENDA"));
+    bannerText.replaceChildren(el("p", "eyebrow", next ? "PROCHAINE SÉANCE" : "SÉANCE"));
     bannerActions.replaceChildren();
-    const free = el("button", next ? "export match-shelf-missing" : "primary", "+ Séance libre");
-    free.type = "button";
-    free.onclick = () => $("training-create-session")?.click();
+    const create = (label, cls) => {
+      const button = el("button", cls, label);
+      button.type = "button";
+      button.onclick = () => $("training-create-session")?.click();
+      return button;
+    };
+    createRow.replaceChildren();
     if (!next) {
-      bannerText.append(el("h1", "", "Aucune séance à venir dans l’agenda"), el("p", "", "Indiquez vos jours d’entraînement : chaque séance se prépare ensuite en un clic."));
-      if (typeof agendaRecurringConfigure === "function") {
-        const days = el("button", "export match-shelf-missing", "Mes jours d’entraînement");
-        days.type = "button";
-        days.onclick = () => agendaRecurringConfigure();
-        bannerActions.append(free, days);
-      } else bannerActions.append(free);
+      bannerText.append(el("h1", "", "Aucune séance prévue dans l’agenda"), el("p", "", "Créez votre séance en quelques touches."));
+      bannerActions.append(create("+ Créer une séance", "primary"));
       return;
     }
     bannerText.append(
       el("h1", "", next.session?.title || next.title || "Entraînement"),
-      el("p", "", [dateLabel(next.date, { weekday: "long", day: "numeric", month: "long" }), next.time, next.session ? "Séance prête" : "À préparer"].filter(Boolean).join(" · ")),
+      el("p", "", [trainingDateClair(next.date, next.time), next.session ? "Séance prête" : ""].filter(Boolean).join(" · ")),
     );
     const open = el("button", "primary", next.session ? "Ouvrir la séance" : "Préparer la séance");
     open.type = "button";
     open.onclick = () => trainingAgendaOpen(next);
-    bannerActions.append(open, free);
+    bannerActions.append(open);
+    createRow.append(create("+ Créer une autre séance", "export training-create-other"));
   }
   function paintChips(todo) {
     const count = (key) => (key === "todo" ? todo.length : trainingLibrary.filter((s) => key === "all" || kindOf(s) === key).length + (key === "all" ? todo.length : 0));
@@ -107,7 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const card = el("article", "training-saved-card training-shelf-todo-card"),
         text = el("div"),
         prepare = el("button", "primary", "Préparer la séance");
-      text.append(el("strong", "", event.title || "Entraînement"), el("p", "", [dateLabel(event.date), event.time].filter(Boolean).join(" · ")));
+      text.append(el("strong", "", event.title || "Entraînement"), el("p", "", trainingDateClair(event.date, event.time)));
       prepare.type = "button";
       prepare.onclick = () => trainingAgendaOpen(event);
       card.append(text, prepare);
