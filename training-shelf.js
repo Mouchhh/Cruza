@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
     open.type = "button";
     open.onclick = () => trainingAgendaOpen(next);
     bannerActions.append(open);
-    createRow.append(create("+ Séance hors agenda (match amical, séance en plus…)", "export training-create-other"));
+    createRow.append(create("+ Séance en plus, hors agenda", "export training-create-other"));
   }
   function paintChips(todo) {
     const count = (key) => (key === "todo" ? todo.length : trainingLibrary.filter((s) => key === "all" || kindOf(s) === key).length + (key === "all" ? todo.length : 0));
