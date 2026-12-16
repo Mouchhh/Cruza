@@ -30,10 +30,15 @@ html body #training-space.training-p2 .p2-old{display:none!important}
 /* 4 · cartes */
 .training-p2 #training-block-overview{display:none!important}
 .training-p2 .training-block{position:relative;padding:12px}
-.training-p2 .training-block .p2-quick{display:flex;flex-wrap:wrap;gap:8px}
-.training-p2 .training-block .p2-quick .p2-replace{flex:1 1 140px}
-.training-p2 .training-block .p2-quick .p2-remove{flex:1 1 110px;color:#9b1c1c}
-.training-p2 .training-block .p2-quick .p2-move{flex:0 0 52px}
+.training-p2 .training-block{border-radius:16px;box-shadow:0 1px 3px rgba(11,46,138,.08)}
+.training-p2 .training-block .p2-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.training-p2 .training-block .p2-card-head>:first-child{flex:1 1 160px;min-width:0}
+.training-p2 .training-block .p2-quick{display:flex;gap:6px;margin-left:auto}
+.training-p2 .training-block .p2-quick button{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;background:#f2f5fb;border:1px solid #d6deef;color:#0b2e8a}
+.training-p2 .training-block .p2-quick button:disabled{opacity:.35}
+.training-p2 .training-block .p2-quick .p2-remove{color:#9b1c1c;background:#fff5f5;border-color:#f1d0d0}
+.training-p2 .training-block>.hint:not(.training-block-budget){margin:2px 0 6px;font-size:14px}
+.training-p2 .training-block .training-assistant-phase{margin-top:8px}
 .training-p2 .training-block .p2-tune{margin-top:8px}
 .training-p2 .training-block .p2-tune-body{display:grid;gap:8px;margin-top:8px}
 .training-p2 .training-block svg,.training-p2 .training-block img{max-height:170px;max-width:100%}
@@ -44,3 +49,6 @@ html body #training-space.training-p2 .p2-old{display:none!important}
 .p2-ready-actions{display:grid;gap:10px;max-width:420px;width:100%;margin:8px auto 0}
 .p2-ready-actions button{min-height:52px;font-size:16px}
 .training-p2[data-p2step="ready"] .mc-step-label,.training-p2[data-p2step="ready"] .training-progress,.training-p2[data-p2step="ready"] #training-field-open,.training-p2[data-p2step="ready"] #training-status{display:none!important}
+/* La fiche PDF et le mode terrain se proposent après l'enregistrement (« C'est prêt ») : on ne les montre plus en haut. */
+.training-p2 #training-pdf,.training-p2 #training-field-open{display:none!important}
+.training-p2 .training-block .p2-tune:not([open]){margin-bottom:0}

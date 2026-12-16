@@ -278,14 +278,19 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const node of [...controls.children]) {
         const text = node.tagName === 'BUTTON' ? node.textContent.trim() : '';
         if (node.tagName === 'BUTTON' && keepText(text)) {
-          if (text === 'Remplacer') { node.textContent = '⇄ Remplacer'; node.classList.add('p2-replace'); }
-          else if (text === 'Retirer l’exercice') { node.textContent = '✕ Retirer'; node.classList.add('p2-remove'); }
-          else node.classList.add('p2-move');
+          if (text === 'Remplacer') { node.textContent = '⇄'; node.title = 'Remplacer par un autre exercice'; node.setAttribute('aria-label', node.title); node.classList.add('p2-replace'); }
+          else if (text === 'Retirer l’exercice') { node.textContent = '✕'; node.title = 'Retirer cet exercice'; node.setAttribute('aria-label', node.title); node.classList.add('p2-remove'); }
+          else { node.title = node.getAttribute('aria-label') || ''; node.classList.add('p2-move'); }
           quick.append(node);
         } else tuneBody.append(node);
       }
+      // Les détails (temps de récupération, ajustements) vont dans « Régler » : la carte reste lisible.
+      for (const extra of card.querySelectorAll(':scope > .training-block-budget, :scope > label.report-field')) tuneBody.append(extra);
       tune.append(tuneBody);
-      controls.replaceChildren(quick, tune);
+      controls.replaceChildren(tune);
+      // Les 4 boutons rapides se placent à droite du titre, à portée de pouce.
+      const heading = card.querySelector(':scope > .section-heading');
+      if (heading) { heading.classList.add('p2-card-head'); heading.append(quick); } else controls.prepend(quick);
       const detail = card.querySelector(':scope > details:not(.p2-tune)');
       if (detail) detail.open = false;
     }
@@ -347,6 +352,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ready.hidden = true;
     const proceed = () => { currentTraining = copy; saveTrainingDraft(); syncTrainingForm(); renderTrainingBlocks(); window.trainingWizard.go(3); setTimeout(() => $$('training-pdf')?.click(), 60); };
     proceed();
+  });
+  mk('Mode terrain', 'export', () => {
+    if (!lastSaved) return;
+    const copy = structuredClone(lastSaved);
+    ready.hidden = true;
+    currentTraining = copy; saveTrainingDraft(); syncTrainingForm(); renderTrainingBlocks(); window.trainingWizard.go(3);
+    setTimeout(() => $$('training-field-open')?.click(), 60);
   });
   mk('Partager', 'export', async () => {
     if (!lastSaved) return;
