@@ -134,3 +134,12 @@
 @media (min-width:900px){#training-space .p1-card{grid-template-columns:1fr auto;align-items:center}}
 #training-space .p1-my-sessions .training-session-sector{margin-top:0;padding-top:0}
 #training-space .p1-my-sessions #training-saved-cards{margin-top:0;padding-top:0}
+
+/* Accueil de la Bible : bandeau bleu avec la recherche, visible seulement quand la Bible est ouverte en page. */
+.bible-banner{display:none}
+.training-exercises-open .bible-banner{display:flex;align-items:flex-end}
+.training-exercises-open .reports-heading,.training-exercises-open .training-catalogue>h2{display:none!important}
+.bible-banner-search{flex:1 1 320px;min-width:0}
+.bible-banner #training-search{width:100%;min-height:52px;margin:0;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#142d50;font-size:1.05rem;box-sizing:border-box}
+.bible-banner #training-search:focus-visible{outline:3px solid #96b5e2;outline-offset:2px}
+@media (max-width:640px){.bible-banner-search{flex-basis:100%}}

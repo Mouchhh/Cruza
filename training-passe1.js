@@ -128,7 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const bibleButton = $$('view-bible');
   const trainingButton = $$('view-training');
   if (bibleButton) {
-    bibleButton.onclick = () => workspaceNavigation.run('view-training', () => trainingWizard.openCatalogue());
+    // Le clic de la Bible passe par « Séances » : on le signale pour que « Séances referme la Bible » ne s'applique pas.
+    let openingBible = false;
+    bibleButton.onclick = () => {
+      openingBible = true;
+      try { workspaceNavigation.run('view-training', () => trainingWizard.openCatalogue()); } finally { openingBible = false; }
+    };
     // Attention : ne réécrire un attribut que s'il change, sinon l'observateur se relance sans fin.
     const setAttr = (node, name, value) => { if (node.getAttribute(name) !== value) node.setAttribute(name, value); };
     const sync = () => {
@@ -144,15 +149,40 @@ document.addEventListener('DOMContentLoaded', () => {
         if (trainingButton.classList.contains('active')) trainingButton.classList.remove('active');
         setAttr(trainingButton, 'aria-pressed', 'false');
         if (trainingButton.hasAttribute('aria-current')) trainingButton.removeAttribute('aria-current');
-      }
+        setAttr(bibleButton, 'aria-current', 'page');
+      } else if (bibleButton.hasAttribute('aria-current')) bibleButton.removeAttribute('aria-current');
+      placeBibleSearch(inBible);
     };
+    // Accueil de la Bible : un bandeau comme celui des Séances, avec la recherche dedans.
+    // La recherche revient à sa place quand la Bible sert de tiroir pendant la création d'une séance.
+    const catalogue = $$('training-catalogue-drawer');
+    const search = $$('training-search');
+    const searchHome = document.createComment('training-search');
+    const bibleBanner = el('div', 'animation-shelf-banner bible-banner');
+    const bibleBannerText = el('div', 'animation-shelf-banner-text');
+    bibleBannerText.append(
+      el('p', 'eyebrow', 'LA BIBLE DE L’ÉDUC'),
+      el('h1', '', 'Trouvez l’exercice de votre prochaine séance'),
+      el('p', '', 'Des exercices animés, classés par moment du jeu. Cherchez un mot ou choisissez une intention.'),
+    );
+    const bibleBannerSearch = el('div', 'bible-banner-search');
+    bibleBanner.append(bibleBannerText, bibleBannerSearch);
+    if (catalogue && search) {
+      search.before(searchHome);
+      catalogue.prepend(bibleBanner);
+    }
+    function placeBibleSearch(inBible) {
+      if (!catalogue || !search) return;
+      if (inBible && search.parentNode !== bibleBannerSearch) bibleBannerSearch.append(search);
+      if (!inBible && search.parentNode === bibleBannerSearch) searchHome.after(search);
+    }
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    if (trainingButton) new MutationObserver(sync).observe(trainingButton, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+    if (trainingButton) new MutationObserver(sync).observe(trainingButton, { attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-current'] });
     sync();
     // « Séances » ramène toujours à l'écran Séance : si la Bible est ouverte, on la referme.
     window.addEventListener('click', (event) => {
-      if (!event.target.closest || !event.target.closest('#view-training')) return;
+      if (openingBible || !event.target.closest || !event.target.closest('#view-training')) return;
       if (!root.classList.contains('training-exercises-open')) return;
       setTimeout(() => {
         if (root.classList.contains('training-exercises-open')) trainingWizard.openLibrary();
