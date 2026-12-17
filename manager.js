@@ -71,7 +71,9 @@
  function docRow(doc){
   const row=node('div','latest-item'),info=node('div','doc-info');info.append(node('strong','',doc.title),node('p','',coachName(doc.owner_id)+' · '+(doc.category||'Sans catégorie')+' · '+date(doc.updated_at)));
   const button=node('button','open-document','→');button.type='button';button.setAttribute('aria-label','Consulter '+doc.title);button.onclick=()=>preview(doc);
-  row.append(node('span','doc-icon',doc.kind==='report'?'→':doc.kind==='composition'?'◎':'▤'),info,node('span','tag '+doc.kind,labels[doc.kind]),button);return row;
+  const marker=node('span','doc-icon');
+  marker.append(icon(doc.kind==='report'?'clipboard-check':doc.kind==='composition'?'trophy':'calendar-days'));
+  row.append(marker,info,node('span','tag '+doc.kind,labels[doc.kind]),button);return row;
  }
  const portraits=new Map();
  const photoPattern=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -98,7 +100,7 @@
   if(!list.length)root.append(node('p','empty','Aucun éducateur pour cette recherche.'));
   for(const coach of list){
    const own=docs.filter(d=>d.owner_id===coach.id),allOwn=data.documents.filter(d=>d.owner_id===coach.id),cats=[...new Set(allOwn.map(d=>d.category).filter(Boolean))];
-   const row=node('div','educator-row'),identity=node('div','coach'),names=node('div');names.append(node('strong','',coach.name),node('small','',coach.active?'Éducateur du club':'Compte désactivé'));const statsLink=node('button','text-button educator-stat-link','Statistiques →');statsLink.setAttribute('aria-label','Voir les statistiques de '+coach.name);statsLink.onclick=()=>{setTab('statistics');document.dispatchEvent(new CustomEvent('manager-statistics-focus',{detail:{owner:coach.id}}));};names.append(statsLink);
+   const row=node('div','educator-row'),identity=node('div','coach'),names=node('div');names.append(node('strong','',coach.name),node('small','',coach.active?'Éducateur du club':'Compte désactivé'));const statsLink=node('button','text-button educator-stat-link','Bilan et statistiques →');statsLink.setAttribute('aria-label','Voir les statistiques de '+coach.name);statsLink.onclick=()=>openReport(coach.id);names.append(statsLink);
    if(data.access.role==='director'){
     const link=node('button','text-button review-link','Fiche et entretiens');
     link.onclick=()=>document.dispatchEvent(new CustomEvent('manager-coach',{detail:coach}));
@@ -146,6 +148,8 @@
   $('page-title').textContent=document.querySelector('nav [data-tab="'+tab+'"] span').textContent;
   $('metrics').hidden=!['overview','documents','educators'].includes(tab);
   document.querySelector('.period-label').hidden=$('metrics').hidden;
+  $('club-report').hidden=tab!=='overview'||!data;
+  $('report-actions').hidden=tab!=='statistics'||!data;
   $('overviewEvent').hidden=tab!=='overview'||!data?.canPublish;
   render();
  }
@@ -216,6 +220,12 @@
  }
  $('inbox').onclick=()=>{setTab('overview');$('affiliations').scrollIntoView({block:'center'});$('history').focus({preventScroll:true});};
  $('playbook').onclick=()=>setTab('project');
+ function openReport(owner){
+  setTab('statistics');
+  document.dispatchEvent(new CustomEvent('manager-statistics-focus',{detail:{owner,period:$('period').value}}));
+  window.scrollTo(0,0);
+ }
+ $('club-report').onclick=()=>openReport('');
  $('go-agenda').onclick=()=>setTab('coordination');
  $('todayOverview').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  // Use the signed-in coach's club settings, including accounts migrated to the shared database.
@@ -262,6 +272,7 @@
   if(pending)return;affiliationsBusy=false;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
   // Do not leave stale private data visible if authorization or connectivity changed.
   affiliationsGeneration++;$('affiliations').hidden=$('inbox').hidden=$('overviewEvent').hidden=true;
+  $('report-actions').hidden=$('club-report').hidden=true;
   $('manager-name').textContent='Responsable';$('affiliations-list').replaceChildren();$('pending').textContent='';
   data=null;portraits.clear();
   document.querySelectorAll('nav [data-tab]').forEach(button=>button.hidden=true);

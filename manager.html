@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CRUZA · Espace Responsable</title><link rel="icon" href="assets/cruza-logo.svg"><link rel="stylesheet" href="manager.css?v=portraits-1"><link rel="stylesheet" href="manager-agenda.css?v=2"><link rel="stylesheet" href="manager-studio.css?v=club-logo-1"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CRUZA · Espace Responsable</title><link rel="icon" href="assets/cruza-logo.svg"><link rel="stylesheet" href="manager.css?v=portraits-1"><link rel="stylesheet" href="manager-agenda.css?v=2"><link rel="stylesheet" href="manager-studio.css?v=bilan-1"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mi-layout-dashboard" viewBox="0 0 24 24">
   <rect width="7" height="9" x="3" y="3" rx="1" />
@@ -73,10 +73,24 @@
 </symbol><symbol id="mi-arrow-left" viewBox="0 0 24 24">
   <path d="m12 19-7-7 7-7" />
   <path d="M19 12H5" />
+</symbol><symbol id="mi-printer" viewBox="0 0 24 24">
+  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+  <rect x="6" y="14" width="12" height="8" rx="1" />
+</symbol><symbol id="mi-download" viewBox="0 0 24 24">
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <polyline points="7 10 12 15 17 10" />
+  <line x1="12" x2="12" y1="15" y2="3" />
+</symbol><symbol id="mi-file-text" viewBox="0 0 24 24">
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
 </symbol></svg>
 <aside class="sidebar">
  <a class="brand" href="index.html"><img src="assets/cruza-logo.svg" alt="">cruza<span>.</span></a>
- <nav aria-label="Navigation responsable"><button data-tab="overview" hidden><svg class="mi" aria-hidden="true"><use href="#mi-layout-dashboard"/></svg><span>Vue d’ensemble</span></button>
+ <div class="nav-caption">Direction sportive</div><nav aria-label="Navigation responsable"><button data-tab="overview" hidden><svg class="mi" aria-hidden="true"><use href="#mi-layout-dashboard"/></svg><span>Vue d’ensemble</span></button>
 <button data-tab="project" hidden><svg class="mi" aria-hidden="true"><use href="#mi-book-open"/></svg><span>Projet du club</span></button>
 <button data-tab="coordination" hidden><svg class="mi" aria-hidden="true"><use href="#mi-calendar-days"/></svg><span>Agenda du club</span></button>
 <button data-tab="educators" hidden><svg class="mi" aria-hidden="true"><use href="#mi-users-round"/></svg><span>Équipes et éducateurs</span></button>
@@ -94,7 +108,13 @@
 <main>
 <section class="hero"><div><h1 id="page-title">Vue d’ensemble</h1><p id="todayOverview"></p></div>
  <div class="hero-actions"><label class="period-label"><select aria-label="Période des documents" id="period"><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Tout l’historique</option></select></label>
- <button id="overviewEvent" class="button primary" hidden><svg class="mi" aria-hidden="true"><use href="#mi-plus"/></svg>Créer un événement</button></div>
+ <button id="club-report" class="button secondary" hidden><svg class="mi" aria-hidden="true"><use href="#mi-file-text"/></svg>Bilan du club</button>
+ <button id="overviewEvent" class="button primary" hidden><svg class="mi" aria-hidden="true"><use href="#mi-plus"/></svg>Créer un événement</button>
+ <div id="report-actions" hidden>
+  <button class="button secondary" id="stats-export" aria-label="Exporter la synthèse CSV" disabled>CSV</button>
+  <button class="button secondary" id="stats-print" disabled><svg class="mi" aria-hidden="true"><use href="#mi-printer"/></svg>Imprimer</button>
+  <button class="button primary" id="stats-pdf" disabled><svg class="mi" aria-hidden="true"><use href="#mi-download"/></svg>Télécharger le PDF</button>
+ </div></div>
 </section>
 <div id="status" role="status" aria-live="polite" hidden></div>
 <section id="content" hidden>
@@ -163,4 +183,4 @@
   <div class="coord-actions"><button class="button" type="button" id="coord-cancel">Annuler</button><button class="button primary" type="submit">Publier dans les agendas</button></div>
  </form>
 </dialog>
-<script src="club-cloud-config.js"></script><script src="manager-demo-data.js?v=manager-live-340"></script><script src="manager.js?v=club-logo-1"></script><script src="manager-statistics-model.js?v=retours-julien-1"></script><script src="manager-statistics.js?v=manager-live-340"></script><script src="club-fixture-data.js"></script><script src="manager-agenda.js?v=2"></script><script src="manager-records.js?v=1"></script></body></html>
+<script src="club-cloud-config.js"></script><script src="manager-demo-data.js?v=manager-live-340"></script><script src="manager.js?v=bilan-1"></script><script src="manager-statistics-model.js?v=retours-julien-1"></script><script src="manager-report.js?v=bilan-1"></script><script src="manager-statistics.js?v=bilan-1"></script><script src="club-fixture-data.js"></script><script src="manager-agenda.js?v=2"></script><script src="manager-records.js?v=1"></script></body></html>
