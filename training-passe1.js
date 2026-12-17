@@ -347,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const writeFavs = (set) => {
       try { coachStorageSet(FAV_KEY, JSON.stringify([...set].slice(0, 2000))); } catch { return; }
       // Envoi au compte privé (coach-private-sync.js) pour retrouver ses favoris sur ses autres appareils.
-      document.dispatchEvent(new CustomEvent('coach-private-changed', { detail: { kind: 'settings', key: 'favorites' } }));
+      document.dispatchEvent(new CustomEvent('coach-private-changed', { detail: { kind: 'settings', key: 'profile' } }));
     };
     const favButton = (id) => {
       const button = el('button', 'bible-fav');

@@ -25,7 +25,3 @@ Le script [003-verifier-isolation.sql](003-verifier-isolation.sql) permet aussi 
 [010-acceptation-cgu.sql](010-acceptation-cgu.sql) garde côté serveur la preuve d'acceptation (date + version `v0.1-bêta`). Elle remplace `supabase/club-terms-acceptance.sql`, écrit pour l'ancien projet : **ne pas lancer l'ancien script sur ce projet**, il refuserait les comptes créés à la main. Ici rien n'est refusé : un compte sans preuve est « à accepter » (`select * from public.club_terms_pending;`). Les fonctions `club_terms_accepted(version)` et `club_accept_terms(version)` sont prêtes pour un écran d'acceptation à la connexion, **pas encore branché dans l'interface**.
 
 Ordre : sauvegarde, `010-acceptation-cgu.sql`, puis `011-verifier-acceptation-cgu.sql` (test annulé automatiquement : avec case, sans case, compte préautorisé). Test à la main dans l'appli : inscription avec la case, vérifier la ligne dans `club_terms_acceptances` ; sans la case, la page refuse avant l'envoi ; compte préautorisé, il se connecte normalement et apparaît dans `club_terms_pending`.
-
-## Favoris de la Bible
-
-[017-favoris-bible.sql](017-favoris-bible.sql) autorise le réglage personnel `favorites` dans `coach_private_records` (les fiches de la Bible mises en favori par un éducateur). Aucune donnée n'est modifiée, le script est réexécutable et s'applique aussi à l'ancien schéma. Tant qu'il n'est pas passé, les favoris restent sur l'appareil, sans gêner la synchronisation du profil et des photos.
