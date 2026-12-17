@@ -91,3 +91,9 @@ html body .p2-choice-auto .p2-choice-icon{background:rgba(255,255,255,.15);color
 html body .p2-choice-auto .p2-choice-text{color:#e3ecf8}
 html body .p2-choice:hover{border-color:#2855a2}
 html body .p2-choice:disabled{opacity:.6}
+
+/* Ta séance : les deux choix pour ajouter un exercice sont visibles directement ; plus de phrase d aide ni de bloc La suite de ma séance. */
+.training-p2 .p2-add-title{margin:16px 0 8px;font-size:1.05rem;color:#142d50}
+html body .training-p2 .p2-add-choices{display:grid;margin:0 0 12px;padding:0;border:0;background:none}
+html body .p2-add-choices .p2-choice{min-height:92px}
+.training-p2 #training-blocks>p.hint,.training-p2 #workflow-training-links{display:none!important}

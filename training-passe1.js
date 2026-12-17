@@ -248,6 +248,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       tiles.append(head, grid, subsBox);
       refNav.before(tiles);
+      // Depuis une séance (tiroir), le thème est déjà choisi : on affiche directement ses exercices,
+      // avec un bandeau « thème de la séance » ; les tuiles ne s'ouvrent que sur « Changer de thème ».
+      const themeBar = el('div', 'bible-theme-bar');
+      const themeText = el('div', 'bible-theme-text');
+      const themeChange = el('button', 'export bible-theme-change', 'Changer de thème');
+      themeChange.type = 'button';
+      themeChange.onclick = () => { tiles.classList.toggle('bible-tiles-open'); paintTiles(); };
+      themeBar.append(themeText, themeChange);
+      tiles.before(themeBar);
+      subsBox.addEventListener('click', (event) => { if (event.target.closest('.bible-sub')) { tiles.classList.remove('bible-tiles-open'); paintTiles(); } });
       // Après un choix, on descend jusqu'aux fiches (sur téléphone, les tuiles prennent tout l'écran).
       const showResults = () => requestAnimationFrame(() => document.querySelector('.bible-results-row')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       function paintTiles() {
@@ -263,6 +273,11 @@ document.addEventListener('DOMContentLoaded', () => {
           subs.hidden = subs.dataset.axis !== axis;
           for (const chip of subs.children) chip.setAttribute('aria-pressed', String(chip.dataset.key === sub));
         }
+        tiles.classList.toggle('has-theme', !!axis);
+        themeBar.hidden = !axis;
+        themeBar.dataset.moment = { ball: 'possede', loss: 'perd', win: 'recupere', off: 'nepossede', ludic: 'ludique' }[axis] || '';
+        themeText.replaceChildren(el('span', '', 'Thème de la séance'), el('strong', '', [bmfCategories[axis]?.label, bmfSubcategories[sub]?.label].filter(Boolean).join(' · ')));
+        themeChange.textContent = tiles.classList.contains('bible-tiles-open') ? 'Fermer les thèmes' : 'Changer de thème';
       }
       new MutationObserver(() => requestAnimationFrame(paintTiles)).observe(refButtons, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
       refSelect.addEventListener('change', paintTiles);
@@ -373,19 +388,19 @@ document.addEventListener('DOMContentLoaded', () => {
           document.querySelector('.exercise-reference-intentions button[data-intention=""]')?.click();
         }
         if (drawer && !wasDrawer) {
-          // Depuis une séance, la Bible filtre sur son thème : on montre ce filtre sur les tuiles au lieu de le cacher.
+          document.querySelector('.bible-tiles')?.classList.remove('bible-tiles-open');
+          // Depuis une séance, la Bible s'ouvre directement sur le thème de la séance (sous-thème s'il y en a un),
+          // affiché sur les tuiles ; l'ancien filtre caché est vidé pour ne pas filtrer deux fois.
           const hidden = $$('training-filter');
-          const key = hidden?.value;
+          const known = (k) => typeof bmfSubcategories !== 'undefined' && (bmfSubcategories[k] || (typeof bmfCategories !== 'undefined' && bmfCategories[k]));
+          const key = [currentTraining?.bmfObjective, currentTraining?.bmfCategory, hidden?.value].find((k) => k && known(k));
           const navButtons = document.querySelector('.exercise-reference-intentions');
           const navSelect = document.querySelector('.exercise-reference-navigation select');
-          if (key && navButtons && navSelect && typeof bmfSubcategories !== 'undefined') {
-            const axis = bmfSubcategories[key]?.axis || (typeof bmfCategories !== 'undefined' && bmfCategories[key] ? key : '');
-            if (axis) {
-              hidden.value = '';
-              hidden.dispatchEvent(new Event('change', { bubbles: true }));
-              navButtons.querySelector('button[data-intention="' + axis + '"]')?.click();
-              if (bmfSubcategories[key]) { navSelect.value = key; navSelect.dispatchEvent(new Event('change')); }
-            }
+          if (hidden?.value) { hidden.value = ''; hidden.dispatchEvent(new Event('change', { bubbles: true })); }
+          if (key && navButtons && navSelect) {
+            const axis = bmfSubcategories[key]?.axis || key;
+            navButtons.querySelector('button[data-intention="' + axis + '"]')?.click();
+            if (bmfSubcategories[key]) { navSelect.value = key; navSelect.dispatchEvent(new Event('change')); }
           }
         }
         if ((page && !wasPage) || (drawer && !wasDrawer)) { mineOnly = false; paintMine(); }

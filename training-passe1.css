@@ -243,3 +243,16 @@ html body .catalogue-open .training-catalogue-actions{display:flex;flex-wrap:wra
 html body .catalogue-open #training-exercises-resume,html body .catalogue-open #bible-reset,html body .catalogue-open .bible-group-context,html body .catalogue-open .bible-search-options,html body .catalogue-open .bible-main-filters,html body .catalogue-open .supplied-library-filter,html body .catalogue-open .exercise-reference-navigation{display:none!important}
 html body .catalogue-open #training-search{width:100%;min-height:50px;margin:0 0 12px;box-sizing:border-box;font-size:1rem}
 .catalogue-open .bible-tiles{display:block;margin:4px 0 16px}
+
+/* Bible en tiroir : bandeau du thème de la séance, tuiles repliées tant qu on ne demande pas à changer. */
+.bible-theme-bar{--moment-color:#142d50;display:none}
+.catalogue-open .bible-theme-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:12px 14px;border-left:6px solid var(--moment-color);border-radius:14px;background:color-mix(in srgb,var(--moment-color) 8%,#fff)}
+.bible-theme-bar[data-moment="possede"]{--moment-color:#2855a2}
+.bible-theme-bar[data-moment="perd"]{--moment-color:#b45309}
+.bible-theme-bar[data-moment="recupere"]{--moment-color:#247342}
+.bible-theme-bar[data-moment="nepossede"]{--moment-color:#b92635}
+.bible-theme-bar[data-moment="ludique"]{--moment-color:#b8860b}
+.bible-theme-text{display:grid;gap:2px;min-width:0}
+.bible-theme-text span{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#52605a}
+.bible-theme-text strong{font-size:1.02rem;color:#142d50}
+html body .catalogue-open .bible-tiles.has-theme:not(.bible-tiles-open){display:none}

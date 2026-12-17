@@ -300,31 +300,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const toolsSummary = tools?.querySelector('summary');
   if (toolsSummary) toolsSummary.textContent = 'Propositions automatiques · assistant, ChatGPT, référentiel du club';
   const sessionMore = more('Plus d’options', [...optionNodes, tools, review, sources], 'training-more-session');
-  const add = el('button', 'primary training-add-exercise', '+ Ajouter un exercice');
-  add.type = 'button';
+  // Ajouter un exercice : les deux façons sont montrées directement (plus de bouton qui ouvre un menu).
+  const add = el('h3', 'p2-add-title', 'Ajouter un exercice');
   add.id = 'training-add-exercise';
-  add.setAttribute('aria-expanded', 'false');
-  add.setAttribute('aria-controls', 'training-add-choices');
-  const choices = el('div', 'training-add-choices');
+  const choices = el('div', 'training-add-choices p2-choices p2-add-choices');
   choices.id = 'training-add-choices';
-  choices.hidden = true;
-  const choice = (title, hint, action) => {
-    const button = el('button', 'training-add-choice');
+  const choice = (cls, icon, title, hint, action) => {
+    const button = el('button', 'p2-choice ' + cls);
     button.type = 'button';
-    button.append(el('strong', '', title), el('span', '', hint));
-    button.onclick = () => { openAddChoices(false); action(); };
+    button.append(el('span', 'p2-choice-icon', icon), el('strong', '', title), el('span', 'p2-choice-text', hint));
+    button.onclick = action;
     return button;
   };
   choices.append(
     // « Mes exercices » est rangé dans la Bible (choix « Toute la Bible / Mes exercices »).
-    choice('La Bible de l’éduc', 'Les exercices de Cruza et ceux que vous avez créés', () => $$('training-catalogue-toggle')?.click()),
-    choice('Créer mon exercice', 'Un nouvel exercice, à votre façon', () => $$('training-custom-add')?.click()),
+    choice('p2-choice-auto', '☰', 'Choisir dans la Bible de l’éduc', 'Les exercices du thème de votre séance, et ceux que vous avez créés.', () => $$('training-catalogue-toggle')?.click()),
+    choice('p2-choice-manual', '+', 'Créer mon exercice', 'Un nouvel exercice, dessiné à votre façon.', () => $$('training-custom-add')?.click()),
   );
-  function openAddChoices(open) {
-    choices.hidden = !open;
-    add.setAttribute('aria-expanded', String(open));
-  }
-  add.onclick = () => openAddChoices(choices.hidden);
+  // Gardé pour les appels existants : les deux choix restent toujours visibles.
+  function openAddChoices() {}
   const toolbar = step3.querySelector('.training-custom-toolbar');
   toolbar?.classList.add('training-legacy-doors');
   const blocksHost = $$('training-blocks');
