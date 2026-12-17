@@ -205,3 +205,26 @@ html body .training-banner-side .training-create-row{margin:0}
 html body .training-banner-side .training-create-other{width:auto;min-height:36px;padding:4px 6px;border:0;background:none;box-shadow:none;color:#e3ecf8;font-size:.92rem;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 html body .training-banner-side .training-create-other:hover{color:#fff;background:none}
 @media (max-width:640px){.training-banner-side{width:100%;align-items:stretch}html body .training-banner-side .training-create-other{width:100%}}
+
+/* Bible : « Toute la Bible / Mes exercices » et les exercices créés par l'éduc. */
+.bible-source-switch,.bible-mine{display:none}
+.training-exercises-open .bible-source-switch{display:inline-flex;gap:4px;padding:4px;margin:4px 0 14px;border-radius:14px;background:#eef2f8}
+html body .bible-source-switch .bible-source{min-height:42px;margin:0;padding:0 18px;border:0;border-radius:10px;background:none;color:#40506b;font-weight:600;box-shadow:none;cursor:pointer}
+html body .bible-source-switch .bible-source[aria-pressed="true"]{background:#fff;color:#142d50;box-shadow:0 1px 3px rgba(20,45,80,.15)}
+.training-exercises-open .bible-mine:not([hidden]){display:block;margin:0 0 18px}
+.training-exercises-open.bible-mine-only .bible-tiles,.training-exercises-open.bible-mine-only .bible-results-row,.training-exercises-open.bible-mine-only #training-catalogue,.training-exercises-open.bible-mine-only .bible-results{display:none!important}
+.bible-mine-title{margin:0 0 10px;font-size:1.05rem;color:#142d50}
+.bible-mine-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.bible-mine-grid{grid-template-columns:1fr 1fr}}
+@media (min-width:1100px){.bible-mine-grid{grid-template-columns:repeat(3,1fr)}}
+.bible-mine-card{display:grid;gap:6px;align-content:start;padding:14px 16px;border:1px solid #e1e6f0;border-top:4px solid #6b3fa0;border-radius:14px;background:#fff}
+.bible-mine-badge{justify-self:start;padding:2px 10px;border-radius:999px;background:#f1ebf8;color:#5a3390;font-size:.75rem;font-weight:700;letter-spacing:.02em}
+.bible-mine-card h3{margin:0;font-size:1.05rem;color:#142d50}
+.bible-mine-goal{margin:0;color:#40506b}
+.bible-mine-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.bible-mine-facts span{padding:3px 10px;border-radius:8px;background:#f2f5fb;color:#40506b;font-size:.85rem}
+.bible-mine-actions{display:flex;align-items:center;gap:12px;margin-top:4px}
+html body .bible-mine-actions .bible-mine-delete{margin-left:auto;padding:0 4px;border:0;background:none;box-shadow:none;color:#9b1c1c;font-weight:500;text-decoration:underline}
+.bible-mine-empty{margin:0;padding:18px;border:1px dashed #cfd8e8;border-radius:14px;color:#52605a;text-align:center}
+html body .bible-mine-actions .primary{white-space:nowrap;min-height:42px;padding:0 14px}
+@media (max-width:640px){.training-exercises-open .bible-source-switch{display:flex;width:100%;box-sizing:border-box}html body .bible-source-switch .bible-source{flex:1;padding:0 8px;white-space:nowrap;font-size:.92rem}}

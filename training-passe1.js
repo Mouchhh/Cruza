@@ -280,6 +280,99 @@ document.addEventListener('DOMContentLoaded', () => {
       row.append(results);
       if (sourceLabel) row.append(sourceLabel);
     }
+    // ── « Mes exercices » dans la Bible ─────────────────────────────────────────────────────────
+    // Les exercices créés par l'éduc (training-exercise-library.js) s'affichent dans la Bible :
+    // un choix « Toute la Bible / Mes exercices · N », et ses exercices en tête quand il cherche un mot.
+    const tilesBlock = document.querySelector('.bible-tiles');
+    let mineOnly = false;
+    const mineSwitch = el('div', 'bible-source-switch');
+    mineSwitch.setAttribute('role', 'group');
+    mineSwitch.setAttribute('aria-label', 'Quels exercices afficher');
+    const allSource = el('button', 'bible-source', 'Toute la Bible');
+    const mineSource = el('button', 'bible-source', 'Mes exercices');
+    allSource.type = mineSource.type = 'button';
+    mineSwitch.append(allSource, mineSource);
+    const mineBox = el('section', 'bible-mine');
+    mineBox.setAttribute('aria-label', 'Mes exercices');
+    const normal = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('fr');
+    const mineEntries = () => {
+      try { return typeof trainingPersonalExercises === 'function' ? trainingPersonalExercises() : []; } catch { return []; }
+    };
+    function mineCard(entry) {
+      const custom = entry.block.custom || {};
+      const card = el('article', 'bible-mine-card');
+      card.append(el('span', 'bible-mine-badge', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
+      if (custom.goal) card.append(el('p', 'bible-mine-goal', custom.goal));
+      const facts = el('p', 'bible-mine-facts');
+      for (const fact of [custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : '', entry.block.duration ? entry.block.duration + ' min' : ''].filter(Boolean)) facts.append(el('span', '', fact));
+      card.append(facts);
+      const actions = el('div', 'bible-mine-actions');
+      const add = el('button', 'primary', '+ Ajouter à ma séance');
+      add.type = 'button';
+      add.onclick = () => {
+        if (currentTraining.blocks.length >= 20) { notify('20 exercices maximum dans une séance.'); return; }
+        const copy = structuredClone(entry.block);
+        copy.id = crypto.randomUUID();
+        if (trainingCommitBlocks((blocks) => blocks.push(copy))) notify('« ' + (custom.title || 'Exercice') + ' » ajouté à votre séance.');
+        paintMine();
+      };
+      const remove = el('button', 'bible-mine-delete', 'Supprimer');
+      remove.type = 'button';
+      remove.onclick = () => {
+        if (!confirm('Supprimer « ' + (custom.title || 'cet exercice') + ' » de Mes exercices ? Les séances qui l’utilisent déjà le gardent.')) return;
+        if (typeof trainingDeletePersonalExercise === 'function' && trainingDeletePersonalExercise(entry, activeCoach.id)) paintMine();
+      };
+      actions.append(add, remove);
+      card.append(actions);
+      return card;
+    }
+    function paintMine() {
+      const entries = mineEntries();
+      const query = normal(search?.value.trim());
+      const matches = entries.filter((entry) => normal([entry.block.custom?.title, entry.block.custom?.goal].join(' ')).includes(query));
+      mineSource.textContent = 'Mes exercices · ' + entries.length;
+      allSource.setAttribute('aria-pressed', String(!mineOnly));
+      mineSource.setAttribute('aria-pressed', String(mineOnly));
+      if (root.classList.contains('bible-mine-only') !== mineOnly) root.classList.toggle('bible-mine-only', mineOnly);
+      mineBox.replaceChildren();
+      // Mode « Mes exercices » : tous, filtrés par la recherche. Mode « Toute la Bible » : seulement s'il cherche un mot.
+      const show = mineOnly ? matches : query ? matches.slice(0, 6) : [];
+      if (mineOnly && !entries.length) {
+        mineBox.append(el('p', 'bible-mine-empty', 'Vous n’avez pas encore créé d’exercice. Touchez « + Créer mon exercice » : il apparaîtra ici.'));
+      } else if (mineOnly && !show.length) {
+        mineBox.append(el('p', 'bible-mine-empty', 'Aucun de vos exercices ne correspond à cette recherche.'));
+      } else if (show.length) {
+        if (!mineOnly) mineBox.append(el('h2', 'bible-mine-title', 'Dans mes exercices'));
+        const grid = el('div', 'bible-mine-grid');
+        for (const entry of show) grid.append(mineCard(entry));
+        mineBox.append(grid);
+      }
+      mineBox.hidden = !mineBox.childElementCount;
+    }
+    if (tilesBlock && search) {
+      tilesBlock.before(mineSwitch);
+      document.querySelector('.bible-results-row')?.before(mineBox);
+      allSource.onclick = () => { mineOnly = false; paintMine(); };
+      mineSource.onclick = () => { mineOnly = true; paintMine(); };
+      search.addEventListener('input', paintMine);
+      document.addEventListener('training-library-updated', paintMine);
+      // À chaque ouverture de la Bible, on repart sur « Toute la Bible » avec un compte à jour.
+      let wasOpen = root.classList.contains('training-exercises-open');
+      new MutationObserver(() => {
+        const open = root.classList.contains('training-exercises-open');
+        if (open && !wasOpen) {
+          // Ouverte depuis le menu, la Bible montre tout : on retire le filtre caché hérité de la séance ouverte.
+          const hidden = $$('training-filter');
+          if (hidden?.value) { hidden.value = ''; hidden.dispatchEvent(new Event('change', { bubbles: true })); }
+          // Même chose pour le thème que la séance a pu fixer : on repart de « tous les thèmes ».
+          document.querySelector('.exercise-reference-intentions button[data-intention=""]')?.click();
+        }
+        if (open) paintMine(); else mineOnly = false;
+        wasOpen = open;
+      }).observe(root, { attributes: true, attributeFilter: ['class'] });
+      paintMine();
+    }
+
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     if (trainingButton) new MutationObserver(sync).observe(trainingButton, { attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-current'] });
