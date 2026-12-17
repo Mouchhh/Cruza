@@ -1,0 +1,200 @@
+// Schémas des exercices perso au style des fiches de la Bible : fond clair quadrillé,
+// pions numérotés bleus / rouges, flèches de passe, course, conduite et frappe.
+// Les données enregistrées ne changent pas : seul le dessin change (exercices déjà créés compris).
+(() => {
+  if (typeof drawExerciseBoard !== 'function' || typeof validExerciseBoard !== 'function') return;
+  const NAVY = '#0d1b36', BLUE_LINE = '#1f6bff', BLUE_TEXT = '#1f4fb0';
+  const TEAM = { blue: '#1f5fe0', red: '#e5383b', keeper: '#f2b705' };
+  // Couleurs posées par défaut par les anciens éditeurs : on les remplace par celles de la Bible.
+  const DEFAULTS = { blue: ['#2855a2', '#2373d7', '#214fa0'], red: ['#e41f28', '#e44242'], keeper: ['#edc641'] };
+  const ARROWS = {
+    pass: { color: '#f08c00', dash: [16, 11], width: 5 },
+    run: { color: NAVY, dash: [], width: 4 },
+    dribble: { color: '#16a34a', dash: [3, 9], width: 6 },
+    shot: { color: '#f08c00', dash: [], width: 8 },
+  };
+  const EXTRA = ['dribble', 'shot'];
+
+  // Conduite et frappe sont de nouvelles flèches : elles passent le contrôle existant comme des passes.
+  const tacticalValid = validExerciseBoard;
+  validExerciseBoard = (b) => tacticalValid(b && Array.isArray(b.drawings)
+    ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
+    : b);
+
+  const tokenColor = (o) => {
+    const c = String(o.color || '').toLowerCase();
+    return (DEFAULTS[o.type] || []).includes(c) || !/^#[0-9a-f]{6}$/.test(c) ? TEAM[o.type] : c;
+  };
+  // Écrit à l'endroit même quand le terrain est tourné (téléphone).
+  function upright(c, portrait, x, y, draw) {
+    c.save(); c.translate(x, y); if (portrait) c.rotate(Math.PI / 2); draw(); c.restore();
+  }
+  function arrowHead(c, x, y, xx, yy, color, size) {
+    const a = Math.atan2(yy - y, xx - x);
+    c.setLineDash([]); c.fillStyle = color; c.beginPath();
+    c.moveTo(xx, yy); c.lineTo(xx - size * Math.cos(a - .42), yy - size * Math.sin(a - .42));
+    c.lineTo(xx - size * Math.cos(a + .42), yy - size * Math.sin(a + .42)); c.closePath(); c.fill();
+  }
+  function drawArrow(c, d, kind) {
+    const s = ARROWS[kind] || ARROWS.pass, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
+    const len = Math.hypot(xx - x, yy - y); if (len < 2) return;
+    const head = kind === 'shot' ? 30 : 24, ex = xx - (xx - x) / len * head * .6, ey = yy - (yy - y) / len * head * .6;
+    c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
+    c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+    arrowHead(c, x, y, xx, yy, s.color, head); c.restore();
+  }
+  // Un élément du schéma, dessiné comme dans la Bible. Partagé avec les icônes de la barre d'outils.
+  function drawLabToken(c, o, portrait = false) {
+    const scale = o.scale || 1;
+    if (['blue', 'red', 'keeper'].includes(o.type)) {
+      const color = tokenColor(o), dark = o.type === 'keeper' || color === '#ffffff', r = 25 * scale;
+      c.save(); c.fillStyle = color; c.globalAlpha = .16; c.beginPath(); c.arc(0, 0, r + 12 * scale, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = 1; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = dark ? 3 : 4; c.strokeStyle = dark ? NAVY : '#ffffff'; c.stroke(); c.restore();
+      return;
+    }
+    c.save(); c.rotate(((o.rotation || 0) * Math.PI) / 180); c.scale(scale, scale);
+    if (o.type === 'ball') {
+      c.fillStyle = '#fff'; c.strokeStyle = '#14213d'; c.lineWidth = 3.5;
+      c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#14213d'; c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill();
+    } else if (o.type === 'cone') {
+      c.fillStyle = '#ff8a1f'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, -24); c.lineTo(19, 16); c.lineTo(-19, 16); c.closePath(); c.fill(); c.stroke();
+    } else if (o.type === 'disc') {
+      c.fillStyle = '#ffd23f'; c.strokeStyle = '#a07a00'; c.lineWidth = 2.5;
+      c.beginPath(); c.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (o.type === 'goal' || o.type === 'mini') {
+      const w = o.type === 'goal' ? 112 : 62, d = o.type === 'goal' ? 30 : 20;
+      c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = NAVY; c.lineWidth = 4;
+      c.fillRect(-w / 2, -d / 2, w, d); c.strokeRect(-w / 2, -d / 2, w, d);
+      c.strokeStyle = 'rgba(13,27,54,.3)'; c.lineWidth = 1.5;
+      for (let i = 1; i < 6; i++) { const x = -w / 2 + (i * w) / 6; c.beginPath(); c.moveTo(x, -d / 2); c.lineTo(x, d / 2); c.stroke(); }
+    } else if (typeof exerciseEquipmentArt === 'function') {
+      c.scale(.8, .8); exerciseEquipmentArt(c, o);
+    }
+    c.restore();
+  }
+  window.cruzaDrawLabToken = drawLabToken;
+
+  function labNumber(c, o, portrait) {
+    const player = ['blue', 'red', 'keeper'].includes(o.type), label = o.type === 'keeper' && /^[0-9]+$/.test(o.label || '') ? 'G' : String(o.label || '');
+    if (!label) return;
+    const short = player && label.length <= 2, x = o.x * 12, y = o.y * 7.5, scale = o.scale || 1;
+    upright(c, portrait, x, y, () => {
+      if (short) {
+        const dark = o.type === 'keeper' || tokenColor(o) === '#ffffff';
+        c.font = '700 ' + Math.round(25 * scale) + 'px system-ui, Arial, sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dark ? NAVY : '#fff'; c.fillText(label, 0, 1.5);
+        return;
+      }
+      c.font = '600 19px system-ui, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const w = c.measureText(label).width + 18, top = (player ? 30 : 30) * scale + 6;
+      c.fillStyle = 'rgba(13,27,54,.88)'; c.beginPath(); c.roundRect(-w / 2, top, w, 28, 7); c.fill();
+      c.fillStyle = '#fff'; c.fillText(label, 0, top + 14);
+    });
+  }
+
+  let pendingKind = null; // flèche en cours de tracé dans l'éditeur (conduite, frappe)
+  window.cruzaLabPendingArrow = (kind) => { pendingKind = kind; };
+  window.cruzaLabZoneSelection = null;
+
+  drawExerciseBoard = function (canvas, board, objects = board.frames[0].objects, previous = null) {
+    const c = canvas.getContext('2d'), w = 1200, h = 750;
+    const portrait = canvas.dataset.portrait === 'true', cw = portrait ? 1500 : 2400, ch = portrait ? 2400 : 1500;
+    if (canvas.width !== cw) canvas.width = cw; if (canvas.height !== ch) canvas.height = ch;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
+    if (portrait) c.setTransform(0, -2, 2, 0, 0, 2400); else c.setTransform(2, 0, 0, 2, 0, 0);
+    // Fond : papier blanc, halo bleu léger et quadrillage fin (trait fort toutes les 5 cases).
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+    const glow = c.createRadialGradient(600, 375, 0, 600, 375, 720); glow.addColorStop(0, 'rgba(223,234,255,.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, w, h);
+    const cell = 28.5;
+    for (let i = 0, x = 30; x <= w; i++, x += cell) { c.strokeStyle = i % 5 ? 'rgba(31,107,255,.16)' : 'rgba(31,107,255,.42)'; c.lineWidth = i % 5 ? 1 : 1.6; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let i = 0, y = 30; y <= h; i++, y += cell) { c.strokeStyle = i % 5 ? 'rgba(31,107,255,.16)' : 'rgba(31,107,255,.42)'; c.lineWidth = i % 5 ? 1 : 1.6; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    for (let x = 30 - cell; x > 0; x -= cell) { c.strokeStyle = 'rgba(31,107,255,.16)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 30 - cell; y > 0; y -= cell) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    const tint = board.surface === 'indoor' ? 'rgba(173,136,89,.12)' : board.surface === 'synthetic' ? 'rgba(40,170,100,.13)' : 'rgba(40,170,100,.06)';
+    c.fillStyle = tint; c.fillRect(30, 30, 1140, 690);
+    c.strokeStyle = NAVY; c.lineWidth = 4; c.strokeRect(30, 30, 1140, 690);
+    if (board.lines) {
+      c.save(); c.strokeStyle = 'rgba(13,27,54,.55)'; c.fillStyle = 'rgba(13,27,54,.55)'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(600, 30); c.lineTo(600, 720); c.stroke(); c.beginPath(); c.arc(600, 375, 90, 0, Math.PI * 2); c.stroke();
+      for (const right of [false, true]) {
+        const x = right ? 1170 : 30, dir = right ? -1 : 1;
+        c.strokeRect(right ? 1005 : 30, 177, 165, 396); c.strokeRect(right ? 1115 : 30, 285, 55, 180);
+        c.beginPath(); c.arc(x + dir * 112, 375, 3, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(x + dir * 112, 375, 90, right ? Math.PI - .94 : -.94, right ? Math.PI + .94 : .94); c.stroke();
+      }
+      c.beginPath(); c.arc(600, 375, 3, 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    c.save(); c.strokeStyle = BLUE_LINE; c.lineWidth = 2; c.setLineDash([10, 8]);
+    const cuts = board.zoning === 'halfspaces' ? [20, 40, 60, 80] : board.zoning === 'corridors' ? [33.33, 66.67] : [];
+    for (const y of cuts) { c.beginPath(); c.moveTo(30, y * 7.5); c.lineTo(1170, y * 7.5); c.stroke(); }
+    if (board.zoning === 'thirds') for (const x of [410, 790]) { c.beginPath(); c.moveTo(x, 30); c.lineTo(x, 720); c.stroke(); }
+    c.restore();
+    // Zones posées comme matériel (anciens schémas).
+    for (const o of objects.filter((o) => o.type === 'zone')) { c.save(); c.translate(o.x * 12, o.y * 7.5); c.rotate(o.rotation * Math.PI / 180); c.scale(o.scale, o.scale); exerciseEquipmentArt(c, o); c.restore(); }
+    // Zones tracées : bleu pointillé comme la Bible, coupelles jaunes sur le bord.
+    const drawings = board.drawings || [];
+    const live = typeof exerciseDraft !== 'undefined' ? exerciseDraft : null;
+    const extraIndex = pendingKind && live && board !== live && drawings.length === (live.drawings || []).length + 1 ? drawings.length - 1 : -1;
+    let zoneNumber = 0;
+    for (const d of drawings) {
+      if (d.type !== 'zone') continue;
+      zoneNumber++;
+      const x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
+      c.save(); c.fillStyle = 'rgba(31,107,255,.08)'; c.fillRect(x, y, xx - x, yy - y);
+      c.strokeStyle = BLUE_LINE; c.lineWidth = 3; c.setLineDash([12, 9]); c.strokeRect(x, y, xx - x, yy - y); c.setLineDash([]);
+      const corners = [[x, y], [xx, y], [xx, yy], [x, yy]], perSide = (d.cones || 0) / 4;
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = corners[i], [u, v] = corners[(i + 1) % 4];
+        for (let j = 0; j < perSide; j++) { c.save(); c.translate(a + (u - a) * j / perSide, b + (v - b) * j / perSide); drawLabToken(c, { type: 'disc' }); c.restore(); }
+      }
+      // Zone choisie : poignées bleues aux coins pour l'agrandir (par-dessus les coupelles).
+      if (board === live && d === window.cruzaLabZoneSelection) {
+        c.fillStyle = BLUE_LINE; c.strokeStyle = '#fff'; c.lineWidth = 4;
+        for (const [hx, hy] of [[x, y], [xx, y], [xx, yy], [x, yy]]) { c.beginPath(); c.arc(hx, hy, 15, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      }
+      const dimensions = typeof exerciseZoneDimensions === 'function' ? exerciseZoneDimensions(d, true) : '';
+      const inset = portrait ? 0 : board.view === 'half' ? 600 : board.view === 'area' ? 876 : 0;
+      if (dimensions && Math.max(x, xx) >= inset) {
+        const label = 'Zone ' + zoneNumber + ' · ' + dimensions;
+        c.font = '600 22px ui-monospace, Menlo, monospace'; const len = c.measureText(label).width + 20;
+        const mx = Math.max(inset + len / 2, Math.min(1200 - len / 2, (x + xx) / 2)), my = Math.max(24, Math.min(y, yy) - 2);
+        upright(c, portrait, portrait ? (x + xx) / 2 : mx, my, () => {
+          c.fillStyle = '#ffffff'; c.fillRect(-len / 2, -15, len, 30);
+          c.fillStyle = BLUE_TEXT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, 1);
+        });
+      }
+      c.restore();
+    }
+    // Trajets entre deux images (anciens exercices animés).
+    if (previous) for (const o of objects) {
+      const a = previous.find((p) => p.id === o.id); if (!a || Math.hypot(a.x - o.x, a.y - o.y) < 1) continue;
+      drawArrow(c, { x: a.x, y: a.y, xx: o.x, yy: o.y }, 'run');
+    }
+    drawings.forEach((d, i) => {
+      if (d.type === 'zone') return;
+      if (d.type === 'text') {
+        upright(c, portrait, d.x * 12, d.y * 7.5, () => {
+          c.font = '600 24px system-ui, Arial, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+          c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeText(d.text, 0, 0); c.fillStyle = NAVY; c.fillText(d.text, 0, 0);
+        });
+        return;
+      }
+      drawArrow(c, d, i === extraIndex ? pendingKind : d.type);
+    });
+    for (const o of objects.filter((o) => o.type !== 'zone')) {
+      c.save(); c.translate(o.x * 12, o.y * 7.5); drawLabToken(c, o, portrait); c.restore();
+      if (o.label && (board.showNumbers !== false || !['blue', 'red', 'keeper'].includes(o.type) || !/^[0-9]+$/.test(o.label))) labNumber(c, o, portrait);
+    }
+    // Vues réduites (demi-terrain, surface) : même recadrage que l'ancien éditeur.
+    if (board.view && board.view !== 'full' && !portrait) {
+      const copy = document.createElement('canvas'); copy.width = canvas.width; copy.height = canvas.height; copy.getContext('2d').drawImage(canvas, 0, 0);
+      c.setTransform(1, 0, 0, 1, 0, 0); const start = board.view === 'half' ? .5 : .73;
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(copy, canvas.width * start, 0, canvas.width * (1 - start), canvas.height, 0, 0, canvas.width, canvas.height);
+    }
+  };
+})();
