@@ -225,7 +225,7 @@
  #custom-training-form.cruza-creator .creator-tool-svg{flex:0 0 26px;height:24px}
  #custom-training-form.cruza-creator .creator-tool-svg svg{width:22px;height:22px}
  #custom-training-form.cruza-creator .creator-tool-label{font-size:12.5px;text-align:left;white-space:nowrap}
- #custom-training-form.cruza-creator .creator-tool[data-tool=select]{grid-column:1/-1}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select],#custom-training-form.cruza-creator .creator-tool[data-tool=pass]{grid-column:1/-1}
  #custom-training-form.cruza-creator .creator-help-row{grid-area:help;min-height:48px}
  #custom-training-form.cruza-creator[data-creator-step="2"] .studio-board-layout{grid-area:board;min-height:0!important;height:100%!important}
  #custom-training-form.cruza-creator[data-creator-step="2"] .studio-stage{height:100%!important;align-items:center;justify-content:center}

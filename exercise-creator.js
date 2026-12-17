@@ -8,12 +8,12 @@
   const TOOLS = [
     ['Bouger', [['select', 'Déplacer']]],
     ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['keeper', 'Gardien'], ['ball', 'Ballon']]],
-    ['Flèches', [['pass', 'Passe'], ['run', 'Course'], ['dribble', 'Conduite'], ['shot', 'Frappe']]],
+    ['Flèches', [['pass', 'Passe / frappe'], ['run', 'Course'], ['dribble', 'Conduite']]],
     ['Terrain', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['zone', 'Zone'], ['text', 'Texte']]],
   ];
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
-  const ARROW_NAMES = { pass: 'de passe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
+  const ARROW_NAMES = { pass: 'de passe ou de frappe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
 
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = $('custom-training-dialog'), form = $('custom-training-form');
