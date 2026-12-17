@@ -162,8 +162,7 @@
     linesInput.onchange = () => { remember(); $('exercise-lines').checked = linesInput.checked; $('exercise-lines').dispatchEvent(new Event('change')); };
     const numbers = left.querySelector('.exercise-quick-adjustments input[type=checkbox]')?.closest('label');
     if (numbers) numbers.classList.add('creator-check');
-    const zoning = $('exercise-field-zoning')?.closest('label');
-    if (zoning) { zoning.classList.add('creator-select'); zoning.firstChild.textContent = 'Découpage '; }
+    // « Découpage » retiré de la barre (demande d'Hugo) : le réglage reste lu pour les anciens exercices.
     const clear = el('button', 'export creator-danger', 'Tout effacer'); clear.type = 'button';
     // Sans fenêtre de confirmation (bloquée dans certains navigateurs) : « Annuler » remet tout.
     clear.onclick = () => {
@@ -174,7 +173,7 @@
       exerciseEnabled = true; exerciseEditorRefresh();
       notify('Terrain effacé. Touchez « Annuler » pour le retrouver.');
     };
-    terrain.append(linesLabel, ...(numbers ? [numbers] : []), ...(zoning ? [zoning] : []), clear);
+    terrain.append(linesLabel, ...(numbers ? [numbers] : []), clear);
 
     layout.before(tools, helpRow);
     helpRow.append(selection);
