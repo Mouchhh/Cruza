@@ -467,3 +467,21 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   new MutationObserver(leaveReady).observe(root, { attributes: true, attributeFilter: ['hidden', 'class'], subtree: true });
 });
+
+// Ajouter une fiche de la Bible à sa séance : plus de fenêtre « confirm » bloquante (invisible dans certains
+// navigateurs intégrés, qui répondent « Annuler » tout seuls). On ajoute, puis un message donne la remarque éventuelle.
+(() => {
+  if (typeof addSuppliedExercise !== 'function') return;
+  addSuppliedExercise = function (e) {
+    if (!applyTrainingForm()) return notify('Vérifiez les paramètres de la séance.');
+    if (currentTraining.blocks.length >= 20) return notify('20 exercices maximum dans une séance.');
+    try {
+      const result = suppliedExerciseBlock(e, suppliedSessionContext());
+      const added = trainingCommitBlocks((blocks) => blocks.push(result.block));
+      if (added === false) return added;
+      const note = result.warnings.length ? ' · À ajuster : ' + result.warnings.join(' ') : '';
+      notify('« ' + (e.title || 'Exercice') + ' » ajouté à votre séance' + note);
+      return added;
+    } catch (error) { notify(error.message); }
+  };
+})();
