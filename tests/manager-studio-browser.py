@@ -36,6 +36,13 @@ with sync_playwright() as pw:
   route.fulfill(json=value)
  p.route('https://mock.supabase.co/rest/v1/rpc/*',handle)
  p.goto(base+'/manager.html')
+ p.wait_for_function("document.querySelector('#club-badge img')?.naturalWidth>0")
+ assert p.locator('#club-badge img').get_attribute('src')=='assets/club-logo.jpg'
+ p.evaluate("""()=>{const canvas=document.createElement('canvas');
+ localStorage.setItem('vestiaire-coach:mc-club-director:vestiaire-club-details',JSON.stringify({name:'Club Test',logo:canvas.toDataURL(),version:1}))}""")
+ p.locator('#refresh').click()
+ p.wait_for_function("document.querySelector('#club-badge img')?.src.startsWith('data:image/png;')")
+ assert p.locator('#club-name').inner_text()=='Club Test'
  p.locator('.accept').first.click()
  p.wait_for_function('document.querySelector("#pending").textContent==="1"')
  p.locator('.deny').click()
@@ -51,7 +58,7 @@ with sync_playwright() as pw:
   p.goto(base+'/manager.html'+('?view=project' if role=='reader' else ''))
   if role=='denied':
    p.locator('#status').wait_for()
-   assert p.locator('#content').is_hidden()
+   assert p.locator('#content').is_hidden() and p.locator('#club-badge').is_hidden()
   else:
    p.locator('#content').wait_for()
    if role=='reader':

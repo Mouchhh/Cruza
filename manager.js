@@ -218,6 +218,46 @@
  $('playbook').onclick=()=>setTab('project');
  $('go-agenda').onclick=()=>setTab('coordination');
  $('todayOverview').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ // Use the signed-in coach's club settings, including accounts migrated to the shared database.
+ function localClub(){
+  try{
+   const scope=new URL(config.url).origin+(config.clubId?'/'+config.clubId:'');
+   const user=JSON.parse(sessionStorage.getItem('vestiaire-private-session:'+scope))?.session?.user?.id;
+   if(!user)return null;
+   const binding=JSON.parse(sessionStorage.getItem('vestiaire-account-binding:'+scope));
+   const legacy=binding?.userId===user&&config.preserveLegacyDrafts===true&&
+    /^account-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(binding.coach?.id);
+   const id=legacy?binding.coach.id:(config.clubId?'mc-'+config.clubId+'-':'account-')+user;
+   const details=JSON.parse(localStorage.getItem('vestiaire-coach:'+id+':vestiaire-club-details'));
+   return details?.version===1?details:null;
+  }catch{return null;}
+ }
+ function renderClub(){
+  const badge=$('club-badge'),details=demo?null:localClub();
+  const saved=typeof details?.name==='string'?details.name.trim().slice(0,70):'';
+  const fallback=window.CLUB_MANAGEMENT_NAME||window.CRUZA_CLUB?.name||(config.trial?'Mon club':'Stade Mayennais');
+  const name=demo?'Club Horizon · Démo':saved&&saved!=='Mon club'?saved:fallback;
+  $('club-name').textContent=name;
+  badge.hidden=false;
+  const initials=name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toLocaleUpperCase('fr-FR');
+  badge.textContent=initials;
+  const logo=details?.logo;
+  const uploaded=typeof logo==='string'&&logo.length<=200000&&/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(logo);
+  const crest=/^(stade|st)\.?\s+mayennais\b/i.test(name)?'assets/club-logo.jpg':'';
+  function show(src){
+   const image=new Image();
+   image.alt='';
+   if(src===crest)image.className='round';
+   image.onerror=()=>{
+    if(!badge.contains(image))return;
+    if(crest&&src!==crest)show(crest);
+    else badge.textContent=initials;
+   };
+   badge.replaceChildren(image);
+   image.src=src;
+  }
+  if(uploaded||crest)show(uploaded?logo:crest);
+ }
  async function load(){
   if(pending)return;affiliationsBusy=false;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
   // Do not leave stale private data visible if authorization or connectivity changed.
@@ -227,6 +267,7 @@
   document.querySelectorAll('nav [data-tab]').forEach(button=>button.hidden=true);
   $('inbox').classList.remove('has-requests');
   $('club-name').textContent='Votre club';
+  $('club-badge').hidden=true;$('club-badge').replaceChildren();
   for(const id of ['latest-list','documents-list','preview-content','metrics'])$(id).replaceChildren();
   $('educators-list').replaceChildren();$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
   try{
@@ -247,7 +288,7 @@
    $('manager-name').textContent=data.access.display_name;
    document.querySelector('.readonly').textContent=reader?'Lecture seule':'Espace responsable';
    if(reader)tab='project';else if(agendaOnly)tab='coordination';else if(!data.canPublish&&tab==='coordination')tab='overview';
-   $('club-name').textContent=demo?'Club Horizon · Démo':(window.CLUB_MANAGEMENT_NAME||'Stade Mayennais');
+   renderClub();
    $('data-date').textContent=(demo?'Exemple fictif actualisé le ':'Actualisé le ')+new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(data.generated_at));
    if(!demo){$('scope').replaceChildren(new Option(reader?'Projet du club':data.access.role==='agenda'?'Agenda du club':data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
    if(data.truncated){setStatus('La vue présente les 500 derniers documents autorisés sur '+data.total_documents+'. Les indicateurs concernent ces documents chargés, pas tout l’historique du club.');}
