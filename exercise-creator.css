@@ -242,3 +242,10 @@
  .creator-fiche-fields label{gap:4px}
  .creator-theme{padding:16px 18px}
 }
+
+/* Taille du terrain, sous le schéma. */
+.creator-area{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;color:#0d1b36;font-size:13px}
+.creator-area-title{margin-right:2px}
+.creator-area label{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;margin:0!important;font-size:12px;font-weight:600;color:#4a5874}
+.creator-area input{width:62px!important;min-height:34px!important;padding:4px 6px!important;text-align:center}
+.creator-area-x,.creator-area-unit{color:#4a5874}

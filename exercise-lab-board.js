@@ -20,9 +20,22 @@
 
   // Conduite et frappe sont de nouvelles flèches : elles passent le contrôle existant comme des passes.
   const tacticalValid = validExerciseBoard;
-  validExerciseBoard = (b) => tacticalValid(b && Array.isArray(b.drawings)
+  const areaValid = (a) => a === undefined || (a && [a.length, a.width].every((v) => Number.isFinite(v) && v >= 5 && v <= 120));
+  validExerciseBoard = (b) => areaValid(b?.area) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
+  // Cadre du terrain : toute la feuille, ou aux proportions de la taille choisie (longueur à l'horizontale).
+  function fieldRect(board) {
+    const a = board.area; if (!a || !areaValid(a)) return null;
+    const ratio = a.length / a.width, fw = 1140, fh = 690;
+    const rw = ratio > fw / fh ? fw : fh * ratio, rh = ratio > fw / fh ? fw / ratio : fh;
+    return { x: 600 - rw / 2, y: 375 - rh / 2, w: rw, h: rh, length: a.length, width: a.width };
+  }
+  // Cadre en pourcentages (repère des éléments), pour caler les limites d'un bord à l'autre.
+  window.cruzaLabFieldBox = (board) => {
+    const r = fieldRect(board) || { x: 30, y: 30, w: 1140, h: 690 };
+    return { x: r.x / 12, y: r.y / 7.5, xx: (r.x + r.w) / 12, yy: (r.y + r.h) / 7.5 };
+  };
 
   const tokenColor = (o) => {
     const c = String(o.color || '').toLowerCase();
@@ -122,8 +135,11 @@
     for (let x = 30 - cell; x > 0; x -= cell) { c.strokeStyle = 'rgba(31,107,255,.16)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
     for (let y = 30 - cell; y > 0; y -= cell) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
     const tint = board.surface === 'indoor' ? 'rgba(173,136,89,.12)' : board.surface === 'synthetic' ? 'rgba(40,170,100,.13)' : 'rgba(40,170,100,.06)';
-    c.fillStyle = tint; c.fillRect(30, 30, 1140, 690);
-    c.strokeStyle = NAVY; c.lineWidth = 4; c.strokeRect(30, 30, 1140, 690);
+    const area = fieldRect(board), fx = area ? area.x : 30, fy = area ? area.y : 30, fw = area ? area.w : 1140, fh = area ? area.h : 690;
+    c.fillStyle = tint; c.fillRect(fx, fy, fw, fh);
+    c.strokeStyle = NAVY; c.lineWidth = 4; c.strokeRect(fx, fy, fw, fh);
+    // Lignes et découpages suivent le cadre quand le terrain a une taille choisie.
+    c.save(); if (area) { c.translate(fx, fy); c.scale(fw / 1140, fh / 690); c.translate(-30, -30); }
     if (board.lines) {
       c.save(); c.strokeStyle = 'rgba(13,27,54,.55)'; c.fillStyle = 'rgba(13,27,54,.55)'; c.lineWidth = 2.5;
       c.beginPath(); c.moveTo(600, 30); c.lineTo(600, 720); c.stroke(); c.beginPath(); c.arc(600, 375, 90, 0, Math.PI * 2); c.stroke();
@@ -139,7 +155,19 @@
     const cuts = board.zoning === 'halfspaces' ? [20, 40, 60, 80] : board.zoning === 'corridors' ? [33.33, 66.67] : [];
     for (const y of cuts) { c.beginPath(); c.moveTo(30, y * 7.5); c.lineTo(1170, y * 7.5); c.stroke(); }
     if (board.zoning === 'thirds') for (const x of [410, 790]) { c.beginPath(); c.moveTo(x, 30); c.lineTo(x, 720); c.stroke(); }
-    c.restore();
+    c.restore(); c.restore();
+    // Taille du terrain écrite sur le cadre, comme sur les fiches de la Bible (jamais coupée au bord).
+    if (area) {
+      const meters = (v) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(v) + ' m';
+      c.font = '700 22px ui-monospace, Menlo, monospace';
+      for (const [text, x, y] of [[meters(area.length), fx + fw / 2, portrait ? Math.max(fy, 44) : fy], [meters(area.width), portrait ? fx : Math.max(fx, 48), fy + fh / 2]]) {
+        const len = c.measureText(text).width + 16;
+        upright(c, portrait, x, y, () => {
+          c.fillStyle = '#ffffff'; c.fillRect(-len / 2, -14, len, 28);
+          c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 1);
+        });
+      }
+    }
     // Zones posées comme matériel (anciens schémas).
     for (const o of objects.filter((o) => o.type === 'zone')) { c.save(); c.translate(o.x * 12, o.y * 7.5); c.rotate(o.rotation * Math.PI / 180); c.scale(o.scale, o.scale); exerciseEquipmentArt(c, o); c.restore(); }
     // Zones tracées : bleu pointillé comme la Bible, coupelles jaunes sur le bord.

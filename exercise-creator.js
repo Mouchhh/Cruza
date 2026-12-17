@@ -198,7 +198,7 @@
       hint.textContent = key === 'select' ? 'Un exercice tient en une image : posez les joueurs, puis tracez passes et courses avec les flèches. Touchez un élément pour le déplacer.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Touchez encore pour en ajouter. Touchez un élément déjà posé pour le déplacer.'
         : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '.'
-        : key === 'limit' ? 'Glissez d’un bord à l’autre pour tracer une ligne qui sépare deux zones de jeu. Elle se redresse toute seule à l’horizontale ou à la verticale.'
+        : key === 'limit' ? 'Glissez sur le terrain pour tracer une ligne qui sépare deux zones de jeu. Droite, elle va toute seule d’un bord à l’autre.'
         : key === 'zone' ? 'Glissez sur le terrain pour tracer une zone. Touchez-la ensuite pour régler ses dimensions et ses coupelles.'
         : key === 'coneLine' ? 'Glissez sur le terrain pour aligner des coupelles.'
         : key === 'text' ? 'Écrivez le texte, puis touchez le terrain pour le placer.' : '';
@@ -255,7 +255,10 @@
           // Ligne de zone presque droite : on la redresse.
           if (last.type === 'limit') {
             const dx = Math.abs(last.xx - last.x) * 12, dy = Math.abs(last.yy - last.y) * 7.5;
-            if (dy < dx * .22) last.yy = last.y; else if (dx < dy * .22) last.xx = last.x;
+            const box = window.cruzaLabFieldBox?.(d) || { x: 2.5, y: 4, xx: 97.5, yy: 96 };
+            // Droite : elle va d'un bord du terrain à l'autre.
+            if (dy < dx * .22) { last.yy = last.y; last.x = box.x; last.xx = box.xx; }
+            else if (dx < dy * .22) { last.xx = last.x; last.y = box.y; last.yy = box.yy; }
           }
           if (last.type === 'zone') window.cruzaLabZoneSelection = last;
         }
@@ -303,7 +306,20 @@
     rename('instructions', 'Consignes', 'Comment ça se joue, les règles, les points à corriger…');
     rename('duration', 'Durée (min)'); rename('width', 'Largeur (m)'); rename('length', 'Longueur (m)');
     rename('organisation', 'Organisation des joueurs'); rename('kind', 'Type d’exercice');
-    const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'), field('width'), field('length'));
+    const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'));
+    // Taille du terrain : réglée sous le schéma (étape ②) ; le cadre se dessine à ces proportions.
+    rename('length', 'Longueur'); rename('width', 'Largeur');
+    const areaBox = el('div', 'creator-area');
+    areaBox.append(el('span', 'creator-area-title', 'Taille du terrain'), field('length'), el('span', 'creator-area-x', '×'), field('width'), el('span', 'creator-area-unit', 'm'));
+    clear.before(areaBox);
+    const readArea = () => {
+      const length = Number($('custom-training-length').value), width = Number($('custom-training-width').value);
+      return length >= 5 && length <= 120 && width >= 5 && width <= 120 ? { length, width } : null;
+    };
+    for (const k of ['length', 'width']) $('custom-training-' + k)?.addEventListener('input', () => {
+      const a = readArea(); if (!a || !exerciseDraft) return;
+      exerciseDraft.area = a; exerciseEnabled = true; exerciseEditorRefresh();
+    });
     const extra = el('details', 'creator-extra'); extra.append(el('summary', '', 'Plus de détails (facultatif)'), field('organisation'), field('material'), field('success'), field('kind'));
     fields.append(el('h3', 'creator-title', 'Présentez votre exercice'), field('title'), field('goal'), field('instructions'), sizes, extra);
     sheet?.querySelector('.custom-training-grid')?.remove();
@@ -416,6 +432,13 @@
       undo.length = 0; arrowKind = null; restoreTool = null; window.cruzaLabPendingArrow?.(null); window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft?.drawings || []).length; knownObjects = exerciseDraft?.frames[0].objects.length || 0; exerciseFrame = 0;
       const editing = !!block?.custom?.title;
+      // Nouvel exercice : le cadre prend tout de suite la taille proposée (les anciens schémas restent tels quels).
+      if (!editing && exerciseDraft && !exerciseDraft.area) {
+        const L = $('custom-training-length'), W = $('custom-training-width');
+        // La longueur se lit à l'horizontale : on la garde plus grande que la largeur.
+        if (L && W && Number(L.value) < Number(W.value)) [L.value, W.value] = [W.value, L.value];
+        const a = readArea(); if (a) { exerciseDraft.area = a; exerciseEditorRefresh(); }
+      }
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
       extra.open = false; more.open = false;
       pick('select'); paintTheme(); goStep(editing ? 3 : 1);
