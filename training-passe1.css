@@ -282,3 +282,8 @@ html body .bible-tile{min-height:56px;align-content:center}
 .bible-mine-grid .bible-card .bible-card-actions .primary{background:#e41f28;border-color:#e41f28;color:#fff;border-radius:9px;min-height:44px}
 .bible-mine-grid .bible-card .bible-card-picture,.bible-card-mine .bible-card-mine-picture{height:180px;min-height:0;background:#edf3ef;overflow:hidden}
 .bible-card-mine .bible-card-mine-picture canvas{width:100%;height:100%;object-fit:contain}
+/* Fiches d une même rangée à la même hauteur, boutons alignés en bas (Bible et Favoris). */
+html body #training-catalogue,html body .bible-mine-grid{align-items:stretch!important}
+html body #training-catalogue>.bible-card,html body .bible-mine-grid>.bible-card{height:auto;display:flex;flex-direction:column}
+html body #training-catalogue>.bible-card>.bible-card-actions,html body .bible-mine-grid>.bible-card>.bible-card-actions{margin-top:auto}
+html body .bible-card-mine .bible-card-mine-picture{margin-top:12px}
