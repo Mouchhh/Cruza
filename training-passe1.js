@@ -64,7 +64,29 @@ document.addEventListener('DOMContentLoaded', () => {
     showAll.onclick = () => { box.classList.toggle('p1-all'); paintMine(); };
     box.append(myTitle, search, cards || '', showAll);
     (shelf || heading || library).after(box);
+    // Cartes « Mes séances » : un titre lisible, la date, puis Ouvrir / Réutiliser ; Supprimer reste discret.
+    function simplifyCards() {
+      if (!cards) return;
+      for (const card of cards.querySelectorAll('.training-saved-card:not(.training-shelf-todo-card)')) {
+        if (card.dataset.p1 === '1') continue;
+        card.dataset.p1 = '1';
+        card.classList.add('p1-card');
+        const title = card.querySelector(':scope > div > strong');
+        if (title && typeof trainingCleanTitle === 'function') { title.title = title.textContent; title.textContent = trainingCleanTitle(title.textContent); }
+        const buttons = [...card.querySelectorAll(':scope > button')];
+        const open = buttons.find((b) => b.textContent.trim() === 'Ouvrir');
+        const copy = buttons.find((b) => b.classList.contains('planning-copy'));
+        const remove = buttons.find((b) => b.classList.contains('training-session-delete'));
+        if (open) open.className = 'primary';
+        if (copy) { copy.textContent = 'Réutiliser'; copy.title = 'Copier cette séance sur une autre date'; }
+        if (remove) { remove.classList.add('p1-delete'); remove.setAttribute('aria-label', 'Supprimer cette séance'); }
+        const actions = el('div', 'p1-card-actions');
+        for (const b of [open, copy, remove]) if (b) actions.append(b);
+        card.append(actions);
+      }
+    }
     function paintMine() {
+      simplifyCards();
       const n = cards ? cards.querySelectorAll('.training-saved-card').length : 0;
       myCount.textContent = n ? String(n) : '';
       showAll.hidden = true; // les séances sont déjà rangées par thème

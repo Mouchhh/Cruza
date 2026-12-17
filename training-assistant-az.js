@@ -548,7 +548,7 @@ function trainingAssistantGenerate(input) {
   session.bmfCategory = bmfSubcategories[first].axis;
   session.bmfObjective = first;
   session.assistantObjectives = selected;
-  session.title = (labels.join(" + ") + " · " + input.level).slice(0, 100);
+  session.title = trainingFriendlyTitle(selected);
   session.notes =
     "Intentions et sous-parties :\n" +
     selected
@@ -577,6 +577,27 @@ function trainingAssistantGenerate(input) {
 // Order follows the usual educator logic (FFF base, not an absolute rule): warm-up
 // without opposition first, then exercises of increasing size, the largest and most
 // match-like last before the cool-down.
+// Titre lisible d'une séance : les sous-thèmes sans « Zone 1 · », sans la catégorie.
+// Ex. « Maîtriser et déstabiliser · Pressing ».
+function trainingShortObjective(key) {
+  return String(bmfObjectiveLabel(key) || "").replace(/^Zone[^·]*·\s*/, "").trim();
+}
+function trainingFriendlyTitle(keys) {
+  const parts = [...new Set((keys || []).filter((k) => bmfSubcategories[k]).map(trainingShortObjective).filter(Boolean))];
+  if (!parts.length) return "Entraînement";
+  return (parts.length > 3 ? parts.slice(0, 3).join(" · ") + "…" : parts.join(" · ")).slice(0, 100);
+}
+function trainingGenericTitle(title) {
+  return !String(title || "").trim() || /^(entra[iî]nement|s[ée]ance)$/i.test(String(title).trim());
+}
+// Anciens titres (« Zone 1 · Construire le jeu + Zone 2 · … · U18 ») : même nettoyage à l'affichage.
+function trainingCleanTitle(title) {
+  return String(title || "")
+    .replace(/\s·\s(U\d+|Groupe|Seniors?)$/i, "")
+    .replace(/Zone[^·+]*·\s*/g, "")
+    .replace(/\s\+\s/g, " · ")
+    .trim() || "Entraînement";
+}
 const trainingAssistantHiddenObjectives = ["ludic-activation", "ludic-motor", "ludic-cool"];
 const trainingAssistantPhysicalKinds = {
   speed: { label: "Vitesse", pattern: /vitesse|sprint|d[ée]marrage|r[ée]action|vivacit[ée]|agilit[ée]|explosi/i },
@@ -1640,7 +1661,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const out = cleanSession(session);
     for (const key of ["id", "teamContext", "team", "category", "coach", "date", "time", "duration", "players", "keepers", "age", "level", "context", "space", "libraryOnly", "agendaLink"])
       if (training[key] !== undefined) out[key] = training[key];
-    if (training.title) out.title = training.title;
+    if (training.title && !trainingGenericTitle(training.title)) out.title = training.title;
     if (options.comment) out.notes = (out.notes ? out.notes + "\n\n" : "") + "Demande du coach :\n" + options.comment;
     out.creationMode = "assisted";
     stale = true;

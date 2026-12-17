@@ -265,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
   manual.onclick = () => {
     if (!applyTrainingForm()) { say('Vérifiez la date, l’heure et la durée.'); window.trainingWizard.go(0); return; }
     currentTraining.creationMode = 'manual';
+    if (typeof trainingFriendlyTitle === 'function' && trainingGenericTitle(currentTraining.title)) currentTraining.title = trainingFriendlyTitle(objectivesToSend());
     saveTrainingDraft();
     window.trainingWizard.go(3);
     if (!currentTraining.blocks.length) openAddChoices(true);
@@ -428,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ok = originalReset.apply(this, arguments);
       if (ok) {
         lastSaved = saved;
-        setText(readyLine, (saved.title || 'Ta séance') + ' · ' + (saved.blocks?.length || 0) + ' exercice(s) · rangée dans « Mes séances ».');
+        setText(readyLine, (typeof trainingCleanTitle === 'function' ? trainingCleanTitle(saved.title) : saved.title || 'Ta séance') + ' · ' + (saved.blocks?.length || 0) + ((saved.blocks?.length || 0) > 1 ? ' exercices' : ' exercice') + ' · rangée dans « Mes séances ».');
         for (const s of steps) s.hidden = true;
         ready.hidden = false;
         root.querySelector('.training-step-footer').hidden = true;
