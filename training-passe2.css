@@ -16,11 +16,14 @@ html body #training-space.training-p2 .p2-old{display:none!important}
 .p2-tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
 @media (min-width:560px){.p2-tiles{grid-template-columns:1fr 1fr}}
 @media (min-width:1000px){.p2-tiles{grid-template-columns:repeat(3,1fr)}}
-.p2-tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;min-height:72px;padding:12px 14px;border:2px solid var(--line,#d9ded9);border-radius:16px;background:#fff;cursor:pointer}
-.p2-tile .p2-tile-icon{grid-row:1/3;font-size:28px}
-.p2-tile strong{font-size:16px}
-.p2-tile small{font-size:14px;color:#52605a}
-.p2-tile.on,.p2-tile[aria-pressed="true"]{border-color:var(--accent,#0f6b3f);background:#eaf5ee;box-shadow:0 0 0 2px rgba(15,107,63,.15)}
+.p2-tile{display:grid;gap:10px;align-content:start;padding:12px;border:2px solid var(--line,#d9ded9);border-radius:16px;background:#fff}
+.p2-tile .p2-tile-head{display:grid;gap:2px;text-align:left;min-height:52px;padding:6px 8px;margin:-4px;border:0;border-radius:12px;background:none;cursor:pointer;color:inherit}
+.p2-tile .p2-tile-head strong{font-size:16px}
+.p2-tile .p2-tile-head small{font-size:14px;color:#52605a;font-weight:400}
+.p2-tile.on{border-color:var(--accent,#0f6b3f);background:#eaf5ee;box-shadow:0 0 0 2px rgba(15,107,63,.15)}
+.p2-subs{display:flex;flex-wrap:wrap;gap:6px}
+.p2-sub{min-height:40px;padding:6px 12px;border:1px solid #d6deef;border-radius:999px;background:#f6f8fc;font-size:14px;font-weight:500;color:#1d2b4f;cursor:pointer;text-align:left}
+.p2-sub[aria-pressed="true"]{background:var(--accent,#0f6b3f);border-color:var(--accent,#0f6b3f);color:#fff}
 .p2-theme-hint{min-height:1.4em;color:#8a4b00}
 /* 3 · comment on la construit */
 .p2-how{display:grid;gap:12px;margin-top:12px}
@@ -52,3 +55,9 @@ html body #training-space.training-p2 .p2-old{display:none!important}
 /* La fiche PDF et le mode terrain se proposent après l'enregistrement (« C'est prêt ») : on ne les montre plus en haut. */
 .training-p2 #training-pdf,.training-p2 #training-field-open{display:none!important}
 .training-p2 .training-block .p2-tune:not([open]){margin-bottom:0}
+/* Une page à la fois : plus de barre d'étapes cliquable, seulement « Étape X sur 4 ». */
+html body #training-space.training-p2 nav.training-progress>button{display:none!important}
+html body #training-space.training-p2 nav.training-progress{display:block;background:none;border:0;box-shadow:none;padding:0;margin:0 0 4px}
+html body #training-space.training-p2 nav.training-progress .mc-step-label{display:block;margin:4px 0;font-size:13px;font-weight:700;color:#304f75}
+html body #training-space.training-p2 nav.training-progress{width:auto!important;max-width:none!important;grid-column:1/-1}
+html body #training-space.training-p2 nav.training-progress .mc-step-label{white-space:nowrap}

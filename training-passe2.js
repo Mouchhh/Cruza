@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const names = ['On vérifie', 'On travaille quoi ?', 'Comment on la construit ?', 'Ta séance'];
   const heads = [
     ['On vérifie', 'Tout est déjà rempli : touchez une ligne pour la changer.'],
-    ['On travaille quoi ?', 'Une idée de jeu suffit (deux au maximum).'],
+    ['On travaille quoi ?', 'Touchez un thème, ou directement un ou plusieurs sous-thèmes. Deux thèmes au maximum.'],
     ['Comment on la construit ?', 'Cruza vous la propose, ou vous choisissez vos exercices.'],
     ['Ta séance', 'Changez, retirez, ajoutez : puis enregistrez.'],
   ];
@@ -102,21 +102,48 @@ document.addEventListener('DOMContentLoaded', () => {
   tilesBox.setAttribute('aria-label', 'Ce qu’on travaille');
   const picked = []; // jusqu'à 2 axes ; le premier est aussi dans le formulaire existant
   const tileByAxis = new Map();
-  const icons = { ball: '⚽', loss: '↩️', win: '🛡️', off: '🚧', ludic: '🎲' };
+  // Chaque thème montre ses sous-thèmes : on touche le thème (Cruza choisit), ou directement un sous-thème.
   const hints = { ball: 'Construire, avancer, finir', loss: 'Réagir tout de suite, replier', win: 'Récupérer, jouer vite', off: 'Presser, défendre', ludic: 'Jeux, échauffement, plaisir' };
+  const hiddenSubs = typeof trainingAssistantHiddenObjectives !== 'undefined' ? trainingAssistantHiddenObjectives : [];
+  const pickedSubs = []; // sous-thèmes choisis, dans l'ordre
+  const chipByKey = new Map();
+  const dropAxis = (axis) => { for (let i = pickedSubs.length - 1; i >= 0; i--) if (bmfSubcategories[pickedSubs[i]]?.axis === axis) pickedSubs.splice(i, 1); };
+  const addAxis = (axis) => {
+    if (picked.includes(axis)) return;
+    if (picked.length >= 2) dropAxis(picked.shift());
+    picked.push(axis);
+  };
   for (const [axis, category] of Object.entries(bmfCategories)) {
-    const tile = el('button', 'p2-tile');
-    tile.type = 'button';
+    const tile = el('div', 'p2-tile');
     tile.dataset.axis = axis;
-    tile.setAttribute('aria-pressed', 'false');
-    tile.append(el('span', 'p2-tile-icon', icons[axis] || '•'), el('strong', '', category.label), el('small', '', hints[axis] || ''));
-    tile.onclick = () => {
+    const head = el('button', 'p2-tile-head');
+    head.type = 'button';
+    head.setAttribute('aria-pressed', 'false');
+    head.append(el('strong', '', category.label), el('small', '', hints[axis] || ''));
+    head.onclick = () => {
       const at = picked.indexOf(axis);
-      if (at >= 0) picked.splice(at, 1);
-      else { if (picked.length >= 2) picked.shift(); picked.push(axis); }
+      if (at >= 0) { picked.splice(at, 1); dropAxis(axis); } else addAxis(axis);
       pushToForm();
       paintTiles();
     };
+    const chips = el('div', 'p2-subs');
+    for (const [key, sub] of Object.entries(bmfSubcategories)) {
+      if (sub.axis !== axis || hiddenSubs.includes(key)) continue;
+      const chip = el('button', 'p2-sub', sub.label);
+      chip.type = 'button';
+      chip.dataset.key = key;
+      chip.setAttribute('aria-pressed', 'false');
+      chip.onclick = () => {
+        const at = pickedSubs.indexOf(key);
+        if (at >= 0) pickedSubs.splice(at, 1);
+        else { addAxis(axis); pickedSubs.push(key); }
+        pushToForm();
+        paintTiles();
+      };
+      chipByKey.set(key, chip);
+      chips.append(chip);
+    }
+    tile.append(head, chips);
     tileByAxis.set(axis, tile);
     tilesBox.append(tile);
   }
@@ -127,24 +154,41 @@ document.addEventListener('DOMContentLoaded', () => {
       catSelect.value = next;
       catSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    if (objSelect) {
+      const sub = pickedSubs.find((key) => bmfSubcategories[key]?.axis === next) || '';
+      if (objSelect.value !== sub && (!sub || [...objSelect.options].some((o) => o.value === sub))) {
+        objSelect.value = sub;
+        objSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
   }
   function pullFromForm() {
     const current = catSelect?.value;
     if (current && Object.hasOwn(bmfCategories, current) && picked[0] !== current) {
-      picked.splice(0, picked.length, current, ...picked.filter((a) => a !== current).slice(0, 1));
-    } else if (!current && picked.length) picked.length = 0;
+      const keep = picked.filter((a) => a !== current).slice(0, 1);
+      for (const axis of [...picked]) if (axis !== current && !keep.includes(axis)) dropAxis(axis);
+      picked.splice(0, picked.length, current, ...keep);
+    } else if (!current && picked.length) { picked.length = 0; pickedSubs.length = 0; }
+    const sub = objSelect?.value;
+    if (sub && bmfSubcategories[sub]?.axis === picked[0] && !pickedSubs.includes(sub)) pickedSubs.unshift(sub);
   }
   function paintTiles() {
     for (const [axis, tile] of tileByAxis) {
       const on = picked.includes(axis);
-      if (tile.getAttribute('aria-pressed') !== String(on)) tile.setAttribute('aria-pressed', String(on));
+      const head = tile.querySelector('.p2-tile-head');
+      if (head.getAttribute('aria-pressed') !== String(on)) head.setAttribute('aria-pressed', String(on));
       tile.classList.toggle('on', on);
     }
+    for (const [key, chip] of chipByKey) {
+      const on = pickedSubs.includes(key);
+      if (chip.getAttribute('aria-pressed') !== String(on)) chip.setAttribute('aria-pressed', String(on));
+    }
     const hint = $$('p2-theme-hint');
-    if (hint) setText(hint, picked.length ? '' : 'Touchez une tuile pour continuer.');
+    if (hint) setText(hint, picked.length ? '' : 'Touchez un thème ou un sous-thème pour continuer.');
   }
-  const precise = more('Préciser le sous-thème (facultatif)', [objSelect && $$('training-bmf-objective-label'), ...(!$$('training-bmf-objective-label') && objSelect ? [objSelect.closest('label')] : [])], 'p2-precise');
-  rename($$('training-bmf-objective-label'), 'Sous-thème');
+  // L'ancien choix du sous-thème reste dans la page (le moteur l'utilise) mais n'est plus affiché.
+  const precise = more('Sous-thème', [objSelect && $$('training-bmf-objective-label'), ...(!$$('training-bmf-objective-label') && objSelect ? [objSelect.closest('label')] : [])], 'p2-precise');
+  precise.hidden = true;
   const themeHint = el('p', 'hint p2-theme-hint', '');
   themeHint.id = 'p2-theme-hint';
   themeHint.setAttribute('role', 'status');
@@ -154,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const child of [...step2.children]) if (!child.matches('.training-step-heading')) child.classList.add('p2-old-keep');
   const how = el('section', 'p2-how');
   how.id = 'p2-how';
-  const propose = el('button', 'primary p2-big', '✨ Cruza me la propose');
+  const propose = el('button', 'primary p2-big', 'Cruza me la propose');
   propose.type = 'button';
   propose.id = 'p2-propose';
   const proposeHint = el('p', 'hint', 'Une séance complète, avec ce que vous avez déjà indiqué. Vous la retouchez ensuite.');
@@ -177,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function objectivesToSend() {
     const hiddenKeys = typeof trainingAssistantHiddenObjectives !== 'undefined' ? trainingAssistantHiddenObjectives : [];
     const out = [];
+    for (const key of pickedSubs) if (bmfSubcategories[key] && picked.includes(bmfSubcategories[key].axis)) out.push(key);
     const chosen = objSelect?.value;
     if (chosen && bmfSubcategories[chosen]) out.push(chosen);
     for (const axis of picked) {
@@ -317,6 +362,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (label && nextBtn.textContent !== label) nextBtn.textContent = label;
       if (nextBtn.hidden !== (i === 2)) nextBtn.hidden = i === 2;
     }
+    // Chaque étape est une nouvelle page : on repart du haut.
+    if (root.dataset.p2step !== undefined && root.dataset.p2step !== String(i)) root.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     root.dataset.p2step = String(i);
     root.style.setProperty('--p2-progress', ((i + 1) / 4 * 100).toFixed(0) + '%');
     pullFromForm();
