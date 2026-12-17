@@ -157,20 +157,21 @@ body.training-mode:has(#training-space.training-exercises-open) #task-section-na
 .training-exercises-open .bible-search-options{display:none!important}
 .bible-tiles-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
 .bible-tiles-head h2{margin:0;font-size:1.15rem;color:#142d50}
-.bible-tiles-grid{display:grid;grid-template-columns:1fr;gap:10px}
-@media (min-width:560px){.bible-tiles-grid{grid-template-columns:1fr 1fr}}
-@media (min-width:1000px){.bible-tiles-grid{grid-template-columns:repeat(3,1fr)}}
-.bible-tile{--moment-color:#142d50;display:grid;gap:10px;align-content:start;padding:12px;border:2px solid #e1e6f0;border-left:6px solid var(--moment-color);border-radius:16px;background:#fff}
-.bible-tile[data-moment="possede"]{--moment-color:#2855a2}
-.bible-tile[data-moment="perd"]{--moment-color:#b45309}
-.bible-tile[data-moment="recupere"]{--moment-color:#247342}
-.bible-tile[data-moment="nepossede"]{--moment-color:#b92635}
-.bible-tile[data-moment="ludique"]{--moment-color:#d4a514}
-.bible-tile-head{display:grid;gap:2px;text-align:left;min-height:52px;padding:6px 8px;margin:-4px;border:0;border-radius:12px;background:none;cursor:pointer;color:#142d50}
-.bible-tile-head strong{font-size:16px}
-.bible-tile-head small{font-size:14px;color:#52605a;font-weight:400}
-.bible-tile.on{border-color:var(--moment-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--moment-color) 20%,transparent);background:color-mix(in srgb,var(--moment-color) 6%,#fff)}
+.bible-tiles-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:1000px){.bible-tiles-grid{grid-template-columns:repeat(5,1fr)}}
+.bible-tile{--moment-color:#142d50;display:grid;gap:2px;align-content:start;text-align:left;min-height:64px;padding:10px 12px;border:2px solid #e1e6f0;border-left:6px solid var(--moment-color);border-radius:14px;background:#fff;color:#142d50;cursor:pointer}
+.bible-tile strong{font-size:15px;line-height:1.25}
+.bible-tile small{font-size:13px;color:#52605a;font-weight:400}
+.bible-tile.on{border-color:var(--moment-color);background:var(--moment-color);color:#fff}
+.bible-tile.on small{color:rgba(255,255,255,.85)}
+.bible-tiles [data-moment="possede"]{--moment-color:#2855a2}
+.bible-tiles [data-moment="perd"]{--moment-color:#b45309}
+.bible-tiles [data-moment="recupere"]{--moment-color:#247342}
+.bible-tiles [data-moment="nepossede"]{--moment-color:#b92635}
+.bible-tile[data-moment="ludique"],.bible-tile-subs[data-moment="ludique"]{--moment-color:#b8860b}
+.bible-subs-box{margin-top:10px}
 .bible-tile-subs{display:flex;flex-wrap:wrap;gap:6px}
+.bible-tile-subs[hidden]{display:none}
 .bible-sub{min-height:40px;padding:6px 12px;border:1px solid #d6deef;border-radius:999px;background:#f6f8fc;font-size:14px;font-weight:500;color:#1d2b4f;cursor:pointer;text-align:left}
 .bible-sub[aria-pressed="true"]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
 .bible-results-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:6px 0 12px}
@@ -184,3 +185,11 @@ html body .bible-results-row .supplied-library-filter{display:flex!important;fle
 .bible-tiles-all{white-space:nowrap;flex:none}
 /* Sur les écrans Séance, la barre de rubriques ne contient plus rien de visible : on la retire. */
 body.training-mode #task-section-navigation{display:none!important}
+/* Bible en page : plus de rangée « Ma séance en cours / Créer / Mes exercices » (Créer passe dans le bandeau), plus de choix de bibliothèque. */
+.training-exercises-open .training-catalogue-actions,.training-exercises-open .supplied-library-filter{display:none!important}
+.bible-banner-side{flex:1 1 320px;min-width:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bible-banner-side .bible-banner-search{flex:1 1 220px}
+html body .bible-banner button.bible-banner-create{min-height:52px;padding:0 20px;border-radius:12px;background:#fff;color:#142d50;border:1px solid #fff;font-weight:700;white-space:nowrap}
+@media (max-width:640px){.bible-banner-side{flex-basis:100%}html body .bible-banner button.bible-banner-create{width:100%}}
+html body .training-exercises-open .bible-results-row .supplied-library-filter{display:none!important}
+@media (max-width:640px){.bible-tile small{display:none}.bible-tile{min-height:56px}}

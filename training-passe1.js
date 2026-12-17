@@ -166,7 +166,13 @@ document.addEventListener('DOMContentLoaded', () => {
       el('p', '', 'Des exercices animés, classés par moment du jeu. Cherchez un mot ou choisissez une intention.'),
     );
     const bibleBannerSearch = el('div', 'bible-banner-search');
-    bibleBanner.append(bibleBannerText, bibleBannerSearch);
+    // Seule action gardée de l'ancienne rangée (« Ma séance en cours », « Mes exercices » sont cachés en page).
+    const bibleCreate = el('button', 'primary bible-banner-create', '+ Créer mon exercice');
+    bibleCreate.type = 'button';
+    bibleCreate.onclick = () => $$('training-custom-add')?.click();
+    const bibleBannerSide = el('div', 'bible-banner-side');
+    bibleBannerSide.append(bibleBannerSearch, bibleCreate);
+    bibleBanner.append(bibleBannerText, bibleBannerSide);
     if (catalogue && search) {
       search.before(searchHome);
       catalogue.prepend(bibleBanner);
@@ -177,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!inBible && search.parentNode === bibleBannerSearch) searchHome.after(search);
     }
 
-    // Filtres de la Bible en tuiles : un moment du jeu par tuile, ses sous-thèmes dessous.
+    // Filtres de la Bible en tuiles : un moment du jeu par tuile ; ses sous-thèmes s'affichent sous les tuiles quand on le choisit.
     // Les tuiles pilotent les boutons et la liste d'origine (exercise-reference-library.js), cachés en page.
     const refNav = document.querySelector('.exercise-reference-navigation');
     const refButtons = refNav?.querySelector('.exercise-reference-intentions');
@@ -195,21 +201,23 @@ document.addEventListener('DOMContentLoaded', () => {
       all.onclick = () => { $$('bible-reset')?.click(); refButtons.querySelector('button[data-intention=""]')?.click(); paintTiles(); };
       head.append(el('h2', '', 'Que voulez-vous travailler ?'), all);
       const grid = el('div', 'bible-tiles-grid');
+      const subsBox = el('div', 'bible-subs-box');
       const pickAxis = (axis) => refButtons.querySelector('button[data-intention="' + axis + '"]')?.click();
       for (const [axis, category] of Object.entries(bmfCategories)) {
-        const tile = el('div', 'bible-tile');
+        const tile = el('button', 'bible-tile');
+        tile.type = 'button';
         tile.dataset.axis = axis;
         tile.dataset.moment = moments[axis] || '';
-        const top = el('button', 'bible-tile-head');
-        top.type = 'button';
-        top.append(el('strong', '', category.label), el('small', '', hints[axis] || ''));
-        top.onclick = () => {
-          const on = refButtons.querySelector('button[aria-pressed="true"]')?.dataset.intention === axis && !refSelect.value;
+        tile.append(el('strong', '', category.label), el('small', '', hints[axis] || ''));
+        // Toucher le thème choisi le désélectionne ; sinon on le choisit et ses sous-thèmes apparaissent.
+        tile.onclick = () => {
+          const on = refButtons.querySelector('button[aria-pressed="true"]')?.dataset.intention === axis;
           pickAxis(on ? '' : axis);
           paintTiles();
-          if (!on) showResults();
         };
         const subs = el('div', 'bible-tile-subs');
+        subs.dataset.axis = axis;
+        subs.dataset.moment = moments[axis] || '';
         for (const [key, sub] of Object.entries(bmfSubcategories)) {
           if (sub.axis !== axis) continue;
           const chip = el('button', 'bible-sub', sub.label);
@@ -225,10 +233,10 @@ document.addEventListener('DOMContentLoaded', () => {
           };
           subs.append(chip);
         }
-        tile.append(top, subs);
         grid.append(tile);
+        subsBox.append(subs);
       }
-      tiles.append(head, grid);
+      tiles.append(head, grid, subsBox);
       refNav.before(tiles);
       // Après un choix, on descend jusqu'aux fiches (sur téléphone, les tuiles prennent tout l'écran).
       const showResults = () => requestAnimationFrame(() => document.querySelector('.bible-results-row')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -239,8 +247,11 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const tile of grid.children) {
           const on = tile.dataset.axis === axis;
           tile.classList.toggle('on', on);
-          tile.querySelector('.bible-tile-head').setAttribute('aria-pressed', String(on));
-          for (const chip of tile.querySelectorAll('.bible-sub')) chip.setAttribute('aria-pressed', String(chip.dataset.key === sub));
+          tile.setAttribute('aria-pressed', String(on));
+        }
+        for (const subs of subsBox.children) {
+          subs.hidden = subs.dataset.axis !== axis;
+          for (const chip of subs.children) chip.setAttribute('aria-pressed', String(chip.dataset.key === sub));
         }
       }
       new MutationObserver(() => requestAnimationFrame(paintTiles)).observe(refButtons, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
@@ -249,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
       paintTiles();
     }
 
-    // Le nombre d'exercices et le choix de la bibliothèque, sur une ligne juste au-dessus des fiches.
+    // Le nombre d'exercices juste au-dessus des fiches (le choix de la bibliothèque y est rangé, caché en page).
     const results = $$('bible-results');
     const sourceLabel = document.querySelector('.supplied-library-filter');
     const list = $$('training-catalogue');
