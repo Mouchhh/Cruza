@@ -97,3 +97,6 @@ html body .p2-choice:disabled{opacity:.6}
 html body .training-p2 .p2-add-choices{display:grid;margin:0 0 12px;padding:0;border:0;background:none}
 html body .p2-add-choices .p2-choice{min-height:92px}
 .training-p2 #training-blocks>p.hint,.training-p2 #workflow-training-links{display:none!important}
+/* Tuiles des thèmes : sans sous-titre, sauf Travail physique (il dit que c est en plus du thème). */
+html body .p2-tile:not(.p2-tile-physical) .p2-tile-head small{display:none}
+html body .p2-tile .p2-tile-head{min-height:44px;align-content:center}

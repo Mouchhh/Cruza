@@ -256,3 +256,6 @@ html body .catalogue-open #training-search{width:100%;min-height:50px;margin:0 0
 .bible-theme-text span{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#52605a}
 .bible-theme-text strong{font-size:1.02rem;color:#142d50}
 html body .catalogue-open .bible-tiles.has-theme:not(.bible-tiles-open){display:none}
+/* Tuiles des thèmes : sans sous-titre (retour Hugo). */
+html body .bible-tile small{display:none}
+html body .bible-tile{min-height:56px;align-content:center}
