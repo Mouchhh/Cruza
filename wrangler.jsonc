@@ -1,5 +1,6 @@
 {
   "name": "dawn-rain-7e8d",
+  "keep_vars": true,
   "main": "./vitrine-worker/index.mjs",
   "compatibility_date": "2026-12-14",
   "routes": [
