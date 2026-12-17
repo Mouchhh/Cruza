@@ -1,29 +1,149 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CRUZA · Espace Responsable</title><link rel="icon" href="assets/cruza-logo.svg"><link rel="stylesheet" href="manager.css?v=portraits-1"><link rel="stylesheet" href="manager-agenda.css?v=1"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CRUZA · Espace Responsable</title><link rel="icon" href="assets/cruza-logo.svg"><link rel="stylesheet" href="manager.css?v=portraits-1"><link rel="stylesheet" href="manager-agenda.css?v=2"><link rel="stylesheet" href="manager-studio.css?v=1"></head>
 <body>
-<aside class="sidebar"><a class="brand" href="index.html"><img src="assets/cruza-logo.svg" alt="">cruza<span>.</span></a><div class="workspace-label">ESPACE RESPONSABLE</div><nav aria-label="Navigation responsable"><button data-tab="overview" class="selected">◫ <span>Vue du club</span></button><button data-tab="statistics">▥ <span>Statistiques</span></button><button data-tab="educators">♧ <span>Éducateurs</span></button><button data-tab="documents">▤ <span>Documents partagés</span></button><button data-tab="coordination" hidden>▦ <span>Agenda</span></button></nav><div class="sidebar-foot"><div class="club-symbol">C<span>×</span></div><strong id="club-name">Votre club</strong><span>Une méthode. Un collectif.</span><a id="back-app" href="index.html">← Espace éducateur</a></div></aside>
-<div class="shell"><header class="topbar"><div class="breadcrumb">Le club <span>/</span> <strong>Direction technique</strong></div><div class="identity"><span class="readonly">Lecture seule</span><span class="avatar" aria-hidden="true">DT</span><strong id="manager-name">Responsable</strong></div></header>
-<main><div id="demo-banner" class="demo-banner" hidden><span>APERÇU INTERACTIF</span> Données fictives · aucun accès aux données du Stade Mayennais.</div>
-<section class="page-intro"><div><p class="eyebrow">LE JEU SE TRANSMET.</p><h1>Une vue d’ensemble.<br><em>Pour faire équipe.</em></h1><p class="intro-copy">Retrouvez le travail partagé des éducateurs et préparez vos échanges avec eux.</p></div><div class="intro-controls"><label>Périmètre<select id="scope" disabled><option value="all">Tout le club</option><option value="formation">Formation · U13 à U19</option></select></label><button id="refresh" class="button primary">Actualiser <span>↻</span></button></div></section>
-<div class="data-note"><span id="data-date">Connexion à votre espace…</span><span>Seuls les documents enregistrés et partagés sont visibles.</span></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mi-layout-dashboard" viewBox="0 0 24 24">
+  <rect width="7" height="9" x="3" y="3" rx="1" />
+  <rect width="7" height="5" x="14" y="3" rx="1" />
+  <rect width="7" height="9" x="14" y="12" rx="1" />
+  <rect width="7" height="5" x="3" y="16" rx="1" />
+</symbol><symbol id="mi-book-open" viewBox="0 0 24 24">
+  <path d="M12 7v14" />
+  <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+</symbol><symbol id="mi-calendar-days" viewBox="0 0 24 24">
+  <path d="M8 2v4" />
+  <path d="M16 2v4" />
+  <rect width="18" height="18" x="3" y="4" rx="2" />
+  <path d="M3 10h18" />
+  <path d="M8 14h.01" />
+  <path d="M12 14h.01" />
+  <path d="M16 14h.01" />
+  <path d="M8 18h.01" />
+  <path d="M12 18h.01" />
+  <path d="M16 18h.01" />
+</symbol><symbol id="mi-users-round" viewBox="0 0 24 24">
+  <path d="M18 21a8 8 0 0 0-16 0" />
+  <circle cx="10" cy="8" r="5" />
+  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />
+</symbol><symbol id="mi-chart-no-axes-column" viewBox="0 0 24 24">
+  <line x1="18" x2="18" y1="20" y2="10" />
+  <line x1="12" x2="12" y1="20" y2="4" />
+  <line x1="6" x2="6" y1="20" y2="14" />
+</symbol><symbol id="mi-files" viewBox="0 0 24 24">
+  <path d="M20 7h-3a2 2 0 0 1-2-2V2" />
+  <path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z" />
+  <path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8" />
+</symbol><symbol id="mi-bell" viewBox="0 0 24 24">
+  <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+</symbol><symbol id="mi-refresh-cw" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</symbol><symbol id="mi-plus" viewBox="0 0 24 24">
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</symbol><symbol id="mi-check" viewBox="0 0 24 24">
+  <path d="M20 6 9 17l-5-5" />
+</symbol><symbol id="mi-x" viewBox="0 0 24 24">
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</symbol><symbol id="mi-chevron-right" viewBox="0 0 24 24">
+  <path d="m9 18 6-6-6-6" />
+</symbol><symbol id="mi-chevron-left" viewBox="0 0 24 24">
+  <path d="m15 18-6-6 6-6" />
+</symbol><symbol id="mi-history" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</symbol><symbol id="mi-arrow-right" viewBox="0 0 24 24">
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</symbol><symbol id="mi-trophy" viewBox="0 0 24 24">
+  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+  <path d="M4 22h16" />
+  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+</symbol><symbol id="mi-clipboard-check" viewBox="0 0 24 24">
+  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+  <path d="m9 14 2 2 4-4" />
+</symbol><symbol id="mi-arrow-left" viewBox="0 0 24 24">
+  <path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" />
+</symbol><symbol id="mi-shield" viewBox="0 0 24 24">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+</symbol></svg>
+<aside class="sidebar">
+ <a class="brand" href="index.html"><img src="assets/cruza-logo.svg" alt="">cruza<span>.</span></a>
+ <nav aria-label="Navigation responsable"><button data-tab="overview" hidden><svg class="mi" aria-hidden="true"><use href="#mi-layout-dashboard"/></svg><span>Vue d’ensemble</span></button>
+<button data-tab="project" hidden><svg class="mi" aria-hidden="true"><use href="#mi-book-open"/></svg><span>Projet du club</span></button>
+<button data-tab="coordination" hidden><svg class="mi" aria-hidden="true"><use href="#mi-calendar-days"/></svg><span>Agenda du club</span></button>
+<button data-tab="educators" hidden><svg class="mi" aria-hidden="true"><use href="#mi-users-round"/></svg><span>Équipes et éducateurs</span></button>
+<button data-tab="statistics" hidden><svg class="mi" aria-hidden="true"><use href="#mi-chart-no-axes-column"/></svg><span>Statistiques</span></button>
+<button data-tab="documents" hidden><svg class="mi" aria-hidden="true"><use href="#mi-files"/></svg><span>Documents partagés</span></button></nav>
+ <div class="sidebar-foot"><a id="back-app" href="index.html"><svg class="mi" aria-hidden="true"><use href="#mi-arrow-left"/></svg> Espace éducateur</a></div>
+</aside>
+<div class="shell"><header class="topbar">
+ <div class="club"><svg class="mi" aria-hidden="true"><use href="#mi-shield"/></svg><strong id="club-name">Votre club</strong><select id="scope" aria-label="Périmètre" disabled><option value="all">Tout le club</option><option value="formation">Formation · U13 à U19</option></select></div>
+ <div class="identity"><span id="demo-banner" hidden>Démo · Données fictives</span>
+ <button id="refresh" title="Actualiser" aria-label="Actualiser"><svg class="mi" aria-hidden="true"><use href="#mi-refresh-cw"/></svg></button>
+ <button id="inbox" title="Demandes d’affiliation" aria-label="Demandes d’affiliation" hidden><svg class="mi" aria-hidden="true"><use href="#mi-bell"/></svg></button>
+ <span class="readonly">Espace responsable</span><strong id="manager-name">Responsable</strong></div>
+</header>
+<main>
+<section class="hero"><div><h1 id="page-title">Vue d’ensemble</h1><p id="todayOverview"></p></div>
+ <div class="hero-actions"><label class="period-label"><select aria-label="Période des documents" id="period"><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Tout l’historique</option></select></label>
+ <button id="overviewEvent" class="button primary" hidden><svg class="mi" aria-hidden="true"><use href="#mi-plus"/></svg>Créer un événement</button></div>
+</section>
 <div id="status" role="status" aria-live="polite" hidden></div>
 <section id="content" hidden>
-<div class="filters"><div class="section-tabs" aria-label="Vue active"><button data-tab="overview" class="selected">Vue du club</button><button data-tab="statistics">Statistiques</button><button data-tab="educators">Éducateurs</button><button data-tab="documents">Documents</button><button data-tab="coordination" hidden>Agenda</button></div><label class="period-label">Période<select id="period"><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Tout l’historique disponible</option></select></label></div>
-<section id="affiliations" class="card" hidden aria-labelledby="affiliations-title"><div class="card-heading"><h2 id="affiliations-title">Demandes de rattachement</h2></div><div id="affiliations-list" aria-live="polite"></div></section>
 <section id="metrics" class="metrics" aria-label="Indicateurs du périmètre"></section>
-<div id="overview-panel"><div class="overview-grid"><section class="card priority-card"><div class="card-kicker">LE POINT DE LA SEMAINE <span>01</span></div><h2>Du partage<br>au dialogue.</h2><p id="priority-text"></p><button class="button cream" id="priority-action">Voir les documents à revoir <span>→</span></button><svg viewBox="0 0 360 150" aria-hidden="true"><path d="M0 75H360M180 0V150"/><circle cx="180" cy="75" r="45"/><path class="route" d="M25 120Q115 0 260 60"/><path class="cross" d="m45 98 20 20m0-20-20 20m210-70 22 13-23 13"/><circle class="player" cx="290" cy="70" r="11"/></svg></section><section class="card latest-card"><div class="card-heading"><h2>Derniers partages</h2><button class="text-button" id="show-documents">Tout voir →</button></div><div id="latest-list"></div></section></div></div>
-<section class="card educators-card" id="educators-panel"><div class="card-heading"><div><h2>Les éducateurs, au même endroit.</h2><p>Une base pour échanger, sans classement de performance.</p></div><label class="search"><span class="sr-only">Rechercher un éducateur ou un document</span><input id="search" type="search" placeholder="Rechercher…"></label></div><div id="educators-list"></div></section>
+<div id="overview-panel">
+<div id="overviewCards">
+<div class="left-column">
+ <section id="affiliations" class="card" hidden aria-labelledby="affiliations-title">
+ <div class="line"><h2 id="affiliations-title">Demandes d’affiliation <span id="pending"></span></h2>
+ <button class="link" id="history">Historique <svg class="mi" aria-hidden="true"><use href="#mi-history"/></svg></button></div>
+ <div id="affiliations-list" aria-live="polite"></div></section>
+ <button id="playbook"><div><small>PROJET DU CLUB</small><h2>Notre identité de jeu</h2><span>Principes, séances et animations</span><strong>Accéder au projet <svg class="mi" aria-hidden="true"><use href="#mi-arrow-right"/></svg></strong></div>
+ <svg class="tactic" viewBox="0 0 300 180" fill="none" aria-hidden="true">
+<g transform="rotate(-16 150 85)" stroke="#d8eaff" stroke-width="1.3">
+<rect x="48" y="-35" width="290" height="242" rx="4" opacity=".36"/><path d="M48 33h65v108H48M48 57h24v60H48M260 -40v280" opacity=".38"/><circle cx="260" cy="87" r="44" opacity=".38"/>
+<path d="M90 95Q159 111 180 47L232 121" stroke-dasharray="6 6" stroke-width="2"/>
+<path d="M219 117l14 7 1-15" stroke-width="3"/><g stroke-width="4" stroke-linecap="round"><path d="M139 46l13 13m0-13l-13 13m32 47l13 13m0-13l-13 13m54-78l13 13m0-13l-13 13"/></g>
+<circle cx="90" cy="95" r="9" fill="#ff785f"/><circle cx="180" cy="47" r="9" fill="#fff"/><circle cx="124" cy="145" r="9" fill="#fff"/>
+</g></svg></button>
+</div>
+<section class="card" id="schedule" hidden>
+ <div class="line"><h2>Agenda du club</h2><button class="link" id="go-agenda">Ouvrir <svg class="mi" aria-hidden="true"><use href="#mi-arrow-right"/></svg></button></div>
+ <div class="line month"><b id="month"></b><div><button id="back" aria-label="Semaine précédente"><svg class="mi" aria-hidden="true"><use href="#mi-chevron-left"/></svg></button><button id="forward" aria-label="Semaine suivante"><svg class="mi" aria-hidden="true"><use href="#mi-chevron-right"/></svg></button></div></div>
+ <div id="dates"></div><div id="upcomingOverview"></div>
+</section>
+</div>
+<section class="card latest-card"><div class="card-heading"><h2>Derniers partages</h2><button class="text-button" id="show-documents">Tout voir →</button></div><div id="latest-list"></div><button class="text-button" id="priority-action"></button></section>
+</div>
+<section id="project-panel" hidden></section>
+<section class="card educators-card" id="educators-panel"><div class="card-heading"><div><h2>Éducateurs du club</h2><p>Retrouvez les catégories, les documents et les statistiques de chaque éducateur.</p></div><label class="search"><span class="sr-only">Rechercher un éducateur ou un document</span><input id="search" type="search" placeholder="Rechercher…"></label></div><div id="educators-list"></div></section>
 <section class="card" id="documents-panel" hidden><div class="card-heading"><div><h2 id="documents-title">Le travail partagé</h2><p>Consultez les versions partagées, sans modifier les originaux.</p></div><button id="clear-filter" class="text-button" hidden>Effacer le filtre ×</button></div><div class="document-filters"><label><span class="sr-only">Type de document</span><select id="kind"><option value="all">Tous les documents</option><option value="training">Séances</option><option value="composition">Compositions</option><option value="report">Bilans</option></select></label><label><span class="sr-only">Rechercher un document</span><input id="document-search" type="search" placeholder="Rechercher un document…"></label></div><div id="documents-list"></div></section>
 <section id="statistics-panel" hidden></section><section id="coordination-panel" hidden>
  <div class="card coordination-heading"><div><h2>Agenda des éducateurs</h2><p>Ajoutez des consignes à un match ou convoquez les éducateurs de votre choix.</p></div><div class="coord-actions"><button class="button primary" id="coord-match">Organiser un match</button><button class="button" id="coord-meeting">Planifier une réunion</button></div></div>
+ <section class="card week">
+ <div class="line"><h2 id="week-caption"></h2><div class="coord-actions">
+ <select id="week-owner" aria-label="Filtrer par éducateur"></select>
+ <button id="prev-week" class="button" aria-label="Semaine précédente">←</button><button class="button" id="this-week">Aujourd’hui</button><button id="next-week" class="button" aria-label="Semaine suivante">→</button></div></div>
+ <p id="week-hint"></p><div id="week-days"></div></section>
  <div class="coord-grid">
   <section class="card coord-list"><div class="card-heading"><h2>Consignes et convocations publiées</h2></div><div id="coord-list"></div></section>
   <section class="card coord-list"><div class="card-heading"><div><h2>Vu par l’éducateur</h2><p>Voici ce qui apparaît dans son agenda.</p></div></div><label class="coord-field">Éducateur<select id="coord-coach"></select></label><div id="coord-inbox"></div></section>
  </div>
  <p class="coord-feedback" id="coord-feedback" role="status"></p>
 </section>
-<p class="privacy-note">Les brouillons sur les appareils des éducateurs restent privés. Aucun document n’est modifié depuis cet espace.</p>
-</section></main><footer>CRUZA <span>La méthode du club se construit ensemble.</span><a href="manager-guide.html">Comprendre cet espace →</a></footer></div>
+<p class="privacy-note">Les brouillons sur les appareils des éducateurs restent privés.</p>
+</section></main><footer><span id="data-date">Connexion à votre espace…</span><a href="manager-guide.html">Comprendre cet espace →</a></footer></div>
+<dialog id="record-dialog" aria-labelledby="record-title"><div class="card-heading"><h2 id="record-title"></h2><button class="text-button" aria-label="Fermer" id="record-close">✕</button></div><div id="record-body"></div></dialog>
 <dialog id="document-dialog" aria-labelledby="preview-title"><div class="dialog-head"><span class="eyebrow">DOCUMENT PARTAGÉ · LECTURE SEULE</span><button id="close-document" aria-label="Fermer l’aperçu">×</button></div><h2 id="preview-title"></h2><p id="preview-meta"></p><div id="preview-content"></div></dialog>
 <dialog id="coord-dialog" aria-labelledby="coord-title">
  <form id="coord-form">
@@ -41,8 +161,8 @@
   </div>
   <label class="coord-field" id="coord-note-label"><span>Consigne complémentaire</span><textarea rows="3" name="note" maxlength="500"></textarea></label>
   <fieldset class="coord-recipients"><legend>Éducateurs destinataires</legend><button class="text-button" type="button" id="coord-all">Tout sélectionner</button><div id="coord-recipients"></div></fieldset>
-  <p id="coord-error" role="alert"></p>
+  <div id="overlap" role="status" hidden></div><p id="coord-error" role="alert"></p>
   <div class="coord-actions"><button class="button" type="button" id="coord-cancel">Annuler</button><button class="button primary" type="submit">Publier dans les agendas</button></div>
  </form>
 </dialog>
-<script src="club-cloud-config.js"></script><script src="manager-demo-data.js?v=manager-live-340"></script><script src="manager.js?v=agenda-1"></script><script src="manager-statistics-model.js?v=retours-julien-1"></script><script src="manager-statistics.js?v=manager-live-340"></script><script src="club-fixture-data.js"></script><script src="manager-agenda.js?v=1"></script></body></html>
+<script src="club-cloud-config.js"></script><script src="manager-demo-data.js?v=manager-live-340"></script><script src="manager.js?v=responsable-2"></script><script src="manager-statistics-model.js?v=retours-julien-1"></script><script src="manager-statistics.js?v=manager-live-340"></script><script src="club-fixture-data.js"></script><script src="manager-agenda.js?v=2"></script><script src="manager-records.js?v=1"></script></body></html>
