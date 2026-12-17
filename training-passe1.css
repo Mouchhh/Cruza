@@ -270,7 +270,8 @@ html body .bible-tile{min-height:56px;align-content:center}
 .bible-mine-actions{flex-wrap:wrap}
 
 /* Mes exercices dans la grille de la Bible, au format des fiches. */
-.bible-card-mine{outline:3px solid #0f8b8d;outline-offset:-1px}
+.bible-card-mine{outline:none;border-color:#9fd3d4!important}
+.bible-card-mine .eyebrow{color:#0f7c7e}
 .bible-card-mine-picture{display:block;min-height:150px;background:#eef3ee;overflow:hidden;cursor:default}
 .bible-card-mine-picture canvas{display:block;width:100%;height:auto}
 .bible-card-mine-noboard{display:grid;place-items:center;min-height:150px;color:#6b7a8f;font-weight:600}
