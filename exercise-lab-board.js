@@ -13,8 +13,10 @@
     run: { color: '#111111', dash: [14, 10], width: 4 },
     dribble: { color: '#111111', dash: [], width: 4.5 },
     shot: { color: '#e5383b', dash: [], width: 4.5 },
+    // Ligne qui sépare deux zones de jeu : bleu pointillé comme les zones de la Bible, sans pointe.
+    limit: { color: BLUE_LINE, dash: [18, 12], width: 4, noHead: true },
   };
-  const EXTRA = ['dribble', 'shot'];
+  const EXTRA = ['dribble', 'shot', 'limit'];
 
   // Conduite et frappe sont de nouvelles flèches : elles passent le contrôle existant comme des passes.
   const tacticalValid = validExerciseBoard;
@@ -39,6 +41,10 @@
   function drawArrow(c, d, kind) {
     const s = ARROWS[kind] || ARROWS.pass, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
     const len = Math.hypot(xx - x, yy - y); if (len < 2) return;
+    if (s.noHead) {
+      c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(xx, yy); c.stroke(); c.restore(); return;
+    }
     const head = 24, ex = xx - (xx - x) / len * head * .6, ey = yy - (yy - y) / len * head * .6;
     c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
     c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();

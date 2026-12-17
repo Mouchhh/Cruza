@@ -9,7 +9,7 @@
     ['Bouger', [['select', 'Déplacer']]],
     ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['keeper', 'Gardien'], ['ball', 'Ballon']]],
     ['Flèches', [['pass', 'Passe / frappe'], ['run', 'Course'], ['dribble', 'Conduite']]],
-    ['Terrain', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['zone', 'Zone'], ['text', 'Texte']]],
+    ['Terrain', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['zone', 'Zone'], ['limit', 'Limite'], ['text', 'Texte']]],
   ];
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
@@ -97,6 +97,7 @@
         run: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         dribble: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         shot: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
+        limit: '<line x1="12" y1="3" x2="12" y2="21" stroke="#1f6bff" stroke-width="2.4" stroke-dasharray="3.4 2.6"/><rect x="3.5" y="5.5" width="17" height="13" fill="none" stroke="#9fb3d1" stroke-width="1.2"/>',
         zone: '<rect x="3.5" y="5.5" width="17" height="13" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
         coneLine: '<g fill="#ffd23f" stroke="#a07a00" stroke-width=".8"><ellipse cx="5" cy="12" rx="3" ry="1.9"/><ellipse cx="12" cy="12" rx="3" ry="1.9"/><ellipse cx="19" cy="12" rx="3" ry="1.9"/></g>',
         text: '<path d="M5 5h14M12 5v14M8.5 19h7" stroke="#0d1b36" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
@@ -184,7 +185,7 @@
     const shown = () => { const t = current(); if (t !== 'pass') arrowKind = null; return arrowKind && t === 'pass' ? arrowKind : t; };
     const selected = () => exerciseDraft?.frames[exerciseFrame]?.objects.find((o) => o.id === exerciseSelected);
     function pick(key) {
-      arrowKind = ['dribble', 'shot'].includes(key) ? key : null;
+      arrowKind = ['dribble', 'shot', 'limit'].includes(key) ? key : null;
       window.cruzaLabPendingArrow?.(arrowKind);
       left.querySelector('button[data-tool="' + (arrowKind ? 'pass' : key) + '"]')?.click();
       syncTools();
@@ -197,6 +198,7 @@
       hint.textContent = key === 'select' ? 'Un exercice tient en une image : posez les joueurs, puis tracez passes et courses avec les flèches. Touchez un élément pour le déplacer.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Touchez encore pour en ajouter. Touchez un élément déjà posé pour le déplacer.'
         : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '.'
+        : key === 'limit' ? 'Glissez d’un bord à l’autre pour tracer une ligne qui sépare deux zones de jeu. Elle se redresse toute seule à l’horizontale ou à la verticale.'
         : key === 'zone' ? 'Glissez sur le terrain pour tracer une zone. Touchez-la ensuite pour régler ses dimensions et ses coupelles.'
         : key === 'coneLine' ? 'Glissez sur le terrain pour aligner des coupelles.'
         : key === 'text' ? 'Écrivez le texte, puis touchez le terrain pour le placer.' : '';
@@ -250,6 +252,11 @@
         if (n > knownDrawings) {
           const last = d.drawings[n - 1];
           if (arrowKind && last.type === 'pass') last.type = arrowKind;
+          // Ligne de zone presque droite : on la redresse.
+          if (last.type === 'limit') {
+            const dx = Math.abs(last.xx - last.x) * 12, dy = Math.abs(last.yy - last.y) * 7.5;
+            if (dy < dx * .22) last.yy = last.y; else if (dx < dy * .22) last.xx = last.x;
+          }
           if (last.type === 'zone') window.cruzaLabZoneSelection = last;
         }
         knownDrawings = n;
