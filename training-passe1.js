@@ -310,8 +310,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const mineBox = el('section', 'bible-mine');
     mineBox.setAttribute('aria-label', 'Mes favoris');
     const normal = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('fr');
+    // Seuls les exercices que l'éduc a créés : pas les fiches de la Bible copiées dans une séance
+    // (elles gardent `importedExerciseId` et ont déjà leur fiche), ni le bloc « Bilan / Retour au calme » de l'assistant.
+    const createdByCoach = (entry) => {
+      const custom = entry.block?.custom || {};
+      if (custom.importedExerciseId) return false;
+      if (/^(\d+\.\s*)?Bilan \/ Retour au calme$/.test(String(custom.title || '').trim())) return false;
+      return true;
+    };
     const mineEntries = () => {
-      try { return typeof trainingPersonalExercises === 'function' ? trainingPersonalExercises() : []; } catch { return []; }
+      try { return typeof trainingPersonalExercises === 'function' ? trainingPersonalExercises().filter(createdByCoach) : []; } catch { return []; }
     };
     function mineCard(entry) {
       const custom = entry.block.custom || {};
