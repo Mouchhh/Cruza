@@ -212,7 +212,7 @@ html body .training-banner-side .training-create-other:hover{color:#fff;backgrou
 html body .bible-source-switch .bible-source{min-height:42px;margin:0;padding:0 18px;border:0;border-radius:10px;background:none;color:#40506b;font-weight:600;box-shadow:none;cursor:pointer}
 html body .bible-source-switch .bible-source[aria-pressed="true"]{background:#fff;color:#142d50;box-shadow:0 1px 3px rgba(20,45,80,.15)}
 .training-exercises-open .bible-mine:not([hidden]){display:block;margin:0 0 18px}
-.training-exercises-open.bible-mine-only .bible-tiles,.training-exercises-open.bible-mine-only .bible-results-row,.training-exercises-open.bible-mine-only #training-catalogue,.training-exercises-open.bible-mine-only .bible-results{display:none!important}
+.training-exercises-open.bible-mine-only .bible-results-row,.training-exercises-open.bible-mine-only #training-catalogue,.training-exercises-open.bible-mine-only .bible-results{display:none!important}
 .bible-mine-title{margin:0 0 10px;font-size:1.05rem;color:#142d50}
 .bible-mine-grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:700px){.bible-mine-grid{grid-template-columns:1fr 1fr}}
@@ -259,3 +259,12 @@ html body .catalogue-open .bible-tiles.has-theme:not(.bible-tiles-open){display:
 /* Tuiles des thèmes : sans sous-titre (retour Hugo). */
 html body .bible-tile small{display:none}
 html body .bible-tile{min-height:56px;align-content:center}
+.bible-mine-note{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#f5f7fb;color:#4a5f7e;font-size:.95rem}
+.bible-mine-grid+.bible-mine-title{margin-top:18px}
+
+/* Favoris : étoile sur les fiches de la Bible, et cartes favoris dans « Mes exercices ». */
+.bible-card-actions .bible-fav,.bible-mine-actions .bible-fav{min-height:40px;padding:8px 12px;border:1px solid #e2c766;border-radius:10px;background:#fff;color:#8a6500;font-weight:700;cursor:pointer}
+.bible-fav[aria-pressed="true"]{background:#fff6d6;border-color:#d4a514}
+.bible-fav-badge{background:#fff6d6!important;color:#8a6500!important}
+.bible-fav-card{border-top-color:#d4a514!important}
+.bible-mine-actions{flex-wrap:wrap}
