@@ -361,7 +361,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const layout = root.querySelector('.training-layout');
       const pageOpen = () => root.classList.contains('training-exercises-open');
       const drawerOpen = () => !!layout?.classList.contains('catalogue-open');
-      let wasPage = pageOpen(), wasDrawer = drawerOpen();
+      // Au chargement, on fait comme si la Bible venait de s'ouvrir (la page peut se rouvrir directement dessus).
+      let wasPage = false, wasDrawer = false;
       const watch = () => {
         const page = pageOpen(), drawer = drawerOpen();
         if (page && !wasPage) {
@@ -394,6 +395,8 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       new MutationObserver(watch).observe(root, { attributes: true, attributeFilter: ['class'] });
       if (layout) new MutationObserver(watch).observe(layout, { attributes: true, attributeFilter: ['class'] });
+      // Après les autres scripts de démarrage, qui peuvent encore régler les filtres.
+      setTimeout(watch, 0);
       paintMine();
     }
 
