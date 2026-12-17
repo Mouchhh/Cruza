@@ -143,3 +143,44 @@
 .bible-banner #training-search{width:100%;min-height:52px;margin:0;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#142d50;font-size:1.05rem;box-sizing:border-box}
 .bible-banner #training-search:focus-visible{outline:3px solid #96b5e2;outline-offset:2px}
 @media (max-width:640px){.bible-banner-search{flex-basis:100%}}
+
+/* « Brouillon local » : retiré des écrans Séance (la séance s'enregistre à la fin du parcours). */
+body.training-mode #workspace-save-open{display:none!important}
+body.training-mode:has(#training-space.training-library-open) #task-section-navigation,
+body.training-mode:has(#training-space.training-exercises-open) #task-section-navigation{display:none!important}
+
+/* Bible en page : tuiles par moment du jeu à la place des boutons et de la liste « Sous-partie ». */
+.bible-tiles{display:none}
+.training-exercises-open .bible-tiles{display:block;margin:8px 0 18px}
+.training-exercises-open .exercise-reference-navigation,
+.training-exercises-open .bible-group-context,
+.training-exercises-open .bible-search-options{display:none!important}
+.bible-tiles-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.bible-tiles-head h2{margin:0;font-size:1.15rem;color:#142d50}
+.bible-tiles-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:560px){.bible-tiles-grid{grid-template-columns:1fr 1fr}}
+@media (min-width:1000px){.bible-tiles-grid{grid-template-columns:repeat(3,1fr)}}
+.bible-tile{--moment-color:#142d50;display:grid;gap:10px;align-content:start;padding:12px;border:2px solid #e1e6f0;border-left:6px solid var(--moment-color);border-radius:16px;background:#fff}
+.bible-tile[data-moment="possede"]{--moment-color:#2855a2}
+.bible-tile[data-moment="perd"]{--moment-color:#b45309}
+.bible-tile[data-moment="recupere"]{--moment-color:#247342}
+.bible-tile[data-moment="nepossede"]{--moment-color:#b92635}
+.bible-tile[data-moment="ludique"]{--moment-color:#d4a514}
+.bible-tile-head{display:grid;gap:2px;text-align:left;min-height:52px;padding:6px 8px;margin:-4px;border:0;border-radius:12px;background:none;cursor:pointer;color:#142d50}
+.bible-tile-head strong{font-size:16px}
+.bible-tile-head small{font-size:14px;color:#52605a;font-weight:400}
+.bible-tile.on{border-color:var(--moment-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--moment-color) 20%,transparent);background:color-mix(in srgb,var(--moment-color) 6%,#fff)}
+.bible-tile-subs{display:flex;flex-wrap:wrap;gap:6px}
+.bible-sub{min-height:40px;padding:6px 12px;border:1px solid #d6deef;border-radius:999px;background:#f6f8fc;font-size:14px;font-weight:500;color:#1d2b4f;cursor:pointer;text-align:left}
+.bible-sub[aria-pressed="true"]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
+.bible-results-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:6px 0 12px}
+.bible-results-row .bible-results{margin:0;font-size:1.05rem;font-weight:700;color:#142d50}
+.bible-results-row .supplied-library-filter{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;color:#52605a}
+.bible-results-row .supplied-library-filter select{width:auto;min-width:200px;margin:0}
+html body .bible-results-row .supplied-library-filter{display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
+@media (max-width:700px){html body .bible-results-row,html body .bible-results-row .supplied-library-filter{width:100%}html body .bible-results-row .supplied-library-filter select{flex:1;min-width:0}}
+.bible-results-row~.bible-results,#training-catalogue-drawer>.bible-results{font-size:1.05rem;font-weight:700;color:#142d50}
+.training-exercises-open #bible-reset{display:none!important}
+.bible-tiles-all{white-space:nowrap;flex:none}
+/* Sur les écrans Séance, la barre de rubriques ne contient plus rien de visible : on la retire. */
+body.training-mode #task-section-navigation{display:none!important}

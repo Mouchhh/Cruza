@@ -176,6 +176,89 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inBible && search.parentNode !== bibleBannerSearch) bibleBannerSearch.append(search);
       if (!inBible && search.parentNode === bibleBannerSearch) searchHome.after(search);
     }
+
+    // Filtres de la Bible en tuiles : un moment du jeu par tuile, ses sous-thèmes dessous.
+    // Les tuiles pilotent les boutons et la liste d'origine (exercise-reference-library.js), cachés en page.
+    const refNav = document.querySelector('.exercise-reference-navigation');
+    const refButtons = refNav?.querySelector('.exercise-reference-intentions');
+    const refSelect = refNav?.querySelector('select');
+    if (refNav && refButtons && refSelect && typeof bmfCategories !== 'undefined') {
+      const moments = { ball: 'possede', loss: 'perd', win: 'recupere', off: 'nepossede', ludic: 'ludique' };
+      const hints = { ball: 'Construire, avancer, finir', loss: 'Réagir tout de suite, replier', win: 'Récupérer, jouer vite', off: 'Presser, défendre', ludic: 'Jeux, échauffement, plaisir' };
+      const tiles = el('div', 'bible-tiles');
+      tiles.setAttribute('role', 'group');
+      tiles.setAttribute('aria-label', 'Que voulez-vous travailler ?');
+      const head = el('div', 'bible-tiles-head');
+      const all = el('button', 'export bible-tiles-all', 'Tout voir');
+      all.type = 'button';
+      // « Tout voir » remet aussi la recherche à zéro : il remplace « Effacer les filtres », caché en page.
+      all.onclick = () => { $$('bible-reset')?.click(); refButtons.querySelector('button[data-intention=""]')?.click(); paintTiles(); };
+      head.append(el('h2', '', 'Que voulez-vous travailler ?'), all);
+      const grid = el('div', 'bible-tiles-grid');
+      const pickAxis = (axis) => refButtons.querySelector('button[data-intention="' + axis + '"]')?.click();
+      for (const [axis, category] of Object.entries(bmfCategories)) {
+        const tile = el('div', 'bible-tile');
+        tile.dataset.axis = axis;
+        tile.dataset.moment = moments[axis] || '';
+        const top = el('button', 'bible-tile-head');
+        top.type = 'button';
+        top.append(el('strong', '', category.label), el('small', '', hints[axis] || ''));
+        top.onclick = () => {
+          const on = refButtons.querySelector('button[aria-pressed="true"]')?.dataset.intention === axis && !refSelect.value;
+          pickAxis(on ? '' : axis);
+          paintTiles();
+          if (!on) showResults();
+        };
+        const subs = el('div', 'bible-tile-subs');
+        for (const [key, sub] of Object.entries(bmfSubcategories)) {
+          if (sub.axis !== axis) continue;
+          const chip = el('button', 'bible-sub', sub.label);
+          chip.type = 'button';
+          chip.dataset.key = key;
+          chip.onclick = () => {
+            if (refSelect.value === key) { pickAxis(axis); paintTiles(); return; }
+            pickAxis(axis);
+            refSelect.value = key;
+            refSelect.onchange?.();
+            paintTiles();
+            showResults();
+          };
+          subs.append(chip);
+        }
+        tile.append(top, subs);
+        grid.append(tile);
+      }
+      tiles.append(head, grid);
+      refNav.before(tiles);
+      // Après un choix, on descend jusqu'aux fiches (sur téléphone, les tuiles prennent tout l'écran).
+      const showResults = () => requestAnimationFrame(() => document.querySelector('.bible-results-row')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      function paintTiles() {
+        const axis = refButtons.querySelector('button[aria-pressed="true"]')?.dataset.intention || '';
+        const sub = refSelect.value;
+        all.hidden = !axis && !sub && !search?.value;
+        for (const tile of grid.children) {
+          const on = tile.dataset.axis === axis;
+          tile.classList.toggle('on', on);
+          tile.querySelector('.bible-tile-head').setAttribute('aria-pressed', String(on));
+          for (const chip of tile.querySelectorAll('.bible-sub')) chip.setAttribute('aria-pressed', String(chip.dataset.key === sub));
+        }
+      }
+      new MutationObserver(() => requestAnimationFrame(paintTiles)).observe(refButtons, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+      refSelect.addEventListener('change', paintTiles);
+      search?.addEventListener('input', paintTiles);
+      paintTiles();
+    }
+
+    // Le nombre d'exercices et le choix de la bibliothèque, sur une ligne juste au-dessus des fiches.
+    const results = $$('bible-results');
+    const sourceLabel = document.querySelector('.supplied-library-filter');
+    const list = $$('training-catalogue');
+    if (results && list) {
+      const row = el('div', 'bible-results-row');
+      list.before(row);
+      row.append(results);
+      if (sourceLabel) row.append(sourceLabel);
+    }
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     if (trainingButton) new MutationObserver(sync).observe(trainingButton, { attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-current'] });
