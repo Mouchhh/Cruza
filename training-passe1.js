@@ -344,7 +344,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // ── Favoris : une étoile sur chaque fiche de la Bible, gardée pour cet éduc ─────────────────
     const FAV_KEY = 'cruza-bible-favoris';
     const readFavs = () => { try { const v = JSON.parse(coachStorageGet(FAV_KEY) || '[]'); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []); } catch { return new Set(); } };
-    const writeFavs = (set) => { try { coachStorageSet(FAV_KEY, JSON.stringify([...set].slice(0, 2000))); } catch {} };
+    const writeFavs = (set) => {
+      try { coachStorageSet(FAV_KEY, JSON.stringify([...set].slice(0, 2000))); } catch { return; }
+      // Envoi au compte privé (coach-private-sync.js) pour retrouver ses favoris sur ses autres appareils.
+      document.dispatchEvent(new CustomEvent('coach-private-changed', { detail: { kind: 'settings', key: 'favorites' } }));
+    };
     const favButton = (id) => {
       const button = el('button', 'bible-fav');
       button.type = 'button';
@@ -362,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
         notify(favs.has(id) ? 'Ajouté à vos favoris : retrouvez-le dans « Mes exercices ».' : 'Retiré de vos favoris.');
         paintMine();
       };
+      button.repaintFavorite = paint;
       paint();
       return button;
     };
@@ -458,6 +463,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (intentionNav) new MutationObserver(() => requestAnimationFrame(paintMine)).observe(intentionNav, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
       document.querySelector('.exercise-reference-navigation select')?.addEventListener('change', paintMine);
       document.addEventListener('training-library-updated', paintMine);
+      // Favoris reçus d'un autre appareil : on rafraîchit les étoiles et « Mes exercices ».
+      document.addEventListener('cruza-favorites-updated', () => {
+        for (const button of document.querySelectorAll('.bible-fav')) button.repaintFavorite?.();
+        paintMine();
+      });
       // À chaque ouverture de la Bible (en page depuis le menu, ou en tiroir depuis une séance),
       // on repart sur « Toute la Bible » avec un compte à jour.
       const layout = root.querySelector('.training-layout');

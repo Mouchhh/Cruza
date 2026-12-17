@@ -4,19 +4,26 @@
  let running=null,timer=null,rerun=false,status='Données personnelles conservées sur cet appareil.',phase='local';
  const context=()=>typeof clubNetworkBound==='function'&&clubNetworkBound()&&clubNetworkSession?.user?.id?{owner:clubNetworkSession.user.id,generation:clubNetworkGeneration}:null;
  const current=c=>{const n=context();return !!n&&n.owner===c.owner&&n.generation===c.generation;};
- const validKey=(kind,key)=>kind==='settings'?['profile','club'].includes(key):kind==='photo'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key);
+ const validKey=(kind,key)=>kind==='settings'?['profile','club','favorites'].includes(key):kind==='photo'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key);
+ // Favoris de la Bible : une liste d'identifiants de fiches, gardée par éducateur.
+ const FAVORITES_KEY='cruza-bible-favoris';
+ const favoriteIds=v=>Array.isArray(v)&&v.length<=2000&&v.every(x=>typeof x==='string'&&x.length>0&&x.length<=120);
+ function localFavorites(){const raw=coachStorageGet(FAVORITES_KEY);if(raw===null)return null;const v=JSON.parse(raw);if(!favoriteIds(v))throw Error('Favoris locaux illisibles.');return {ids:[...new Set(v)].sort()};}
+ function applyFavorites(ids){coachStorageSet(FAVORITES_KEY,JSON.stringify(ids));document.dispatchEvent(new CustomEvent('cruza-favorites-updated'));}
  function journal(){const raw=coachStorageGet(KEY);if(!raw)return {};const v=JSON.parse(raw);if(v?.version!==1||!v.entries||typeof v.entries!=='object'||Array.isArray(v.entries))throw Error('État de synchronisation personnelle illisible.');return v.entries;}
  function saveJournal(entries){coachStorageSet(KEY,JSON.stringify({version:1,entries}));}
  function canonical(v){return Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;}
  async function hash(payload,deleted=false){const bytes=new TextEncoder().encode(JSON.stringify(canonical({payload,deleted})));return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');}
  function notify(next,text){phase=next;status=text;document.dispatchEvent(new CustomEvent('coach-private-sync-state'));paintStatus();}
  function localSettings(key){
+  if(key==='favorites')return localFavorites();
   if(key==='profile'){const raw=coachStorageGet(coachAccountKey);if(!raw)return null;const v=JSON.parse(raw);if(!coachAccountValid(v))throw Error('Profil local invalide.');return v.profile;}
   const raw=coachStorageGet(coachClubDetailsKey);if(!raw)return null;const v=JSON.parse(raw);if(!coachClubDetailsValid(v))throw Error('Fiche club locale invalide.');return v;
  }
  async function localPayload(kind,key){if(kind==='settings')return localSettings(key);const rows=await clubPhotoLibrary.list(),r=rows.find(p=>p.id===key);return r?{name:r.name,data:r.data,createdAt:r.createdAt}:null;}
  function validPayload(kind,key,payload){
   if(kind==='photo')return payload&&typeof payload.name==='string'&&payload.name.length>0&&payload.name.length<=60&&typeof payload.data==='string'&&payload.data.length<=1950000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(payload.data)&&Number.isFinite(Date.parse(payload.createdAt));
+  if(key==='favorites')return !!payload&&favoriteIds(payload.ids);
   return key==='profile'?coachAccountValid({...coachAccountDefaults(),profile:payload}):coachClubDetailsValid(payload);
  }
  async function apply(kind,key,payload,deleted,c){
@@ -24,6 +31,7 @@
   if(!deleted&&!validPayload(kind,key,payload))throw Error('Données personnelles du compte invalides.');
   if(kind==='photo'){await clubPhotoLibrary.applyRemote(key,payload,deleted);return;}
   if(deleted)return; // Settings are never erased implicitly.
+  if(key==='favorites'){applyFavorites(payload.ids);return;}
   if(key==='profile'){const value={...coachAccountRead(),profile:payload};coachStorageSet(coachAccountKey,JSON.stringify(value));coachAccountApply();renderClubHomeStats();}
   else{coachStorageSet(coachClubDetailsKey,JSON.stringify(payload));window.clubTheme?.apply(payload);window.clubNameRefresh?.();}
  }
@@ -55,6 +63,12 @@
   const remote=await remoteRow(c,kind,key),remoteHash=await hash(remote.deleted?null:remote.payload,remote.deleted),latest=await localPayload(kind,key);
   if(!current(c)||JSON.stringify(latest)!==JSON.stringify(local)){rerun=true;return;}
   if(digest===remoteHash){remember(kind,key,remote,remoteHash);conflicts.delete(id);return;}
+  if(kind==='settings'&&key==='favorites'&&changed&&local&&!remote.deleted&&validPayload(kind,key,remote.payload)){
+   // Favoris modifiés sur deux appareils : on garde les deux listes réunies plutôt que de demander.
+   const merged={ids:[...new Set([...remote.payload.ids,...local.ids])].sort()};
+   const row=await write(c,kind,key,merged,false,remote.revision);if(!current(c))return;
+   applyFavorites(merged.ids);remember(kind,key,row,await hash(merged));conflicts.delete(id);return;
+  }
   if((changed&&local)||deleted){conflicts.set(id,{kind,key,remote});return;}
   if(kind==='settings'&&document.getElementById('coach-account-dialog')?.open)return; // Never replace an open, unsaved settings form.
   await apply(kind,key,remote.payload,remote.deleted,c);if(current(c))remember(kind,key,remote,remoteHash);
@@ -66,10 +80,13 @@
    const metadata=[];
    for(let offset=0;offset<10000;offset+=100){const q=new URLSearchParams({select:'owner_id,kind,record_key,revision,deleted',owner_id:'eq.'+c.owner,order:'kind.asc,record_key.asc',limit:'100',offset:String(offset)});const rows=await clubNetworkRequest('/rest/v1/coach_private_records?'+q);if(!current(c))return;if(!Array.isArray(rows)||rows.some(r=>!validKey(r.kind,r.record_key)||!checkRow(r,c,r.kind,r.record_key)))throw Error('Liste personnelle incompatible.');metadata.push(...rows);if(rows.length<100)break;if(offset===9900)throw Error('Historique personnel trop volumineux.');}
    const all=new Map(metadata.map(r=>[r.kind+':'+r.record_key,r]));
-   for(const key of ['profile','club'])if(localSettings(key)&&!all.has('settings:'+key))all.set('settings:'+key,null);
+   for(const key of ['profile','club','favorites']){let local=null;try{local=localSettings(key);}catch(error){if(key!=='favorites')throw error;}if(local&&!all.has('settings:'+key))all.set('settings:'+key,null);}
    for(const row of await clubPhotoLibrary.list())if(validKey('photo',row.id)&&!all.has('photo:'+row.id))all.set('photo:'+row.id,null);
    for(const id of Object.keys(journal())){const split=id.indexOf(':'),kind=id.slice(0,split),key=id.slice(split+1);if(validKey(kind,key)&&!all.has(id))all.set(id,null);}
-   for(const [id,meta] of all){if(!current(c))return;const split=id.indexOf(':'),kind=id.slice(0,split),key=id.slice(split+1);await syncRecord(c,kind,key,meta);}
+   for(const [id,meta] of all){if(!current(c))return;const split=id.indexOf(':'),kind=id.slice(0,split),key=id.slice(split+1);
+    // Les favoris ne bloquent jamais le profil ni les photos (ex. base pas encore mise à jour) : ils restent sur l'appareil.
+    if(id==='settings:favorites'){try{await syncRecord(c,kind,key,meta);}catch{}continue;}
+    await syncRecord(c,kind,key,meta);}
    if(current(c))notify(conflicts.size?'conflict':'saved',conflicts.size?'Des informations diffèrent sur deux appareils. Vos données locales sont conservées.':'Profil et photos synchronisés avec votre compte privé.');
   }catch(error){
    if(!current(c))return;
