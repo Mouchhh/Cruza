@@ -13,7 +13,7 @@
   ];
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
-  const ARROW_NAMES = { pass: 'de passe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge épais)' };
+  const ARROW_NAMES = { pass: 'de passe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
 
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = $('custom-training-dialog'), form = $('custom-training-form');
@@ -96,7 +96,7 @@
         pass: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
         run: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         dribble: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
-        shot: '<line x1="4" y1="20" x2="15" y2="9" stroke="#e5383b" stroke-width="4.2" stroke-linecap="round"/><path d="M21 3l-1.6 8.4-6.8-6.8Z" fill="#e5383b"/>',
+        shot: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
         zone: '<rect x="3.5" y="5.5" width="17" height="13" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
         coneLine: '<g fill="#ffd23f" stroke="#a07a00" stroke-width=".8"><ellipse cx="5" cy="12" rx="3" ry="1.9"/><ellipse cx="12" cy="12" rx="3" ry="1.9"/><ellipse cx="19" cy="12" rx="3" ry="1.9"/></g>',
         text: '<path d="M5 5h14M12 5v14M8.5 19h7" stroke="#0d1b36" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
