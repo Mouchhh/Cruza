@@ -13,8 +13,8 @@
  const clean=s=>String(s??'').normalize('NFC').replace(/[\x00-\x1f\x7f\u202f]/g,' ').replace(/\s+/g,' ').trim();
  const filename=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70);
  let dependencies;
- async function font(weight){
-  const res=await fetch('assets/manager/Inter-'+weight+'.ttf');
+ async function font(name){
+  const res=await fetch('assets/manager/'+name+'.ttf');
   if(!res.ok)throw Error('font');
   const bytes=new Uint8Array(await res.arrayBuffer());
   let result='';
@@ -28,7 +28,7 @@
     script.src='vendor/jspdf/jspdf-4.2.1.min.js';
     script.onload=resolve;script.onerror=reject;document.head.append(script);
    });
-   dependencies=Promise.all([engine,font(400),font(680)]).catch(error=>{dependencies=null;throw error});
+   dependencies=Promise.all([engine,font('InstrumentSans-420'),font('InstrumentSans-610'),font('Newsreader-480')]).catch(error=>{dependencies=null;throw error});
   }
   return dependencies;
  }
@@ -46,11 +46,11 @@
   }catch{return null}
  }
  async function build(report){
-  const [[,regular,bold],logo]=await Promise.all([load(),crest(report.logo)]);
+  const [[,regular,bold,display],logo]=await Promise.all([load(),crest(report.logo)]);
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true});
-  for(const [key,data] of [['normal',regular],['bold',bold]]){
-   const file='Inter-'+key+'.ttf';
-   pdf.addFileToVFS(file,data);pdf.addFont(file,'Inter',key);
+  for(const [family,style,data] of [['InstrumentSans','normal',regular],['InstrumentSans','bold',bold],['Newsreader','normal',display]]){
+   const file=family+'-'+style+'.ttf';
+   pdf.addFileToVFS(file,data);pdf.addFont(file,family,style);
   }
   const {s,groups,club,scope,individual,category,opts,labels}=report;
   const period=opts.from&&opts.to?'Du '+date(opts.from)+' au '+date(opts.to):
@@ -61,7 +61,7 @@
   const fill=(x,y,w,h,tone)=>pdf.setFillColor(palette[tone]).rect(x,y,w,h,'F');
   const line=(x,y,right=194,tone='rule')=>pdf.setDrawColor(palette[tone]).setLineWidth(.25).line(x,y,right,y);
   function text(str,x,y,size=10,tone='ink',weight=false,width=178,align='left'){
-   pdf.setFont('Inter',weight?'bold':'normal').setFontSize(size).setTextColor(palette[tone]);
+   pdf.setFont(weight==='display'?'Newsreader':'InstrumentSans',weight===true?'bold':'normal').setFontSize(size).setTextColor(palette[tone]);
    let value=clean(str);
    while(pdf.getTextWidth(value)>width&&size>8){size-=.5;pdf.setFontSize(size)}
    if(pdf.getTextWidth(value)>width){
@@ -83,19 +83,19 @@
    line(16,31);
   }
   function section(n,title,y,x=16){
-   text(n,x,y,9,'teal',true);text(title,x+9,y,12,'ink',true,155);
+   text(n,x,y,9,'teal',true);text(title,x+9,y,15,'ink','display',155);
   }
   function progress(x,y,w,ratio,tone){
    fill(x,y,w,1.7,'rule');
    if(ratio>0)fill(x,y,w*Math.min(1,ratio),1.7,tone);
   }
   function info(str,x,y,w=177){
-   pdf.setFont('Inter','normal').setFontSize(9);
+   pdf.setFont('InstrumentSans','normal').setFontSize(9);
    for(const [i,t] of pdf.splitTextToSize(str,w).entries())text(t,x,y+i*4.3,9,'muted',false,w);
   }
   head();
   text(report.heading.toLocaleUpperCase('fr-FR'),16,40,9,'teal',true);
-  text(subject,16,52,23,'ink',true,178);
+  text(subject,16,52,27,'ink','display',178);
   text(period,16,60,10,'muted');
   right('Édité le '+stamp,194,60,9,'muted');
   const count=s.present+s.absent;
@@ -158,7 +158,7 @@
   for(let start=0;start<groups.length;start+=16)chunks.push(groups.slice(start,start+16));
   for(const [page,list] of chunks.entries()){
    pdf.addPage();head();
-   text(individual?'Suivi de l’éducateur':'Détail par équipe',16,44,17,'ink',true);
+   text(individual?'Suivi de l’éducateur':'Détail par équipe',16,44,21,'ink','display');
    text(subject,16,52,10,'muted',true,106);right(period,194,52,9,'muted',false,70);
    fill(16,60,178,10,'navy');
    text('Éducateur et catégorie',19,66.5,8,'white',true);
