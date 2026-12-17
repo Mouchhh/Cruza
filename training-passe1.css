@@ -169,11 +169,14 @@ body.training-mode:has(#training-space.training-exercises-open) #task-section-na
 .bible-tiles [data-moment="recupere"]{--moment-color:#247342}
 .bible-tiles [data-moment="nepossede"]{--moment-color:#b92635}
 .bible-tile[data-moment="ludique"],.bible-tile-subs[data-moment="ludique"]{--moment-color:#b8860b}
-.bible-subs-box{margin-top:10px}
-.bible-tile-subs{display:flex;flex-wrap:wrap;gap:6px}
+/* Sous-thèmes : même grille que les tuiles, sur toute la largeur, teintés de la couleur du thème choisi. */
+.bible-subs-box{margin-top:8px}
+.bible-tile-subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--moment-color) 8%,#fff)}
 .bible-tile-subs[hidden]{display:none}
-.bible-sub{min-height:40px;padding:6px 12px;border:1px solid #d6deef;border-radius:999px;background:#f6f8fc;font-size:14px;font-weight:500;color:#1d2b4f;cursor:pointer;text-align:left}
-.bible-sub[aria-pressed="true"]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
+html body .bible-tile-subs .bible-sub{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:6px 12px;border:1px solid color-mix(in srgb,var(--moment-color) 30%,#fff);border-radius:10px;background:#fff;font-size:14px;font-weight:600;line-height:1.25;color:#142d50;cursor:pointer;text-align:center;box-shadow:none}
+html body .bible-tile-subs .bible-sub:hover{border-color:var(--moment-color);background:#fff;color:#142d50}
+html body .bible-tile-subs .bible-sub[aria-pressed="true"]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
+@media (max-width:640px){.bible-tile-subs{grid-template-columns:1fr 1fr}html body .bible-tile-subs .bible-sub:last-child:nth-child(odd){grid-column:1/-1}}
 .bible-results-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:6px 0 12px}
 .bible-results-row .bible-results{margin:0;font-size:1.05rem;font-weight:700;color:#142d50}
 .bible-results-row .supplied-library-filter{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;color:#52605a}
@@ -193,3 +196,4 @@ html body .bible-banner button.bible-banner-create{min-height:52px;padding:0 20p
 @media (max-width:640px){.bible-banner-side{flex-basis:100%}html body .bible-banner button.bible-banner-create{width:100%}}
 html body .training-exercises-open .bible-results-row .supplied-library-filter{display:none!important}
 @media (max-width:640px){.bible-tile small{display:none}.bible-tile{min-height:56px}}
+@media (max-width:999px){.bible-tiles-grid>.bible-tile:last-child:nth-child(odd){grid-column:1/-1}}
