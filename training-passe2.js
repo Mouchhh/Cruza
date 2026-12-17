@@ -58,6 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const rows = [
     ['training-team', 'Équipe'], ['training-category', 'Catégorie'],
     ['training-date', 'Date'], ['training-time', 'Heure'], ['training-duration', 'Durée (min)'],
+    // Effectif et espace : ils changent vraiment la séance proposée, donc on les vérifie ici.
+    ['training-players', 'Joueurs présents'], ['training-keepers', 'Dont gardiens'], ['training-space-size', 'Espace'],
+    ['training-space-width', 'Largeur (m)'], ['training-space-length', 'Longueur (m)'],
   ];
   for (const [id, text] of rows) {
     const label = labelOf(id);
@@ -68,12 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   step0.append(recap);
 
-  // Tout le reste de l'ancien écran « équipe » + « rendez-vous » est rangé dans « Plus d'options » (écran 4).
+  // Le reste de l'ancien écran (âge, niveau, contexte, intensité, notes, outils) reste dans la page pour le moteur,
+  // mais n'est plus montré : ces réglages ont des valeurs par défaut et n'aidaient pas l'éduc (retour de Hugo).
   const optionNodes = [
-    step0.querySelector('.training-current-coach'), $$('training-title')?.closest('.document-title-field'),
+    step0.querySelector('.training-current-coach'),
     labelOf('training-age'), labelOf('training-level'), labelOf('training-context'), labelOf('training-coaching-load'),
-    labelOf('training-players'), labelOf('training-keepers'), labelOf('training-space-size'),
-    labelOf('training-space-width'), labelOf('training-space-length'),
     $$('training-notes')?.closest('label'), $$('training-report-link'), $$('training-attendance-open')?.closest('.report-panel'), $$('training-whatsapp'),
   ];
   rename(labelOf('training-age'), 'Âge des joueurs');
@@ -81,8 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
   rename(labelOf('training-context'), 'Contexte');
   rename(labelOf('training-coaching-load'), 'Intensité');
   rename(labelOf('training-notes'), 'Objectif détaillé (facultatif)');
-  rename(labelOf('training-players'), 'Joueurs présents, gardiens compris');
-  rename(labelOf('training-keepers'), 'Dont gardiens');
   rename(labelOf('training-title'), 'Nom de la séance');
   // Les anciens panneaux vides sont cachés (jamais retirés : le moteur y écrit encore).
   const hideLeftovers = () => {
@@ -329,6 +329,10 @@ document.addEventListener('DOMContentLoaded', () => {
   toolbar?.classList.add('training-legacy-doors');
   const blocksHost = $$('training-blocks');
   blocksHost?.after(add, choices, sessionMore);
+  sessionMore.hidden = true;
+  // Le nom de la séance reste modifiable, en haut de « Ta séance ».
+  const titleField = $$('training-title')?.closest('.document-title-field');
+  if (titleField) { titleField.classList.add('p2-title-field'); step3.querySelector('.training-step-heading')?.after(titleField); }
 
   // Cartes : schéma, titre, durée visibles ; ↑ ↓ ⇄ ✕ à portée de pouce ; le reste dans « Régler ».
   const keepText = (text) => /^[↑↓]$/.test(text) || text === 'Remplacer' || text === 'Retirer l’exercice';
