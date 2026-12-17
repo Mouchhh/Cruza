@@ -249,3 +249,12 @@
 .creator-area label{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;margin:0!important;font-size:12px;font-weight:600;color:#4a5874}
 .creator-area input{width:62px!important;min-height:34px!important;padding:4px 6px!important;text-align:center}
 .creator-area-x,.creator-area-unit{color:#4a5874}
+
+/* Surface de jeu : choix en boutons groupés. */
+.creator-surface{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.creator-area[hidden]{display:none!important}
+.creator-segs{display:inline-flex;border:1px solid #cbd8e7;border-radius:10px;overflow:hidden;background:#fff}
+#custom-training-form.cruza-creator .creator-terrain .creator-seg{min-height:34px;padding:4px 11px;border:0;border-right:1px solid #cbd8e7;border-radius:0;background:#fff;color:#334967;font-size:13px;font-weight:700}
+#custom-training-form.cruza-creator .creator-terrain .creator-seg:last-child{border-right:0}
+#custom-training-form.cruza-creator .creator-terrain .creator-seg[aria-pressed="true"]{background:#2855a2;color:#fff}
+#custom-training-form.cruza-creator .creator-terrain .creator-shape{padding:4px 8px;display:inline-flex;align-items:center}

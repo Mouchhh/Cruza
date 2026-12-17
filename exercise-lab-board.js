@@ -20,16 +20,31 @@
 
   // Conduite et frappe sont de nouvelles flèches : elles passent le contrôle existant comme des passes.
   const tacticalValid = validExerciseBoard;
-  const areaValid = (a) => a === undefined || (a && [a.length, a.width].every((v) => Number.isFinite(v) && v >= 5 && v <= 120));
-  validExerciseBoard = (b) => areaValid(b?.area) && tacticalValid(b && Array.isArray(b.drawings)
+  const areaValid = (a) => a === undefined || (a && [a.length, a.width].every((v) => Number.isFinite(v) && v >= 5 && v <= 120)
+    && (a.shape === undefined || ['rounded', 'round'].includes(a.shape)));
+  validExerciseBoard = (b) => areaValid(b?.area) && (b?.half === undefined || typeof b.half === 'boolean') && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
   // Cadre du terrain : toute la feuille, ou aux proportions de la taille choisie (longueur à l'horizontale).
   function fieldRect(board) {
-    const a = board.area; if (!a || !areaValid(a)) return null;
+    // Demi-terrain : 52,5 m (de la ligne médiane au but) sur 68 m.
+    const a = board.half ? { length: 52.5, width: 68 } : board.area; if (!a || !areaValid(a)) return null;
     const ratio = a.length / a.width, fw = 1140, fh = 690;
     const rw = ratio > fw / fh ? fw : fh * ratio, rh = ratio > fw / fh ? fw / ratio : fh;
-    return { x: 600 - rw / 2, y: 375 - rh / 2, w: rw, h: rh, length: a.length, width: a.width };
+    return { x: 600 - rw / 2, y: 375 - rh / 2, w: rw, h: rh, length: a.length, width: a.width, half: !!board.half, shape: board.half ? 'rect' : a.shape || 'rect' };
+  }
+  // Lignes d'un demi-terrain : ligne médiane à gauche, but à droite (mesures réelles en mètres).
+  function drawHalfPitch(c, fx, fy, fw, fh) {
+    const k = fw / 52.5, X = (m) => fx + m * k, Y = (m) => fy + m * fh / 68;
+    c.save(); c.strokeStyle = 'rgba(13,27,54,.6)'; c.fillStyle = 'rgba(13,27,54,.6)'; c.lineWidth = 2.5;
+    c.beginPath(); c.arc(X(0), Y(34), 9.15 * k, -Math.PI / 2, Math.PI / 2); c.stroke();
+    c.beginPath(); c.arc(X(0), Y(34), 3.5, 0, Math.PI * 2); c.fill();
+    c.strokeRect(X(36), Y(13.84), X(52.5) - X(36), Y(54.16) - Y(13.84));
+    c.strokeRect(X(47), Y(24.84), X(52.5) - X(47), Y(43.16) - Y(24.84));
+    c.beginPath(); c.arc(X(41.5), Y(34), 3.5, 0, Math.PI * 2); c.fill();
+    const t = Math.acos(5.5 / 9.15); c.beginPath(); c.arc(X(41.5), Y(34), 9.15 * k, Math.PI - t, Math.PI + t); c.stroke();
+    c.strokeStyle = NAVY; c.lineWidth = 4; c.strokeRect(X(52.5), Y(30.34), 2 * k, Y(37.66) - Y(30.34));
+    c.restore();
   }
   // Cadre en pourcentages (repère des éléments), pour caler les limites d'un bord à l'autre.
   window.cruzaLabFieldBox = (board) => {
@@ -136,8 +151,12 @@
     for (let y = 30 - cell; y > 0; y -= cell) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
     const tint = board.surface === 'indoor' ? 'rgba(173,136,89,.12)' : board.surface === 'synthetic' ? 'rgba(40,170,100,.13)' : 'rgba(40,170,100,.06)';
     const area = fieldRect(board), fx = area ? area.x : 30, fy = area ? area.y : 30, fw = area ? area.w : 1140, fh = area ? area.h : 690;
-    c.fillStyle = tint; c.fillRect(fx, fy, fw, fh);
-    c.strokeStyle = NAVY; c.lineWidth = 4; c.strokeRect(fx, fy, fw, fh);
+    const shape = area ? area.shape : 'rect';
+    c.beginPath();
+    if (shape === 'round') c.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
+    else if (shape === 'rounded' && c.roundRect) c.roundRect(fx, fy, fw, fh, Math.min(fw, fh) * .22);
+    else c.rect(fx, fy, fw, fh);
+    c.fillStyle = tint; c.fill(); c.strokeStyle = NAVY; c.lineWidth = 4; c.stroke();
     // Lignes et découpages suivent le cadre quand le terrain a une taille choisie.
     c.save(); if (area) { c.translate(fx, fy); c.scale(fw / 1140, fh / 690); c.translate(-30, -30); }
     if (board.lines) {
@@ -156,8 +175,9 @@
     for (const y of cuts) { c.beginPath(); c.moveTo(30, y * 7.5); c.lineTo(1170, y * 7.5); c.stroke(); }
     if (board.zoning === 'thirds') for (const x of [410, 790]) { c.beginPath(); c.moveTo(x, 30); c.lineTo(x, 720); c.stroke(); }
     c.restore(); c.restore();
+    if (area?.half) drawHalfPitch(c, fx, fy, fw, fh);
     // Taille du terrain écrite sur le cadre, comme sur les fiches de la Bible (jamais coupée au bord).
-    if (area) {
+    if (area && !area.half) {
       const meters = (v) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(v) + ' m';
       c.font = '700 22px ui-monospace, Menlo, monospace';
       for (const [text, x, y] of [[meters(area.length), fx + fw / 2, portrait ? Math.max(fy, 44) : fy], [meters(area.width), portrait ? fx : Math.max(fx, 48), fy + fh / 2]]) {

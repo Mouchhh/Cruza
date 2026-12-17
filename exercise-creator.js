@@ -158,9 +158,51 @@
       exercisePlayback++; exerciseDraft = JSON.parse(last); exerciseSelected = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft.drawings || []).length; knownObjects = exerciseDraft.frames[0].objects.length; exerciseEnabled = true; exerciseEditorRefresh();
     };
-    const linesLabel = el('label', 'creator-check'), linesInput = el('input'); linesInput.type = 'checkbox';
-    linesLabel.append(linesInput, document.createTextNode(' Lignes du terrain'));
-    linesInput.onchange = () => { remember(); $('exercise-lines').checked = linesInput.checked; $('exercise-lines').dispatchEvent(new Event('change')); };
+    // Surface de jeu : zone libre (taille et forme au choix), terrain entier ou demi-terrain.
+    const surface = el('div', 'creator-surface'), surfaceGroup = el('div', 'creator-segs');
+    const surfaceButtons = [['free', 'Zone libre'], ['full', 'Terrain'], ['half', 'Demi-terrain']].map(([k, t]) => {
+      const b = el('button', 'creator-seg', t); b.type = 'button'; b.dataset.surface = k; b.onclick = () => setSurface(k); return b;
+    });
+    surfaceGroup.append(...surfaceButtons);
+    const shapeGroup = el('div', 'creator-segs creator-shapes');
+    const shapeButtons = [
+      ['rect', 'Rectangle', '<rect x="3" y="6" width="18" height="12" fill="none" stroke="currentColor" stroke-width="2"/>'],
+      ['rounded', 'Coins arrondis', '<rect x="3" y="6" width="18" height="12" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
+      ['round', 'Rond', '<ellipse cx="12" cy="12" rx="9" ry="6.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
+    ].map(([k, t, icon]) => {
+      const b = el('button', 'creator-seg creator-shape'); b.type = 'button'; b.dataset.shape = k; b.title = t; b.setAttribute('aria-label', 'Forme : ' + t);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + icon + '</svg>'; b.onclick = () => setShape(k); return b;
+    });
+    shapeGroup.append(...shapeButtons);
+    const areaBox = el('div', 'creator-area'); areaBox.append(shapeGroup); // longueur et largeur ajoutées avec la fiche
+    surface.append(el('span', 'creator-area-title', 'Surface'), surfaceGroup, areaBox);
+    const readArea = () => {
+      const length = Number($('custom-training-length')?.value), width = Number($('custom-training-width')?.value);
+      return length >= 5 && length <= 120 && width >= 5 && width <= 120 ? { length, width } : null;
+    };
+    const surfaceMode = () => (exerciseDraft?.half ? 'half' : exerciseDraft?.area ? 'free' : exerciseDraft?.lines ? 'full' : 'free');
+    function setLines(v) { exerciseDraft.lines = v; const box = $('exercise-lines'); if (box) box.checked = v; }
+    function setSurface(mode) {
+      if (!exerciseDraft) return; remember();
+      const shape = exerciseDraft.area?.shape;
+      delete exerciseDraft.half; delete exerciseDraft.area; setLines(mode === 'full');
+      if (mode === 'half') exerciseDraft.half = true;
+      if (mode === 'free') { const a = readArea(); if (a) exerciseDraft.area = shape ? { ...a, shape } : a; }
+      exerciseEnabled = true; exerciseEditorRefresh();
+    }
+    function setShape(shape) {
+      if (!exerciseDraft) return; remember();
+      const a = exerciseDraft.area || readArea(); if (!a) return;
+      delete exerciseDraft.half; setLines(false);
+      exerciseDraft.area = { length: a.length, width: a.width, ...(shape === 'rect' ? {} : { shape }) };
+      exerciseEnabled = true; exerciseEditorRefresh();
+    }
+    function paintSurface() {
+      const mode = surfaceMode(), shape = exerciseDraft?.area?.shape || 'rect';
+      for (const b of surfaceButtons) b.setAttribute('aria-pressed', String(b.dataset.surface === mode));
+      for (const b of shapeButtons) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
+      areaBox.hidden = mode !== 'free';
+    }
     const numbers = left.querySelector('.exercise-quick-adjustments input[type=checkbox]')?.closest('label');
     if (numbers) numbers.classList.add('creator-check');
     // « Découpage » retiré de la barre (demande d'Hugo) : le réglage reste lu pour les anciens exercices.
@@ -174,7 +216,7 @@
       exerciseEnabled = true; exerciseEditorRefresh();
       notify('Terrain effacé. Touchez « Annuler » pour le retrouver.');
     };
-    terrain.append(linesLabel, ...(numbers ? [numbers] : []), clear);
+    terrain.append(surface, ...(numbers ? [numbers] : []), clear);
 
     layout.before(tools, helpRow);
     helpRow.append(selection);
@@ -284,7 +326,7 @@
         } else c.arc(o.x * 12, o.y * 7.5, r, 0, Math.PI * 2);
         c.stroke(); c.restore();
       }
-      linesInput.checked = !!d.lines;
+      paintSurface();
       const zone = window.cruzaLabZoneSelection;
       selection.hidden = !o && !zone;
       if (zoneProps) zoneProps.classList.toggle('creator-off', !!o || !zone);
@@ -309,16 +351,12 @@
     const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'));
     // Taille du terrain : réglée sous le schéma (étape ②) ; le cadre se dessine à ces proportions.
     rename('length', 'Longueur'); rename('width', 'Largeur');
-    const areaBox = el('div', 'creator-area');
-    areaBox.append(el('span', 'creator-area-title', 'Taille du terrain'), field('length'), el('span', 'creator-area-x', '×'), field('width'), el('span', 'creator-area-unit', 'm'));
-    clear.before(areaBox);
-    const readArea = () => {
-      const length = Number($('custom-training-length').value), width = Number($('custom-training-width').value);
-      return length >= 5 && length <= 120 && width >= 5 && width <= 120 ? { length, width } : null;
-    };
+    areaBox.append(field('length'), el('span', 'creator-area-x', '×'), field('width'), el('span', 'creator-area-unit', 'm'));
     for (const k of ['length', 'width']) $('custom-training-' + k)?.addEventListener('input', () => {
       const a = readArea(); if (!a || !exerciseDraft) return;
-      exerciseDraft.area = a; exerciseEnabled = true; exerciseEditorRefresh();
+      const shape = exerciseDraft.area?.shape;
+      delete exerciseDraft.half; setLines(false);
+      exerciseDraft.area = shape ? { ...a, shape } : a; exerciseEnabled = true; exerciseEditorRefresh();
     });
     const extra = el('details', 'creator-extra'); extra.append(el('summary', '', 'Plus de détails (facultatif)'), field('organisation'), field('material'), field('success'), field('kind'));
     fields.append(el('h3', 'creator-title', 'Présentez votre exercice'), field('title'), field('goal'), field('instructions'), sizes, extra);
