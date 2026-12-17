@@ -204,3 +204,9 @@
  dialog.cruza-creator-dialog:not(.creator-colors) .exercise-token-colors{display:none!important}
  .creator-tool-group{flex:none}
 }
+
+@media screen {
+ #custom-training-form.cruza-creator .creator-leave:not([hidden]){position:sticky;bottom:78px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;background:#fff7ed;border:1px solid #b45309;border-radius:12px;box-shadow:0 8px 24px #0d1b3622}
+ .creator-leave p{margin:0;flex:1 1 220px;font-weight:650;color:#7a3a06}
+ .creator-leave button{min-height:44px;padding:8px 14px;border-radius:10px}
+}

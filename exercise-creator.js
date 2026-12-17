@@ -165,7 +165,15 @@
     const zoning = $('exercise-field-zoning')?.closest('label');
     if (zoning) { zoning.classList.add('creator-select'); zoning.firstChild.textContent = 'Découpage '; }
     const clear = el('button', 'export creator-danger', 'Tout effacer'); clear.type = 'button';
-    clear.onclick = () => { remember(); $('exercise-clear').click(); };
+    // Sans fenêtre de confirmation (bloquée dans certains navigateurs) : « Annuler » remet tout.
+    clear.onclick = () => {
+      if (!exerciseDraft) return;
+      remember(); exercisePlayback++;
+      exerciseDraft.frames = [{ objects: [] }]; exerciseDraft.drawings = [];
+      exerciseFrame = 0; exerciseSelected = null; window.cruzaLabZoneSelection = null; knownDrawings = 0; knownObjects = 0;
+      exerciseEnabled = true; exerciseEditorRefresh();
+      notify('Terrain effacé. Touchez « Annuler » pour le retrouver.');
+    };
     terrain.append(linesLabel, ...(numbers ? [numbers] : []), ...(zoning ? [zoning] : []), clear);
 
     layout.before(tools, helpRow);
@@ -372,6 +380,25 @@
       };
     }
 
+    // Fermer sans enregistrer : une question dans la page, pas de fenêtre confirm() (bloquée par certains navigateurs).
+    let baseline = '';
+    const signature = () => JSON.stringify([[...Object.keys(customTrainingLabels), 'kind', 'width', 'length', 'duration'].map((k) => $('custom-training-' + k)?.value), serializeExerciseBoard(), sub]);
+    const leave = el('div', 'creator-leave'); leave.hidden = true; leave.setAttribute('role', 'alertdialog');
+    const leaveText = el('p', '', 'Fermer sans enregistrer ? Vos changements seront perdus.');
+    const leaveYes = el('button', 'export creator-danger', 'Fermer sans enregistrer'), leaveNo = el('button', 'primary', 'Continuer');
+    leaveYes.type = leaveNo.type = 'button';
+    leave.append(leaveText, leaveNo, leaveYes); footer.before(leave);
+    leaveNo.onclick = () => { leave.hidden = true; };
+    leaveYes.onclick = () => { leave.hidden = true; baseline = signature(); dialog.close(); };
+    const askLeave = (event) => {
+      if (!dialog.open || signature() === baseline) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      leave.hidden = false; leaveNo.focus();
+    };
+    dialog.addEventListener('click', (event) => { if (event.target.closest('#custom-training-close')) askLeave(event); }, true);
+    document.addEventListener('cancel', (event) => { if (event.target === dialog) askLeave(event); }, true);
+    dialog.addEventListener('close', () => { leave.hidden = true; });
+
     const open = openCustomTrainingExercise;
     openCustomTrainingExercise = function (block = null) {
       open.apply(this, arguments);
@@ -386,6 +413,7 @@
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
       extra.open = false; more.open = false;
       pick('select'); paintTheme(); goStep(editing ? 3 : 1);
+      leave.hidden = true; setTimeout(() => { baseline = signature(); }, 0);
     };
     paintTheme(); goStep(1);
   });
