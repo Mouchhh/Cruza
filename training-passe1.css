@@ -268,3 +268,12 @@ html body .bible-tile{min-height:56px;align-content:center}
 .bible-fav-badge{background:#fff6d6!important;color:#8a6500!important}
 .bible-fav-card{border-top-color:#d4a514!important}
 .bible-mine-actions{flex-wrap:wrap}
+
+/* Mes exercices dans la grille de la Bible, au format des fiches. */
+.bible-card-mine{border-top:4px solid #6b3fa0!important}
+.bible-card-mine-picture{display:block;min-height:150px;background:#eef3ee;overflow:hidden;cursor:default}
+.bible-card-mine-picture canvas{display:block;width:100%;height:auto}
+.bible-card-mine-noboard{display:grid;place-items:center;min-height:150px;color:#6b7a8f;font-weight:600}
+.bible-card-mine .bible-mine-badge{display:inline-block;margin:2px 12px 0;padding:2px 10px;border-radius:999px;background:#efe7fa;color:#5b3391;font-weight:700}
+.bible-card-mine .bible-card-actions{flex-wrap:wrap}
+.bible-mine-grid>.bible-card{margin:0}

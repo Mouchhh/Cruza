@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
     const catalogueHost = $$('training-catalogue');
-    if (catalogueHost) new MutationObserver(decorateCatalogue).observe(catalogueHost, { childList: true });
+    if (catalogueHost) new MutationObserver(() => { decorateCatalogue(); injectMine(); }).observe(catalogueHost, { childList: true });
     decorateCatalogue();
     function favCard(e) {
       const card = el('article', 'bible-mine-card bible-fav-card');
@@ -400,15 +400,16 @@ document.addEventListener('DOMContentLoaded', () => {
       card.append(actions);
       return card;
     }
-    function paintMine() {
+    // Chaque exercice perso est rangé dans un thème : le sien, sinon celui de la séance où il a été créé.
+    const themeOf = (entry) => {
+      const session = (typeof trainingLibrary !== 'undefined' && trainingLibrary.find((s) => s.id === entry.sessionId)) || (entry.draft ? currentTraining : null);
+      const sub = [entry.block.clubObjective, session?.bmfObjective].find((k) => k && bmfSubcategories[k]) || '';
+      return { sub, axis: bmfSubcategories[sub]?.axis || (bmfCategories[session?.bmfCategory] ? session.bmfCategory : '') };
+    };
+    // Mes exercices qui correspondent au thème, au sous-thème et à la recherche affichés dans la Bible.
+    function mineFilter() {
       const entries = mineEntries();
       const query = normal(search?.value.trim());
-      // Chaque exercice perso est rangé dans un thème : le sien, sinon celui de la séance où il a été créé.
-      const themeOf = (entry) => {
-        const session = (typeof trainingLibrary !== 'undefined' && trainingLibrary.find((s) => s.id === entry.sessionId)) || (entry.draft ? currentTraining : null);
-        const sub = [entry.block.clubObjective, session?.bmfObjective].find((k) => k && bmfSubcategories[k]) || '';
-        return { sub, axis: bmfSubcategories[sub]?.axis || (bmfCategories[session?.bmfCategory] ? session.bmfCategory : '') };
-      };
       const pickedAxis = document.querySelector('.exercise-reference-intentions button[aria-pressed="true"]')?.dataset.intention || '';
       const pickedSub = document.querySelector('.exercise-reference-navigation select')?.value || '';
       const subKey = bmfSubcategories[pickedSub] ? pickedSub : '';
@@ -418,6 +419,59 @@ document.addEventListener('DOMContentLoaded', () => {
         return theme.axis === pickedAxis && (!subKey || !theme.sub || theme.sub === subKey);
       };
       const mine = entries.filter((entry) => inTheme(entry) && normal([entry.block.custom?.title, entry.block.custom?.goal].join(' ')).includes(query));
+      return { entries, query, pickedAxis, subKey, mine };
+    }
+    // Une fiche « Mon exercice » au format des fiches de la Bible : schéma, thème, titre, but, format, actions.
+    const momentOfAxis = { ball: 'possede', loss: 'perd', win: 'recupere', off: 'nepossede', ludic: 'ludique' };
+    function bibleMineCard(entry) {
+      const custom = entry.block.custom || {};
+      const theme = themeOf(entry);
+      const card = el('article', 'training-catalogue-card bible-card supplied-exercise-card bible-card-mine');
+      card.dataset.moment = momentOfAxis[theme.axis] || '';
+      card.dataset.mine = trainingPersonalExerciseKey?.(entry.block) || custom.title || '';
+      const picture = el('div', 'bible-card-picture bible-card-mine-picture');
+      if (custom.board && typeof exerciseBoardPreview === 'function') {
+        try { picture.append(exerciseBoardPreview(custom.board, custom.title || 'Mon exercice')); } catch { picture.append(el('span', 'bible-card-mine-noboard', 'Mon exercice')); }
+      } else picture.append(el('span', 'bible-card-mine-noboard', 'Sans schéma'));
+      const themeText = [bmfCategories[theme.axis]?.label, bmfSubcategories[theme.sub]?.label].filter(Boolean).join(' · ');
+      card.append(picture, el('p', 'exercise-classification', themeText || 'Sans thème'), el('span', 'eyebrow bible-mine-badge', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
+      if (custom.goal) card.append(el('p', 'bible-card-goal', custom.goal));
+      const facts = [entry.block.duration ? entry.block.duration + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : ''].filter(Boolean);
+      if (facts.length) { const format = el('p', 'bible-card-format'); for (const fact of facts) format.append(el('span', 'exercise-reference-badge', fact)); card.append(format); }
+      const actions = mineCard(entry).querySelector('.bible-mine-actions');
+      if (actions) { actions.className = 'bible-card-actions'; card.append(actions); }
+      return card;
+    }
+    // « Toute la Bible » : mes exercices sont mélangés aux fiches, en tête de la première page, et comptés.
+    function injectMine() {
+      const host = $$('training-catalogue');
+      if (!host) return;
+      const { mine } = mineFilter();
+      const show = !mineOnly && (typeof bibleCataloguePage === 'undefined' || bibleCataloguePage === 0) ? mine : [];
+      const wanted = show.map((entry) => trainingPersonalExerciseKey?.(entry.block) || entry.block.custom?.title || '').join('|');
+      const present = [...host.querySelectorAll(':scope > .bible-card-mine')];
+      if (present.map((card) => card.dataset.mine).join('|') !== wanted) {
+        present.forEach((card) => card.remove());
+        const cards = show.map(bibleMineCard);
+        const firstCard = host.querySelector(':scope > article, :scope > p.hint');
+        if (firstCard) firstCard.before(...cards); else host.prepend(...cards);
+        host.querySelector(':scope > p.hint')?.toggleAttribute('hidden', cards.length > 0);
+      }
+      const results = $$('bible-results');
+      if (results) {
+        // La Bible réécrit « N exercice(s) trouvé(s) » à chaque rendu ; on y ajoute les miens.
+        const raw = results.textContent;
+        const base = raw.includes('à vous') ? Number(results.dataset.base) : Number((raw.match(/^(\d+)/) || [])[1]);
+        const own = mineOnly ? 0 : mine.length;
+        if (Number.isFinite(base)) {
+          results.dataset.base = String(base);
+          const next = (base + own) + ' exercice(s) trouvé(s)' + (own ? ' · dont ' + own + ' à vous' : '');
+          if (raw !== next) results.textContent = next;
+        }
+      }
+    }
+    function paintMine() {
+      const { entries, query, pickedAxis, subKey, mine } = mineFilter();
       // Favoris : mêmes tuiles et même recherche que la Bible.
       const favs = readFavs();
       let favList = [];
@@ -443,14 +497,13 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (!mine.length && !favList.length) {
           mineBox.append(el('p', 'bible-mine-empty', pickedAxis || query ? 'Aucun de vos exercices ni favoris dans ce thème. Changez de thème pour voir les autres.' : 'Aucun exercice.'));
         } else {
-          section('Créés par moi · ' + mine.length, mine.map(mineCard));
+          section('Créés par moi · ' + mine.length, mine.map(bibleMineCard));
           section('Mes favoris · ' + favList.length, favList.map(favCard));
         }
-      } else {
-        // « Toute la Bible » : mes exercices font partie de la Bible, en tête des fiches du thème choisi.
-        section(mine.length ? 'Mes exercices · ' + mine.length : '', mine.map(mineCard));
       }
+      // « Toute la Bible » : ils sont directement dans la grille des fiches (injectMine).
       mineBox.hidden = !mineBox.childElementCount;
+      injectMine();
     }
     if (tilesBlock && search) {
       tilesBlock.before(mineSwitch);
