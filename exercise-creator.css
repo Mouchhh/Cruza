@@ -210,3 +210,35 @@
  .creator-leave p{margin:0;flex:1 1 220px;font-weight:650;color:#7a3a06}
  .creator-leave button{min-height:44px;padding:8px 14px;border-radius:10px}
 }
+
+/* Ordinateur : tout tient dans l'écran, sans défiler. Outils en colonne à gauche (libellés entiers),
+   le terrain prend exactement la place qui reste. */
+@media screen and (min-width:1100px){
+ #custom-training-form.cruza-creator{gap:10px}
+ #custom-training-form.cruza-creator[data-creator-step="2"]{overflow:hidden!important}
+ #custom-training-form.cruza-creator[data-creator-step="2"] .exercise-editor{flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:hidden!important;display:grid!important;grid-template-columns:270px minmax(0,1fr);grid-template-areas:"tools help" "tools board" "tools terrain";grid-template-rows:auto minmax(0,1fr) auto;gap:8px 14px}
+ #custom-training-form.cruza-creator .creator-tools{grid-area:tools;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:8px;align-self:stretch;overflow-y:auto}
+ #custom-training-form.cruza-creator .creator-tool-group{gap:3px}
+ #custom-training-form.cruza-creator .creator-tool-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #custom-training-form.cruza-creator .creator-tool{flex-direction:row;justify-content:flex-start;gap:5px;width:auto;min-height:40px;padding:3px 5px;text-align:left}
+ #custom-training-form.cruza-creator .creator-tool canvas{flex:0 0 26px;width:26px;height:20px}
+ #custom-training-form.cruza-creator .creator-tool-svg{flex:0 0 26px;height:24px}
+ #custom-training-form.cruza-creator .creator-tool-svg svg{width:22px;height:22px}
+ #custom-training-form.cruza-creator .creator-tool-label{font-size:12.5px;text-align:left;white-space:nowrap}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select]{grid-column:1/-1}
+ #custom-training-form.cruza-creator .creator-help-row{grid-area:help;min-height:48px}
+ #custom-training-form.cruza-creator[data-creator-step="2"] .studio-board-layout{grid-area:board;min-height:0!important;height:100%!important}
+ #custom-training-form.cruza-creator[data-creator-step="2"] .studio-stage{height:100%!important;align-items:center;justify-content:center}
+ #custom-training-form.cruza-creator[data-creator-step="2"] .studio-stage canvas{width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:auto}
+ #custom-training-form.cruza-creator .creator-terrain{grid-area:terrain;padding:0 2px}
+ .creator-more-list{left:0;right:auto;top:auto;bottom:calc(100% + 6px);grid-template-columns:repeat(2,150px)}
+ #custom-training-form.cruza-creator .studio-footer{padding:8px 0!important}
+ /* Fiche : champs resserrés pour tenir à côté de l'aperçu. */
+ .creator-fiche-fields{gap:8px;padding:14px 18px}
+ .creator-fiche-fields textarea{min-height:52px}
+ #custom-training-form.cruza-creator .creator-more-list .creator-tool-label{white-space:normal}
+ .creator-fiche-fields>.creator-title{display:none}
+ .creator-fiche-fields input,.creator-fiche-fields select{min-height:40px}
+ .creator-fiche-fields label{gap:4px}
+ .creator-theme{padding:16px 18px}
+}
