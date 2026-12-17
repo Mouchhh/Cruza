@@ -304,11 +304,11 @@ document.addEventListener('DOMContentLoaded', () => {
     mineSwitch.setAttribute('role', 'group');
     mineSwitch.setAttribute('aria-label', 'Quels exercices afficher');
     const allSource = el('button', 'bible-source', 'Toute la Bible');
-    const mineSource = el('button', 'bible-source', 'Mes exercices');
+    const mineSource = el('button', 'bible-source', '★ Favoris');
     allSource.type = mineSource.type = 'button';
     mineSwitch.append(allSource, mineSource);
     const mineBox = el('section', 'bible-mine');
-    mineBox.setAttribute('aria-label', 'Mes exercices');
+    mineBox.setAttribute('aria-label', 'Mes favoris');
     const normal = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('fr');
     const mineEntries = () => {
       try { return typeof trainingPersonalExercises === 'function' ? trainingPersonalExercises() : []; } catch { return []; }
@@ -363,7 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (favs.has(id)) favs.delete(id); else favs.add(id);
         writeFavs(favs);
         paint();
-        notify(favs.has(id) ? 'Ajouté à vos favoris : retrouvez-le dans « Mes exercices ».' : 'Retiré de vos favoris.');
+        notify(favs.has(id) ? 'Ajouté à vos favoris.' : 'Retiré de vos favoris.');
         paintMine();
       };
       button.repaintFavorite = paint;
@@ -380,16 +380,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const catalogueHost = $$('training-catalogue');
     if (catalogueHost) new MutationObserver(() => { decorateCatalogue(); injectMine(); }).observe(catalogueHost, { childList: true });
     decorateCatalogue();
+    // Une fiche favorite : exactement la même fiche que dans la Bible (schéma, thème, type, but, format).
     function favCard(e) {
-      const card = el('article', 'bible-mine-card bible-fav-card');
+      const card = el('article', 'training-catalogue-card bible-card supplied-exercise-card bible-fav-card');
+      card.dataset.exercise = e.id;
       card.dataset.moment = e.moment || '';
-      card.append(el('span', 'bible-mine-badge bible-fav-badge', '★ Favori'), el('strong', '', e.title || 'Exercice'));
-      if (e.obj || e.goal) card.append(el('p', '', e.obj || e.goal));
-      const facts = el('div', 'bible-mine-facts');
-      if (e.size?.length) facts.append(el('span', '', e.size.join(' × ') + ' m'));
-      if (e.duration) facts.append(el('span', '', e.duration + ' min'));
-      card.append(facts);
-      const actions = el('div', 'bible-mine-actions');
+      const picture = el('button', 'bible-card-picture');
+      picture.type = 'button';
+      picture.setAttribute('aria-label', 'Voir le schéma : ' + (e.title || 'exercice'));
+      picture.onclick = () => { if (typeof openSuppliedSheet === 'function') openSuppliedSheet(e); };
+      try { const svg = suppliedReferenceBoard(e).svg; svg.setAttribute('aria-hidden', 'true'); picture.append(svg, el('span', 'bible-card-picture-label', 'Voir le schéma')); } catch { picture.append(el('span', 'bible-card-picture-label', 'Voir le schéma')); }
+      const moment = typeof suppliedExerciseEngine !== 'undefined' ? suppliedExerciseEngine.moments?.[e.moment]?.label : '';
+      card.append(picture, el('p', 'exercise-classification', [moment, e.sub].filter(Boolean).join(' · ')));
+      if (e.type) card.append(el('span', 'eyebrow', e.type));
+      card.append(el('h3', '', e.title || 'Exercice'));
+      if (e.obj || e.goal) card.append(el('p', 'bible-card-goal', e.obj || e.goal));
+      const format = el('p', 'bible-card-format');
+      for (const fact of [e.players?.[1] ? e.players[1] + ' joueurs' : '', e.duration ? e.duration + ' min' : '', e.size?.length ? e.size.join(' × ') + ' m' : ''].filter(Boolean)) format.append(el('span', 'exercise-reference-badge', fact));
+      card.append(format);
+      const actions = el('div', 'bible-card-actions');
       const add = el('button', 'primary', '+ Ajouter à ma séance');
       add.type = 'button';
       add.onclick = () => { if (typeof addSuppliedExercise === 'function') addSuppliedExercise(e); };
@@ -434,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { picture.append(exerciseBoardPreview(custom.board, custom.title || 'Mon exercice')); } catch { picture.append(el('span', 'bible-card-mine-noboard', 'Mon exercice')); }
       } else picture.append(el('span', 'bible-card-mine-noboard', 'Sans schéma'));
       const themeText = [bmfCategories[theme.axis]?.label, bmfSubcategories[theme.sub]?.label].filter(Boolean).join(' · ');
-      card.append(picture, el('p', 'exercise-classification', themeText || 'Sans thème'), el('span', 'eyebrow bible-mine-badge', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
+      card.append(picture, el('p', 'exercise-classification', themeText || 'Sans thème'), el('span', 'eyebrow', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
       if (custom.goal) card.append(el('p', 'bible-card-goal', custom.goal));
       const facts = [entry.block.duration ? entry.block.duration + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : ''].filter(Boolean);
       if (facts.length) { const format = el('p', 'bible-card-format'); for (const fact of facts) format.append(el('span', 'exercise-reference-badge', fact)); card.append(format); }
@@ -478,7 +487,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (favs.size && typeof suppliedCatalogueExercises === 'function') {
         try { favList = suppliedCatalogueExercises({ axis: pickedAxis, objective: subKey, query: search?.value.trim() || '' }).filter((e) => favs.has(e.id)); } catch { favList = []; }
       }
-      mineSource.textContent = 'Mes exercices · ' + (entries.length + favs.size);
+      mineSource.textContent = '★ Favoris · ' + (entries.length + favs.size);
       allSource.setAttribute('aria-pressed', String(!mineOnly));
       mineSource.setAttribute('aria-pressed', String(mineOnly));
       if (root.classList.contains('bible-mine-only') !== mineOnly) root.classList.toggle('bible-mine-only', mineOnly);
@@ -491,14 +500,13 @@ document.addEventListener('DOMContentLoaded', () => {
         mineBox.append(grid);
       };
       if (mineOnly) {
-        // « Mes exercices » : exactement mes exercices et mes favoris, triés par les tuiles.
+        // « Favoris » : mes exercices créés (liseret de couleur) et les fiches étoilées, triés par les tuiles, en une seule grille.
         if (!entries.length && !favs.size) {
-          mineBox.append(el('p', 'bible-mine-empty', 'Rien ici pour l’instant. Créez un exercice, ou touchez « ☆ Favori » sur une fiche de la Bible : il apparaîtra ici.'));
+          mineBox.append(el('p', 'bible-mine-empty', 'Rien ici pour l’instant. Touchez « ☆ Favori » sur une fiche, ou créez votre exercice : il apparaîtra ici.'));
         } else if (!mine.length && !favList.length) {
-          mineBox.append(el('p', 'bible-mine-empty', pickedAxis || query ? 'Aucun de vos exercices ni favoris dans ce thème. Changez de thème pour voir les autres.' : 'Aucun exercice.'));
+          mineBox.append(el('p', 'bible-mine-empty', pickedAxis || query ? 'Aucun favori dans ce thème. Changez de thème pour voir les autres.' : 'Aucun favori.'));
         } else {
-          section('Créés par moi · ' + mine.length, mine.map(bibleMineCard));
-          section('Mes favoris · ' + favList.length, favList.map(favCard));
+          section('', [...mine.map(bibleMineCard), ...favList.map(favCard)]);
         }
       }
       // « Toute la Bible » : ils sont directement dans la grille des fiches (injectMine).
