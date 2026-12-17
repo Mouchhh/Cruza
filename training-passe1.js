@@ -356,20 +356,44 @@ document.addEventListener('DOMContentLoaded', () => {
       mineSource.onclick = () => { mineOnly = true; paintMine(); };
       search.addEventListener('input', paintMine);
       document.addEventListener('training-library-updated', paintMine);
-      // À chaque ouverture de la Bible, on repart sur « Toute la Bible » avec un compte à jour.
-      let wasOpen = root.classList.contains('training-exercises-open');
-      new MutationObserver(() => {
-        const open = root.classList.contains('training-exercises-open');
-        if (open && !wasOpen) {
+      // À chaque ouverture de la Bible (en page depuis le menu, ou en tiroir depuis une séance),
+      // on repart sur « Toute la Bible » avec un compte à jour.
+      const layout = root.querySelector('.training-layout');
+      const pageOpen = () => root.classList.contains('training-exercises-open');
+      const drawerOpen = () => !!layout?.classList.contains('catalogue-open');
+      let wasPage = pageOpen(), wasDrawer = drawerOpen();
+      const watch = () => {
+        const page = pageOpen(), drawer = drawerOpen();
+        if (page && !wasPage) {
           // Ouverte depuis le menu, la Bible montre tout : on retire le filtre caché hérité de la séance ouverte.
           const hidden = $$('training-filter');
           if (hidden?.value) { hidden.value = ''; hidden.dispatchEvent(new Event('change', { bubbles: true })); }
           // Même chose pour le thème que la séance a pu fixer : on repart de « tous les thèmes ».
           document.querySelector('.exercise-reference-intentions button[data-intention=""]')?.click();
         }
-        if (open) paintMine(); else mineOnly = false;
-        wasOpen = open;
-      }).observe(root, { attributes: true, attributeFilter: ['class'] });
+        if (drawer && !wasDrawer) {
+          // Depuis une séance, la Bible filtre sur son thème : on montre ce filtre sur les tuiles au lieu de le cacher.
+          const hidden = $$('training-filter');
+          const key = hidden?.value;
+          const navButtons = document.querySelector('.exercise-reference-intentions');
+          const navSelect = document.querySelector('.exercise-reference-navigation select');
+          if (key && navButtons && navSelect && typeof bmfSubcategories !== 'undefined') {
+            const axis = bmfSubcategories[key]?.axis || (typeof bmfCategories !== 'undefined' && bmfCategories[key] ? key : '');
+            if (axis) {
+              hidden.value = '';
+              hidden.dispatchEvent(new Event('change', { bubbles: true }));
+              navButtons.querySelector('button[data-intention="' + axis + '"]')?.click();
+              if (bmfSubcategories[key]) { navSelect.value = key; navSelect.dispatchEvent(new Event('change')); }
+            }
+          }
+        }
+        if ((page && !wasPage) || (drawer && !wasDrawer)) { mineOnly = false; paintMine(); }
+        if (!page && !drawer && mineOnly) { mineOnly = false; paintMine(); }
+        wasPage = page;
+        wasDrawer = drawer;
+      };
+      new MutationObserver(watch).observe(root, { attributes: true, attributeFilter: ['class'] });
+      if (layout) new MutationObserver(watch).observe(layout, { attributes: true, attributeFilter: ['class'] });
       paintMine();
     }
 

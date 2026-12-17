@@ -316,8 +316,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return button;
   };
   choices.append(
-    choice('La Bible de l’éduc', 'Les exercices proposés par Cruza', () => $$('training-catalogue-toggle')?.click()),
-    choice('Mes exercices', 'Ceux que vous avez déjà créés', () => $$('training-personal-exercises')?.click()),
+    // « Mes exercices » est rangé dans la Bible (choix « Toute la Bible / Mes exercices »).
+    choice('La Bible de l’éduc', 'Les exercices de Cruza et ceux que vous avez créés', () => $$('training-catalogue-toggle')?.click()),
     choice('Créer mon exercice', 'Un nouvel exercice, à votre façon', () => $$('training-custom-add')?.click()),
   );
   function openAddChoices(open) {

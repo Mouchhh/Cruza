@@ -228,3 +228,18 @@ html body .bible-mine-actions .bible-mine-delete{margin-left:auto;padding:0 4px;
 .bible-mine-empty{margin:0;padding:18px;border:1px dashed #cfd8e8;border-radius:14px;color:#52605a;text-align:center}
 html body .bible-mine-actions .primary{white-space:nowrap;min-height:42px;padding:0 14px}
 @media (max-width:640px){.training-exercises-open .bible-source-switch{display:flex;width:100%;box-sizing:border-box}html body .bible-source-switch .bible-source{flex:1;padding:0 8px;white-space:nowrap;font-size:.92rem}}
+/* Bible en tiroir (depuis une séance) : même choix « Toute la Bible / Mes exercices » ; l ancien bouton « Mes exercices » est retiré. */
+#training-personal-exercises{display:none!important}
+.catalogue-open .bible-source-switch{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:14px;background:#eef2f8}
+.catalogue-open .bible-source-switch .bible-source{flex:1}
+.catalogue-open .bible-mine:not([hidden]){display:block;margin:0 0 14px}
+.catalogue-open .bible-mine-grid{grid-template-columns:1fr}
+.bible-mine-only .catalogue-open .exercise-reference-navigation,.bible-mine-only .catalogue-open .bible-results-row,.bible-mine-only .catalogue-open #training-catalogue,.bible-mine-only .catalogue-open .bible-results,.bible-mine-only .catalogue-open .bible-search-options{display:none!important}
+/* Bible en tiroir (depuis « Ta séance ») : même présentation que la page Bible, en une colonne simple. */
+html body .catalogue-open #training-catalogue-drawer{display:block!important}
+html body .catalogue-open #training-catalogue-drawer>*{grid-column:auto!important;grid-row:auto!important}
+html body .catalogue-open #training-catalogue-drawer>h2{margin:0 0 10px}
+html body .catalogue-open .training-catalogue-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+html body .catalogue-open #training-exercises-resume,html body .catalogue-open #bible-reset,html body .catalogue-open .bible-group-context,html body .catalogue-open .bible-search-options,html body .catalogue-open .bible-main-filters,html body .catalogue-open .supplied-library-filter,html body .catalogue-open .exercise-reference-navigation{display:none!important}
+html body .catalogue-open #training-search{width:100%;min-height:50px;margin:0 0 12px;box-sizing:border-box;font-size:1rem}
+.catalogue-open .bible-tiles{display:block;margin:4px 0 16px}
