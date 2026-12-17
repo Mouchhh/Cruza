@@ -344,20 +344,34 @@ document.addEventListener('DOMContentLoaded', () => {
     function paintMine() {
       const entries = mineEntries();
       const query = normal(search?.value.trim());
-      const matches = entries.filter((entry) => normal([entry.block.custom?.title, entry.block.custom?.goal].join(' ')).includes(query));
+      // Chaque exercice perso est rangé dans un thème : le sien, sinon celui de la séance où il a été créé.
+      const themeOf = (entry) => {
+        const session = (typeof trainingLibrary !== 'undefined' && trainingLibrary.find((s) => s.id === entry.sessionId)) || (entry.draft ? currentTraining : null);
+        const sub = [entry.block.clubObjective, session?.bmfObjective].find((k) => k && bmfSubcategories[k]) || '';
+        return { sub, axis: bmfSubcategories[sub]?.axis || (bmfCategories[session?.bmfCategory] ? session.bmfCategory : '') };
+      };
+      const pickedAxis = document.querySelector('.exercise-reference-intentions button[aria-pressed="true"]')?.dataset.intention || '';
+      const pickedSub = document.querySelector('.exercise-reference-navigation select')?.value || '';
+      const inTheme = (entry) => {
+        if (!pickedAxis) return true;
+        const theme = themeOf(entry);
+        return theme.axis === pickedAxis && (!pickedSub || !bmfSubcategories[pickedSub] || !theme.sub || theme.sub === pickedSub);
+      };
+      const matches = entries.filter((entry) => inTheme(entry) && normal([entry.block.custom?.title, entry.block.custom?.goal].join(' ')).includes(query));
       mineSource.textContent = 'Mes exercices · ' + entries.length;
       allSource.setAttribute('aria-pressed', String(!mineOnly));
       mineSource.setAttribute('aria-pressed', String(mineOnly));
       if (root.classList.contains('bible-mine-only') !== mineOnly) root.classList.toggle('bible-mine-only', mineOnly);
       mineBox.replaceChildren();
       // Mode « Mes exercices » : tous, filtrés par la recherche. Mode « Toute la Bible » : seulement s'il cherche un mot.
-      const show = mineOnly ? matches : query ? matches.slice(0, 6) : [];
+      // « Toute la Bible » : vos exercices du thème choisi (ou de la recherche) passent en tête.
+      const show = mineOnly ? matches : (query || pickedAxis) ? matches.slice(0, 6) : [];
       if (mineOnly && !entries.length) {
         mineBox.append(el('p', 'bible-mine-empty', 'Vous n’avez pas encore créé d’exercice. Touchez « + Créer mon exercice » : il apparaîtra ici.'));
       } else if (mineOnly && !show.length) {
-        mineBox.append(el('p', 'bible-mine-empty', 'Aucun de vos exercices ne correspond à cette recherche.'));
+        mineBox.append(el('p', 'bible-mine-empty', pickedAxis ? 'Aucun de vos exercices dans ce thème. Touchez « Tout voir » pour les voir tous.' : 'Aucun de vos exercices ne correspond à cette recherche.'));
       } else if (show.length) {
-        if (!mineOnly) mineBox.append(el('h2', 'bible-mine-title', 'Dans mes exercices'));
+        if (!mineOnly) mineBox.append(el('h2', 'bible-mine-title', pickedAxis && !query ? 'Mes exercices dans ce thème' : 'Dans mes exercices'));
         const grid = el('div', 'bible-mine-grid');
         for (const entry of show) grid.append(mineCard(entry));
         mineBox.append(grid);
@@ -370,6 +384,10 @@ document.addEventListener('DOMContentLoaded', () => {
       allSource.onclick = () => { mineOnly = false; paintMine(); };
       mineSource.onclick = () => { mineOnly = true; paintMine(); };
       search.addEventListener('input', paintMine);
+      // Le thème choisi (tuile ou sous-thème) trie aussi vos exercices.
+      const intentionNav = document.querySelector('.exercise-reference-intentions');
+      if (intentionNav) new MutationObserver(() => requestAnimationFrame(paintMine)).observe(intentionNav, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+      document.querySelector('.exercise-reference-navigation select')?.addEventListener('change', paintMine);
       document.addEventListener('training-library-updated', paintMine);
       // À chaque ouverture de la Bible (en page depuis le menu, ou en tiroir depuis une séance),
       // on repart sur « Toute la Bible » avec un compte à jour.
