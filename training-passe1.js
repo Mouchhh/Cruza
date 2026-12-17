@@ -35,6 +35,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const library = $$('training-library-page');
   if (library) {
     const shelf = $$('training-shelf');
+    // « + Séance en plus, hors agenda » passe dans le bandeau, sous « Ouvrir la séance », en lien discret.
+    // (training-shelf.js ne fait que vider et remplir ces deux blocs : on peut les déplacer.)
+    const shelfBanner = shelf?.querySelector('.animation-shelf-banner');
+    const shelfActions = shelfBanner?.querySelector('.match-shelf-banner-actions');
+    const createRow = shelf?.querySelector('.training-create-row');
+    if (shelfBanner && shelfActions && createRow) {
+      const side = el('div', 'training-banner-side');
+      shelfActions.before(side);
+      side.append(shelfActions, createRow);
+    }
     const heading = library.querySelector('.training-step-heading');
     heading?.querySelector('p')?.remove();
     const h2 = heading?.querySelector('h2');

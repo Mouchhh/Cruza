@@ -197,3 +197,11 @@ html body .bible-banner button.bible-banner-create{min-height:52px;padding:0 20p
 html body .training-exercises-open .bible-results-row .supplied-library-filter{display:none!important}
 @media (max-width:640px){.bible-tile small{display:none}.bible-tile{min-height:56px}}
 @media (max-width:999px){.bible-tiles-grid>.bible-tile:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* Accueil Séance : « Séance en plus » en lien discret dans le bandeau ; « Reprendre mon brouillon » retiré. */
+#training-resume-session{display:none!important}
+.training-banner-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+html body .training-banner-side .training-create-row{margin:0}
+html body .training-banner-side .training-create-other{width:auto;min-height:36px;padding:4px 6px;border:0;background:none;box-shadow:none;color:#e3ecf8;font-size:.92rem;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+html body .training-banner-side .training-create-other:hover{color:#fff;background:none}
+@media (max-width:640px){.training-banner-side{width:100%;align-items:stretch}html body .training-banner-side .training-create-other{width:100%}}

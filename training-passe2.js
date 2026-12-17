@@ -116,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const [axis, category] of Object.entries(bmfCategories)) {
     const tile = el('div', 'p2-tile');
     tile.dataset.axis = axis;
+    tile.dataset.moment = { ball: 'possede', loss: 'perd', win: 'recupere', off: 'nepossede', ludic: 'ludique' }[axis] || '';
     const head = el('button', 'p2-tile-head');
     head.type = 'button';
     head.setAttribute('aria-pressed', 'false');
@@ -147,6 +148,27 @@ document.addEventListener('DOMContentLoaded', () => {
     tileByAxis.set(axis, tile);
     tilesBox.append(tile);
   }
+  // Travail physique : un bloc de 10 minutes en plus du thème (l'assistant sait le placer après l'échauffement).
+  let physicalKind = '';
+  const physicalTile = el('div', 'p2-tile p2-tile-physical');
+  physicalTile.dataset.moment = 'physique';
+  const physicalHead = el('div', 'p2-tile-head p2-tile-head-static');
+  physicalHead.append(el('strong', '', 'Travail physique'), el('small', '', 'En plus du thème · 10 min'));
+  const physicalChips = el('div', 'p2-subs');
+  for (const [kind, label] of [['speed', 'Vitesse'], ['plyo', 'Pliométrie · force'], ['endurance', 'Endurance · intermittent']]) {
+    const chip = el('button', 'p2-sub', label);
+    chip.type = 'button';
+    chip.dataset.physical = kind;
+    chip.setAttribute('aria-pressed', 'false');
+    chip.onclick = () => {
+      physicalKind = physicalKind === kind ? '' : kind;
+      for (const other of physicalChips.children) other.setAttribute('aria-pressed', String(other.dataset.physical === physicalKind));
+      physicalTile.classList.toggle('on', !!physicalKind);
+    };
+    physicalChips.append(chip);
+  }
+  physicalTile.append(physicalHead, physicalChips);
+  tilesBox.append(physicalTile);
   function pushToForm() {
     if (!catSelect) return;
     const next = picked[0] || '';
@@ -184,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (chip.getAttribute('aria-pressed') !== String(on)) chip.setAttribute('aria-pressed', String(on));
     }
     const hint = $$('p2-theme-hint');
-    if (hint) setText(hint, picked.length ? '' : 'Touchez un thème ou un sous-thème pour continuer.');
+    if (hint) setText(hint, picked.length ? '' : 'Choisissez un thème de jeu pour continuer.');
   }
   // L'ancien choix du sous-thème reste dans la page (le moteur l'utilise) mais n'est plus affiché.
   const precise = more('Sous-thème', [objSelect && $$('training-bmf-objective-label'), ...(!$$('training-bmf-objective-label') && objSelect ? [objSelect.closest('label')] : [])], 'p2-precise');
@@ -198,23 +220,23 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const child of [...step2.children]) if (!child.matches('.training-step-heading')) child.classList.add('p2-old-keep');
   const how = el('section', 'p2-how');
   how.id = 'p2-how';
-  const propose = el('button', 'primary p2-big', 'Cruza me la propose');
-  propose.type = 'button';
+  // Deux grandes cartes. (L'ancien champ « Un mot pour Cruza » est retiré : il ne changeait pas la proposition,
+  // il était seulement recopié dans les notes de la séance.)
+  const card = (cls, icon, title, text) => {
+    const button = el('button', 'p2-choice ' + cls);
+    button.type = 'button';
+    button.append(el('span', 'p2-choice-icon', icon), el('strong', '', title), el('span', 'p2-choice-text', text));
+    return button;
+  };
+  const propose = card('p2-choice-auto', '✦', 'Cruza me la propose', 'Une séance complète avec le thème choisi, l’échauffement et le retour au calme. Vous la retouchez ensuite.');
   propose.id = 'p2-propose';
-  const proposeHint = el('p', 'hint', 'Une séance complète, avec ce que vous avez déjà indiqué. Vous la retouchez ensuite.');
-  const manual = el('button', 'export p2-big', 'Je choisis mes exercices');
-  manual.type = 'button';
+  const manual = card('p2-choice-manual', '☰', 'Je choisis mes exercices', 'Vous piochez dans la Bible de l’éduc, dans vos exercices ou vous créez les vôtres.');
   manual.id = 'p2-manual';
-  const commentLabel = el('label', 'p2-comment', 'Un mot pour Cruza ? (facultatif)');
-  const comment = document.createElement('textarea');
-  comment.id = 'p2-comment';
-  comment.rows = 3;
-  comment.maxLength = 600;
-  comment.placeholder = 'Ex. : beaucoup de joueurs absents, terrain gras, on veut finir par un match.';
-  commentLabel.append(comment);
+  const choicesRow = el('div', 'p2-choices');
+  choicesRow.append(propose, manual);
   const busy = el('p', 'hint p2-busy', '');
   busy.setAttribute('role', 'status');
-  how.append(propose, proposeHint, manual, commentLabel, busy);
+  how.append(choicesRow, busy);
   step2.append(how);
 
   // Objectifs envoyés à l'assistant : le sous-thème précisé, sinon 1 à 2 sous-thèmes de chaque tuile.
@@ -246,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Un tour de boucle pour laisser le texte s'afficher avant le calcul.
     setTimeout(() => {
       try {
-        const out = api.proposeFrom(structuredClone(currentTraining), { objectives: objectivesToSend(), comment: comment.value.trim() });
+        const out = api.proposeFrom(structuredClone(currentTraining), { objectives: objectivesToSend(), physical: physicalKind });
         for (const key of ['bmfCategory', 'bmfObjective']) if (currentTraining[key] !== undefined) out[key] = currentTraining[key];
         currentTraining = out;
         saveTrainingDraft();

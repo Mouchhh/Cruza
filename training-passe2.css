@@ -61,3 +61,33 @@ html body #training-space.training-p2 nav.training-progress{display:block;backgr
 html body #training-space.training-p2 nav.training-progress .mc-step-label{display:block;margin:4px 0;font-size:13px;font-weight:700;color:#304f75}
 html body #training-space.training-p2 nav.training-progress{width:auto!important;max-width:none!important;grid-column:1/-1}
 html body #training-space.training-p2 nav.training-progress .mc-step-label{white-space:nowrap}
+
+/* « On travaille quoi ? » : les couleurs des moments du jeu (comme la Bible), sous-thèmes en colonne pleine largeur. */
+.p2-tile{--moment-color:#142d50;border-left:6px solid var(--moment-color)}
+.p2-tile[data-moment="possede"]{--moment-color:#2855a2}
+.p2-tile[data-moment="perd"]{--moment-color:#b45309}
+.p2-tile[data-moment="recupere"]{--moment-color:#247342}
+.p2-tile[data-moment="nepossede"]{--moment-color:#b92635}
+.p2-tile[data-moment="ludique"]{--moment-color:#b8860b}
+.p2-tile[data-moment="physique"]{--moment-color:#6b3fa0}
+html body .p2-tile.on{border-color:var(--moment-color);background:color-mix(in srgb,var(--moment-color) 7%,#fff);box-shadow:none}
+html body .p2-tile.on .p2-tile-head{background:var(--moment-color);color:#fff}
+html body .p2-tile.on .p2-tile-head small{color:rgba(255,255,255,.85)}
+.p2-tile .p2-tile-head-static{cursor:default}
+.p2-tile .p2-subs{display:grid;grid-template-columns:1fr;gap:6px}
+html body .p2-tile .p2-sub{display:flex;align-items:center;min-height:42px;margin:0;border:1px solid color-mix(in srgb,var(--moment-color) 30%,#fff);border-radius:10px;background:#fff;font-weight:600;color:#142d50}
+html body .p2-tile .p2-sub:hover{border-color:var(--moment-color);background:#fff;color:#142d50}
+html body .p2-tile .p2-sub[aria-pressed="true"]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
+
+/* « Comment on la construit ? » : deux grandes cartes. */
+.p2-choices{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.p2-choices{grid-template-columns:1fr 1fr}}
+html body .p2-choice{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"icon title" "icon text";align-items:center;gap:4px 14px;min-height:120px;margin:0;padding:18px 20px;text-align:left;border:2px solid #d6deef;border-radius:18px;background:#fff;color:#142d50;cursor:pointer;box-shadow:none}
+html body .p2-choice .p2-choice-icon{grid-area:icon;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;background:#eef3fb;color:#2855a2;font-size:24px}
+html body .p2-choice strong{grid-area:title;font-size:1.15rem}
+html body .p2-choice .p2-choice-text{grid-area:text;font-size:.95rem;font-weight:400;color:#52605a;line-height:1.35}
+html body .p2-choice-auto{background:linear-gradient(110deg,#142d50 0%,#2855a2 100%);border-color:transparent;color:#fff}
+html body .p2-choice-auto .p2-choice-icon{background:rgba(255,255,255,.15);color:#fff}
+html body .p2-choice-auto .p2-choice-text{color:#e3ecf8}
+html body .p2-choice:hover{border-color:#2855a2}
+html body .p2-choice:disabled{opacity:.6}
