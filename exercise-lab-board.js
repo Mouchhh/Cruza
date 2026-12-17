@@ -8,10 +8,11 @@
   // Couleurs posées par défaut par les anciens éditeurs : on les remplace par celles de la Bible.
   const DEFAULTS = { blue: ['#2855a2', '#2373d7', '#214fa0'], red: ['#e41f28', '#e44242'], keeper: ['#edc641'] };
   const ARROWS = {
-    pass: { color: '#f08c00', dash: [16, 11], width: 5 },
-    run: { color: NAVY, dash: [], width: 4 },
-    dribble: { color: '#16a34a', dash: [3, 9], width: 6 },
-    shot: { color: '#f08c00', dash: [], width: 8 },
+    // Code d'Hugo : passe et frappe en rouge, course en noir pointillé, conduite en noir plein.
+    pass: { color: '#e5383b', dash: [], width: 4.5 },
+    run: { color: '#111111', dash: [14, 10], width: 4 },
+    dribble: { color: '#111111', dash: [], width: 4.5 },
+    shot: { color: '#e5383b', dash: [], width: 8 },
   };
   const EXTRA = ['dribble', 'shot'];
 
