@@ -22,19 +22,19 @@ const bmfSubcategories={
  'ludic-motor':{axis:'ludic',label:'Coordination & motricité',ids:[]},
  'ludic-game':{axis:'ludic',label:'Jeux & défis',ids:['freegame']},
  'ludic-cool':{axis:'ludic',label:'Retour au calme',ids:['cool']},
- 'ball-build':{axis:'ball',label:'Zone 1 · Construire le jeu',ids:['passes','build','keeper-feet','touch','scan-receive','wall-pass','receive-back','escape-turn','build-three','build-pivot','build-switch','throw-progression','freekick-restart']},
- 'ball-control':{axis:'ball',label:'Zone 2 · Maîtriser et déstabiliser',ids:['rondo','triangle','support','rondo-direction','possession-neutral','possession-endzones','break-lines','attract-release','rondo-expand','possession-quadrants','switch','overlap','thirdman-depth','forward-runs','wide-isolate','underlap','video-bounce-2v2']},
- 'ball-finish':{axis:'ball',label:'Zone 3 / Box · Finition',ids:['finish','cutback','duel','cpa-attack','box-combine','finish-opposition','far-post','finish-rebound','corner-secondball','video-coordination-shot']},
- 'loss-goal':{axis:'loss',label:'Zone 1 / Box · Défendre le but',ids:['rest-defence']},
- 'loss-slow':{axis:'loss',label:'Zone 2 · Freiner l’attaque',ids:['retreat-delay']},
- 'loss-press':{axis:'loss',label:'Zone 3 · Pressing',ids:['transition','counterpress-escape']},
+ 'ball-build':{axis:'ball',label:'Construire le jeu',ids:['passes','build','keeper-feet','touch','scan-receive','wall-pass','receive-back','escape-turn','build-three','build-pivot','build-switch','throw-progression','freekick-restart']},
+ 'ball-control':{axis:'ball',label:'Maîtriser et déstabiliser',ids:['rondo','triangle','support','rondo-direction','possession-neutral','possession-endzones','break-lines','attract-release','rondo-expand','possession-quadrants','switch','overlap','thirdman-depth','forward-runs','wide-isolate','underlap','video-bounce-2v2']},
+ 'ball-finish':{axis:'ball',label:'Finir les actions',ids:['finish','cutback','duel','cpa-attack','box-combine','finish-opposition','far-post','finish-rebound','corner-secondball','video-coordination-shot']},
+ 'loss-goal':{axis:'loss',label:'Défendre le but',ids:['rest-defence']},
+ 'loss-slow':{axis:'loss',label:'Freiner l’attaque',ids:['retreat-delay']},
+ 'loss-press':{axis:'loss',label:'Récupérer tout de suite',ids:['transition','counterpress-escape']},
  // « Mon équipe récupère le ballon » : trois priorités, dans cet ordre (validé par Hugo, 2026-12-18).
  'win-score':{axis:'win',label:'Marquer',ids:['counter','duel-renforts']},
  'win-forward':{axis:'win',label:'Aller vers l’avant',ids:['recovery-firstpass','keeper-distribute','counter-wide']},
  'win-keep':{axis:'win',label:'Conserver le ballon',ids:['secure-regain']},
- 'off-low':{axis:'off',label:'Zone 1 / Box · Défendre bas',ids:['cpa-defence','keeper-duel','defend-depth','defend-cross','defend-outnumbered']},
- 'off-control':{axis:'off',label:'Zone 2 · Contrôler l’adversaire',ids:['cover','block','block-two-lines']},
- 'off-high':{axis:'off',label:'Zone 3 · Défendre haut',ids:['press','trap','press-goalkick','press-cover-three']}
+ 'off-low':{axis:'off',label:'Défendre bas',ids:['cpa-defence','keeper-duel','defend-depth','defend-cross','defend-outnumbered']},
+ 'off-control':{axis:'off',label:'Contrôler l’adversaire',ids:['cover','block','block-two-lines']},
+ 'off-high':{axis:'off',label:'Défendre haut',ids:['press','trap','press-goalkick','press-cover-three']}
 };
 // Anciennes clés encore présentes dans les séances et exercices enregistrés : elles se lisent comme la nouvelle.
 // Non énumérées : elles ne créent ni tuile ni option en double.
@@ -44,11 +44,25 @@ function bmfCanonicalSubcategory(key){return Object.hasOwn(bmfLegacySubcategorie
 // Les fiches de la Bible portent leur sous-thème en texte (ancien découpage par zones) : on les range dans les trois priorités.
 function bmfWinSubLabel(view){
  const sub=String(view?.sub||''),obj=String(view?.obj||'');
+ if(sub==='Conserver le ballon')return sub;
  if(/marquer/i.test(sub))return 'Marquer';
  if(/s[ée]curiser/i.test(sub)||/^(conserv|garder)/i.test(obj.trim()))return 'Conserver le ballon';
  return 'Aller vers l’avant';
 }
 const bmfWinSubLabels=['Marquer','Aller vers l’avant','Conserver le ballon'];
+// Plus de « Zone 1 / 2 / 3 » dans les sous-thèmes (Hugo, 2026-12-18) : chaque fiche affiche l’un des trois sous-thèmes de son moment.
+const bmfMomentAxes={possede:'ball',perd:'loss',recupere:'win',nepossede:'off'};
+const bmfZoneSubcategories={ball:['ball-build','ball-control','ball-finish'],loss:['loss-goal','loss-slow','loss-press'],off:['off-low','off-control','off-high']};
+function bmfSubLabel(view){
+ const axis=bmfMomentAxes[view?.moment],sub=String(view?.sub||'');
+ if(!axis)return sub;
+ if(axis==='win')return bmfWinSubLabel(view);
+ const known=Object.values(bmfSubcategories).find(s=>s.axis===axis&&s.label===sub);
+ if(known)return sub;
+ const zone=sub.match(/Zone\s*([123])/i)?.[1];
+ return zone?bmfSubcategories[bmfZoneSubcategories[axis][zone-1]].label:sub;
+}
+function bmfMomentSubLabels(moment){const axis=bmfMomentAxes[moment];return axis?Object.values(bmfSubcategories).filter(s=>s.axis===axis).map(s=>s.label):null;}
 function bmfTrainingThemes(axis,objective=''){
  const themes={'ball-build':['Relance'],'ball-control':['Conservation','Démarquage'],'ball-finish':['Finition'],'loss-goal':['Défense'],'loss-slow':['Transitions','Défense'],'loss-press':['Transitions','Pressing'],'win-score':['Transitions','Finition'],'win-forward':['Transitions','Relance'],'win-zone3':['Transitions','Relance'],'win-keep':['Transitions','Conservation'],'off-low':['Défense'],'off-control':['Défense'],'off-high':['Pressing']};
  const defaults={ball:['Conservation'],loss:['Transitions','Défense'],win:['Transitions'],off:['Défense'],ludic:['Technique']};

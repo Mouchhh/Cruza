@@ -53,7 +53,8 @@
   const owners = new Map(),
     views = new Map(),
     viewMetadata = new WeakMap(),
-    modelOwners = new WeakMap();
+    modelOwners = new WeakMap(),
+    originalSubs = new WeakMap();
   for (const source of sources) {
     source.stylesheet ||=
       "supplied-" + source.key + "-base.css?v=coach-bundles-166";
@@ -68,14 +69,20 @@
       angles.forEach((angle, index) =>
         viewMetadata.set(angle, { index, source: source.key }),
       );
-      // Seule exception à « ne jamais réécrire » : le libellé du sous-thème « récupère le ballon »,
-      // passé de trois zones à trois priorités (Marquer, Aller vers l’avant, Conserver le ballon).
-      if (typeof bmfWinSubLabel === "function")
-        for (const view of [exercise, ...angles])
-          if (view?.moment === "recupere") view.sub = bmfWinSubLabel(view);
+      // Seule exception à « ne jamais réécrire » : le libellé du sous-thème, sans « Zone 1 / 2 / 3 »
+      // (chaque fiche prend l’un des trois sous-thèmes de son moment). L’ancien texte reste lisible ici.
+      if (typeof bmfSubLabel === "function")
+        for (const view of new Set([exercise, ...angles])) {
+          if (!view?.sub || originalSubs.has(view)) continue;
+          originalSubs.set(view, view.sub);
+          view.sub = bmfSubLabel(view);
+        }
     }
-    if (typeof bmfWinSubLabels !== "undefined" && source.engine.moments?.recupere)
-      source.engine.moments.recupere.subs = bmfWinSubLabels.slice();
+    if (typeof bmfMomentSubLabels === "function")
+      for (const [moment, entry] of Object.entries(source.engine.moments || {})) {
+        const labels = bmfMomentSubLabels(moment);
+        if (labels && entry) entry.subs = labels;
+      }
   }
   const owner = (exercise) => owners.get(exercise?.id) || sources[0];
   // Explicit physical/warm-up intentions take priority over a family name.
@@ -87,7 +94,7 @@
     if (family === "games") return "ludic";
     if (
       exercise.moment === "possede" &&
-      exercise.sub === "Zone 3 / Box · Finition"
+      (originalSubs.get(exercise) || exercise.sub) === "Zone 3 / Box · Finition"
     )
       return "finish";
     if (
