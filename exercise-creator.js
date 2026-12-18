@@ -31,6 +31,29 @@
     const heading = form.querySelector(':scope>.section-heading'), sheet = $('exercise-studio-sheet');
     const layout = form.querySelector('.studio-board-layout'), submit = form.querySelector('button[type=submit]');
     form.classList.add('cruza-creator');
+
+    // Zoom : les touches sur le terrain zoomé sont converties en position sur la feuille entière,
+    // puis renvoyées à l'éditeur, qui travaille toujours sur la feuille entière.
+    const zoomedEvents = new WeakSet(); let zoomPointer = null;
+    function boardPoint(e) {
+      const raw = point(e), z = window.cruzaLabZoom?.(exerciseDraft);
+      return z ? { x: z.x + (raw.x - 50) / z.k, y: z.y + (raw.y - 50) / z.k } : raw;
+    }
+    function clientPoint(b) {
+      const r = canvas.getBoundingClientRect(), portrait = canvas.dataset.portrait === 'true';
+      const u = portrait ? b.y : b.x, v = portrait ? 100 - b.x : b.y;
+      return { x: r.left + u / 100 * r.width, y: r.top + v / 100 * r.height };
+    }
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.addEventListener(type, (e) => {
+      if (zoomedEvents.has(e) || !dialog.open || !exerciseDraft || !window.cruzaLabZoom?.(exerciseDraft)) return;
+      if (e.target !== canvas && zoomPointer !== e.pointerId) return;
+      if (type === 'pointerdown') zoomPointer = e.pointerId;
+      e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
+      const p = clientPoint(boardPoint(e));
+      const copy = new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, button: e.button, buttons: e.buttons, clientX: p.x, clientY: p.y, pressure: e.pressure, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
+      zoomedEvents.add(copy); e.target.dispatchEvent(copy);
+      if (type === 'pointerup' || type === 'pointercancel') zoomPointer = null;
+    }, true);
     dialog.classList.add('cruza-creator-dialog');
 
     let step = 2, subs = [], created = false, picked = null, drag = null, arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
@@ -137,6 +160,42 @@
       exercisePlayback++; exerciseDraft = JSON.parse(last); exerciseSelected = null; picked = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft.drawings || []).length; knownObjects = exerciseDraft.frames[0].objects.length; exerciseEnabled = true; exerciseEditorRefresh();
     };
+    // Zoom du schéma : −, +, « Cadrer » (rapproche la vue sur ce qui est dessiné). Enregistré avec l'exercice.
+    const zoomBar = el('div', 'creator-zoom'); zoomBar.setAttribute('role', 'group'); zoomBar.setAttribute('aria-label', 'Zoom du schéma');
+    const zoomOut = el('button', 'creator-zoom-btn', '−'), zoomLevel = el('span', 'creator-zoom-level', '100 %'), zoomIn = el('button', 'creator-zoom-btn', '+'), zoomFit = el('button', 'creator-zoom-fit', 'Cadrer');
+    for (const b of [zoomOut, zoomIn, zoomFit]) b.type = 'button';
+    zoomOut.setAttribute('aria-label', 'Dézoomer'); zoomIn.setAttribute('aria-label', 'Zoomer'); zoomFit.title = 'Zoomer sur ce qui est dessiné';
+    zoomBar.append(zoomOut, zoomLevel, zoomIn, zoomFit);
+    function contentBox() {
+      const d = exerciseDraft; if (!d) return null;
+      const xs = [], ys = [];
+      for (const o of d.frames[exerciseFrame].objects) { xs.push(o.x); ys.push(o.y); }
+      for (const g of d.drawings || []) { xs.push(g.x, g.xx); ys.push(g.y, g.yy); }
+      return xs.length ? { x: Math.min(...xs), xx: Math.max(...xs), y: Math.min(...ys), yy: Math.max(...ys) } : null;
+    }
+    function setZoom(k, x, y) {
+      if (!exerciseDraft) return;
+      k = Math.max(1, Math.min(3, k)); remember(); exercisePlayback++;
+      if (k < 1.01) delete exerciseDraft.zoom;
+      else {
+        const half = 50 / k, clamp = (v) => +Math.max(half, Math.min(100 - half, v)).toFixed(2);
+        exerciseDraft.zoom = { k: +k.toFixed(3), x: clamp(x), y: clamp(y) };
+      }
+      exerciseEnabled = true; exerciseEditorRefresh();
+    }
+    function zoomCentre() { const z = exerciseDraft?.zoom, box = contentBox(); return z ? [z.x, z.y] : box ? [(box.x + box.xx) / 2, (box.y + box.yy) / 2] : [50, 50]; }
+    zoomIn.onclick = () => { const [x, y] = zoomCentre(); setZoom((exerciseDraft?.zoom?.k || 1) * 1.25, x, y); };
+    zoomOut.onclick = () => { const [x, y] = zoomCentre(); setZoom((exerciseDraft?.zoom?.k || 1) / 1.25, x, y); };
+    zoomFit.onclick = () => {
+      const box = contentBox(); if (!box) { setZoom(1, 50, 50); return; }
+      const w = box.xx - box.x + 16, h = box.yy - box.y + 16;
+      setZoom(Math.min(100 / w, 100 / h), (box.x + box.xx) / 2, (box.y + box.yy) / 2);
+    };
+    function paintZoom() {
+      const k = exerciseDraft?.zoom?.k || 1;
+      zoomLevel.textContent = Math.round(k * 100) + ' %'; zoomOut.disabled = k <= 1; zoomIn.disabled = k >= 2.99;
+    }
+    form.querySelector('.studio-stage')?.append(zoomBar);
     // Fond du schéma : terrain entier, demi-terrain ou feuille vierge. Les zones se tracent ensuite avec « Délimiter ».
     const surface = el('div', 'creator-surface'), surfaceGroup = el('div', 'creator-segs');
     const surfaceButtons = [['full', 'Terrain'], ['half', 'Demi-terrain'], ['blank', 'Feuille vierge']].map(([k, t]) => {
@@ -386,13 +445,13 @@
         for (const [x, y] of picked.type === 'text' ? [a] : [a, b]) { c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill(); c.stroke(); }
         c.restore();
       }
-      paintSurface();
+      paintSurface(); paintZoom();
       const zone = picked ? null : window.cruzaLabZoneSelection;
       selection.hidden = !o && !zone && !picked;
       if (zoneProps) zoneProps.classList.toggle('creator-off', !!o || !zone);
       selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
       turn.hidden = !o || ['blue', 'red', 'keeper', 'ball', 'disc'].includes(o.type);
-      copy.hidden = !o; if (sizeLabel) sizeLabel.hidden = !o;
+      copy.hidden = !o; if (sizeLabel) sizeLabel.hidden = true; // tailles fixes : on zoome le schéma à la place
       colour.hidden = true;
       const now = String(currentColor() || '').toLowerCase();
       for (const b of swatches.children) b.setAttribute('aria-pressed', String(b.dataset.color === now));

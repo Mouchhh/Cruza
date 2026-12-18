@@ -30,7 +30,11 @@
   // Couleur choisie par le coach pour une flèche, une ligne, une zone ou un texte.
   const HEX = /^#[0-9a-f]{6}$/i;
   const colorValid = (d) => !d || d.color === undefined || (typeof d.color === 'string' && HEX.test(d.color));
-  validExerciseBoard = (b) => areaValid(b?.area) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
+  // Zoom du schéma (tailles des éléments fixes, on rapproche la vue) : facteur et centre en %.
+  const zoomValid = (z) => z === undefined || (z && Number.isFinite(z.k) && z.k >= 1 && z.k <= 4 && [z.x, z.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
+  const zoomOf = (b) => (b?.zoom && zoomValid(b.zoom) && b.zoom.k > 1 && !(b.view && b.view !== 'full') ? b.zoom : null);
+  window.cruzaLabZoom = zoomOf;
+  validExerciseBoard = (b) => areaValid(b?.area) && zoomValid(b?.zoom) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
     && (!Array.isArray(b?.drawings) || b.drawings.every(zoneShapeValid)) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
@@ -172,6 +176,8 @@
     if (canvas.width !== cw) canvas.width = cw; if (canvas.height !== ch) canvas.height = ch;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
     if (portrait) c.setTransform(0, -2, 2, 0, 0, 2400); else c.setTransform(2, 0, 0, 2, 0, 0);
+    const zoom = zoomOf(board);
+    if (zoom) { c.translate(600, 375); c.scale(zoom.k, zoom.k); c.translate(-zoom.x * 12, -zoom.y * 7.5); }
     // Fond : papier blanc, halo bleu léger et quadrillage fin (trait fort toutes les 5 cases).
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const glow = c.createRadialGradient(600, 375, 0, 600, 375, 720); glow.addColorStop(0, 'rgba(223,234,255,.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)');

@@ -422,3 +422,17 @@
  #custom-training-form.cruza-creator .creator-selection{flex-wrap:wrap;overflow-x:visible;row-gap:6px}
  #custom-training-form.cruza-creator .creator-swatches{gap:6px}
 }
+
+/* Zoom du schéma, posé dans le coin du terrain */
+#custom-training-form.cruza-creator .studio-stage{position:relative}
+#custom-training-form.cruza-creator .creator-zoom{position:absolute;right:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border:1px solid #cbd8e7;border-radius:12px;box-shadow:0 4px 14px #0d1b3622}
+#custom-training-form.cruza-creator .creator-zoom-btn{width:34px;height:34px;min-height:0!important;padding:0!important;border:0!important;border-radius:9px;background:#eef3fb!important;color:#0d1b36!important;font-size:20px;font-weight:800;line-height:1}
+#custom-training-form.cruza-creator .creator-zoom-btn:disabled{opacity:.35}
+#custom-training-form.cruza-creator .creator-zoom-level{min-width:52px;text-align:center;font-size:13px;font-weight:800;color:#0d1b36;font-variant-numeric:tabular-nums}
+#custom-training-form.cruza-creator .creator-zoom-fit{min-height:34px!important;padding:0 12px!important;margin-left:4px;border:0!important;border-radius:9px;background:#2855a2!important;color:#fff!important;font-size:13px;font-weight:800}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .creator-zoom{right:6px;bottom:6px;padding:3px}
+ #custom-training-form.cruza-creator .creator-zoom-btn{width:32px;height:32px}
+ #custom-training-form.cruza-creator .creator-zoom-level{min-width:44px;font-size:12px}
+}
+@media screen and (max-width:1099px){#custom-training-form.cruza-creator .creator-zoom{top:8px;bottom:auto;right:8px}}
