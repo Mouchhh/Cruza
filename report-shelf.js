@@ -70,10 +70,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return (
       filled(info.goalsFor) || filled(info.goalsAgainst) || filled(info.halfFor) || filled(info.halfAgainst) ||
       (report.events || []).length > 0 ||
-      (report.players || []).some((p) => filled(p.minutes) || filled(p.note) || filled(p.score)) ||
+      // Minutes calculées depuis la composition : pas une saisie du coach.
+      (report.players || []).some((p) => (report.minutesAuto === false && filled(p.minutes)) || filled(p.note) || filled(p.score) || filled(p.objective)) ||
       Object.values(report.ratings || {}).some((r) => filled(r?.score) || filled(r?.note)) ||
       Object.values(report.analysis || {}).some(filled) ||
-      Object.values(report.plan || {}).some(filled)
+      // La priorité reprise des consignes de la causerie n'est pas non plus une saisie.
+      Object.entries(report.plan || {}).some(([key, value]) => filled(value) && !(key === "priority" && value === (report.preparation?.objectives || []).map((o) => o.text).join("\n")))
     );
   }
   // Les matchs joués de l'agenda (avec ou sans bilan), puis les bilans hors agenda.
