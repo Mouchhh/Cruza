@@ -16,6 +16,7 @@
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
+  const DRAWING_NAMES = { pass: 'Passe', run: 'Course', dribble: 'Conduite', shot: 'Frappe', limit: 'Limite', text: 'Texte' };
   const ARROW_NAMES = { pass: 'de passe ou de frappe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -28,7 +29,7 @@
     form.classList.add('cruza-creator');
     dialog.classList.add('cruza-creator-dialog');
 
-    let step = 2, subs = [], arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
+    let step = 2, subs = [], created = false, picked = null, drag = null, arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
     const undo = [];
 
     // ---------- Le schéma ----------
@@ -106,6 +107,7 @@
     remove.onclick = () => {
       remember();
       if (exerciseSelected) $('exercise-delete').click();
+      else if (picked) { exerciseDraft.drawings = (exerciseDraft.drawings || []).filter((d) => d !== picked); picked = null; exerciseEnabled = true; exerciseEditorRefresh(); }
       else if (window.cruzaLabZoneSelection) { exerciseDraft.drawings = (exerciseDraft.drawings || []).filter((d) => d !== window.cruzaLabZoneSelection); window.cruzaLabZoneSelection = null; exerciseEnabled = true; exerciseEditorRefresh(); }
     };
     $('exercise-scale')?.addEventListener('pointerdown', remember);
@@ -116,7 +118,7 @@
     undoButton.append('↶ ', el('span', 'creator-long', 'Annuler')); undoButton.setAttribute('aria-label', 'Annuler la dernière modification');
     undoButton.onclick = () => {
       const last = undo.pop(); if (!last) return;
-      exercisePlayback++; exerciseDraft = JSON.parse(last); exerciseSelected = null; window.cruzaLabZoneSelection = null;
+      exercisePlayback++; exerciseDraft = JSON.parse(last); exerciseSelected = null; picked = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft.drawings || []).length; knownObjects = exerciseDraft.frames[0].objects.length; exerciseEnabled = true; exerciseEditorRefresh();
     };
     // Fond du schéma : terrain entier, demi-terrain ou feuille vierge. Les zones se tracent ensuite avec « Délimiter ».
@@ -187,9 +189,9 @@
       window.cruzaLabPendingZone = zoneShape;
       for (const [k, b] of toolButtons) b.setAttribute('aria-pressed', String(k === key));
       moreSummary.classList.toggle('creator-more-active', MORE.some(([k]) => k === key));
-      hint.textContent = key === 'select' ? 'Un exercice tient en une image : posez les joueurs, puis tracez passes et courses avec les flèches. Touchez un élément pour le déplacer.'
-        : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Touchez encore pour en ajouter. Touchez un élément déjà posé pour le déplacer.'
-        : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '.'
+      hint.textContent = key === 'select' ? 'Choisissez un outil à gauche, puis touchez le terrain. Pour bouger un joueur, une flèche ou une zone, faites-le glisser.'
+        : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
+        : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '. Ensuite, vous pouvez la faire glisser.'
         : key === 'limit' ? 'Glissez sur le terrain pour tracer une ligne qui sépare deux zones de jeu. Droite, elle va toute seule d’un bord à l’autre.'
         : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour écrire ses dimensions en mètres et régler ses coupelles.'
         : key === 'zonePoly' ? (poly.length ? 'Touchez le point suivant. Pour finir, touchez le premier point (ou « Terminer la forme »).' : 'Touchez le terrain à chaque coin de votre zone, un par un. Pour finir, touchez le premier point.')
@@ -212,6 +214,7 @@
         points: points.map((p) => ({ u: +((p.x - x) / (xx - x)).toFixed(4), v: +((p.y - y) / (yy - y)).toFixed(4) })) };
       exerciseDraft.drawings ||= []; exerciseDraft.drawings.push(zone);
       window.cruzaLabZoneSelection = zone; exerciseEnabled = true; exerciseEditorRefresh();
+      polyMode = false; pick('select');
     }
 
     // Même conversion de position que l'éditeur de terrain.
@@ -243,22 +246,58 @@
       before = JSON.stringify(exerciseDraft);
       const p = point(e), t = current();
       // Un outil « poser » touché sur un élément existant : on le déplace au lieu d'en ajouter un.
-      if (PLACE.has(t) && hit(p)) { restoreTool = t; left.querySelector('button[data-tool="select"]')?.click(); }
+      if (PLACE.has(t) && hit(p)) left.querySelector('button[data-tool="select"]')?.click();
       if (current() === 'select') {
         const zone = window.cruzaLabZoneSelection;
         const corner = zone && [[zone.x, zone.y], [zone.xx, zone.y], [zone.x, zone.yy], [zone.xx, zone.yy]].some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 3);
-        if (!corner && !exerciseDraft.frames[exerciseFrame].objects.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 4))
+        if (hit(p)) picked = null;
+        else if (!corner) {
+          // Flèche ou texte touché : on le choisit et on peut le faire glisser.
+          const line = (exerciseDraft.drawings || []).findLast((d) => d.type !== 'zone' && nearDrawing(d, p));
+          if (line) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            picked = line; exerciseSelected = null; window.cruzaLabZoneSelection = null;
+            drag = { d: line, from: p, orig: { x: line.x, y: line.y, xx: line.xx, yy: line.yy } };
+            exerciseEditorRefresh(); return;
+          }
+          picked = null;
           window.cruzaLabZoneSelection = (exerciseDraft.drawings || []).findLast((d) => d.type === 'zone' && p.x >= Math.min(d.x, d.xx) && p.x <= Math.max(d.x, d.xx) && p.y >= Math.min(d.y, d.yy) && p.y <= Math.max(d.y, d.yy)) || null;
+          // Zone touchée à l'intérieur : elle se déplace en glissant.
+          const z = window.cruzaLabZoneSelection;
+          // (pas si l'éditeur de base attrape un joueur tout proche : même rayon que lui)
+          const nearObject = exerciseDraft.frames[exerciseFrame].objects.some((o) => o.type !== 'zone' && Math.hypot((o.x - p.x) * 1.6, o.y - p.y) < 7 * o.scale);
+          if (z && !nearObject) drag = { d: z, from: p, orig: { x: z.x, y: z.y, xx: z.xx, yy: z.yy } };
+        }
       }
     }, true);
+    // Glisser une zone, une flèche ou un texte : tout le tracé suit le doigt, sans sortir de la feuille.
+    document.addEventListener('pointermove', (e) => {
+      if (!drag || !dialog.open || !exerciseDraft) return;
+      const p = point(e), o = drag.orig;
+      let dx = p.x - drag.from.x, dy = p.y - drag.from.y;
+      if (!drag.moved && Math.hypot(dx * 12, dy * 7.5) < 6) return;
+      drag.moved = true;
+      dx = Math.max(-Math.min(o.x, o.xx), Math.min(100 - Math.max(o.x, o.xx), dx));
+      dy = Math.max(-Math.min(o.y, o.yy), Math.min(100 - Math.max(o.y, o.yy), dy));
+      Object.assign(drag.d, { x: o.x + dx, xx: o.xx + dx, y: o.y + dy, yy: o.yy + dy });
+      exercisePlayback++; exerciseEnabled = true; exerciseEditorRefresh();
+    }, true);
     document.addEventListener('pointerup', () => {
+      drag = null;
       if (before === null) return;
       setTimeout(() => {
         if (before !== null && exerciseDraft && JSON.stringify(exerciseDraft) !== before) { undo.push(before); if (undo.length > 40) undo.shift(); paintUndo(); }
         before = null;
-        if (restoreTool) { const t = restoreTool; restoreTool = null; pick(t); }
+        // Une fois l'élément posé ou tracé, l'outil repasse sur « Déplacer » : un nouveau clic le bouge au lieu d'en recréer un.
+        if (created) { created = false; if (current() !== 'select' || arrowKind || zoneShape) pick('select'); }
       }, 0);
     }, true);
+    function nearDrawing(d, p) {
+      const ax = d.x * 12, ay = d.y * 7.5, bx = d.xx * 12, by = d.yy * 7.5, px = p.x * 12, py = p.y * 7.5;
+      if (d.type === 'text') return Math.hypot(px - ax, py - ay) < 40;
+      const len2 = (bx - ax) ** 2 + (by - ay) ** 2, t = len2 ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len2)) : 0;
+      return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay))) < 18;
+    }
 
     const refresh = exerciseEditorRefresh;
     exerciseEditorRefresh = function () {
@@ -268,6 +307,7 @@
         if (n > knownDrawings) {
           const last = d.drawings[n - 1];
           if (arrowKind && last.type === 'pass') last.type = arrowKind;
+          created = true; if (last.type !== 'zone') picked = last;
           // Ligne de zone presque droite : on la redresse.
           if (last.type === 'limit') {
             const dx = Math.abs(last.xx - last.x) * 12, dy = Math.abs(last.yy - last.y) * 7.5;
@@ -281,10 +321,12 @@
         knownDrawings = n;
         // Un but posé près d'un côté se tourne face au jeu.
         const objects = d.frames[0].objects, latest = objects.at(-1);
+        if (objects.length > knownObjects) { created = true; picked = null; }
         if (objects.length > knownObjects && latest && ['goal', 'mini'].includes(latest.type) && !latest.rotation && (latest.x < 25 || latest.x > 75))
           for (const frame of d.frames) { const o = frame.objects.find((x) => x.id === latest.id); if (o) o.rotation = latest.x < 25 ? 90 : 270; }
         knownObjects = objects.length;
         if (!(d.drawings || []).includes(window.cruzaLabZoneSelection)) window.cruzaLabZoneSelection = null;
+        if (!(d.drawings || []).includes(picked) || exerciseSelected) picked = null;
       }
       refresh.apply(this, arguments);
       if (!d || !dialog.open) return;
@@ -307,11 +349,19 @@
         poly.forEach((p, i) => { c.beginPath(); c.arc(p.x * 12, p.y * 7.5, i ? 8 : 14, 0, Math.PI * 2); c.fill(); });
         c.restore();
       }
+      if (picked) {
+        const c = canvas.getContext('2d'), a = [picked.x * 12, picked.y * 7.5], b = [picked.xx * 12, picked.yy * 7.5];
+        c.save(); c.strokeStyle = 'rgba(31,107,255,.28)'; c.lineWidth = 22; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke();
+        c.fillStyle = '#1f6bff'; c.strokeStyle = '#fff'; c.lineWidth = 3;
+        for (const [x, y] of picked.type === 'text' ? [a] : [a, b]) { c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        c.restore();
+      }
       paintSurface();
-      const zone = window.cruzaLabZoneSelection;
-      selection.hidden = !o && !zone;
+      const zone = picked ? null : window.cruzaLabZoneSelection;
+      selection.hidden = !o && !zone && !picked;
       if (zoneProps) zoneProps.classList.toggle('creator-off', !!o || !zone);
-      selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : '';
+      selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
       turn.hidden = !o || ['blue', 'red', 'keeper', 'ball', 'disc'].includes(o.type);
       copy.hidden = !o; if (sizeLabel) sizeLabel.hidden = !o;
       colour.hidden = !o || !['blue', 'red', 'keeper'].includes(o.type);
@@ -458,7 +508,7 @@
       const saved = [...(Array.isArray(block?.clubObjectives) ? block.clubObjectives : []), block?.clubObjective].filter(valid);
       // Nouvel exercice : le thème de la séance est déjà coché (on peut le décocher).
       subs = [...new Set(saved.length || block?.custom?.title ? saved : [session?.bmfObjective].filter(valid))];
-      undo.length = 0; arrowKind = null; zoneShape = null; polyMode = false; poly = []; finishPoly.hidden = true; restoreTool = null;
+      undo.length = 0; created = false; picked = null; drag = null; arrowKind = null; zoneShape = null; polyMode = false; poly = []; finishPoly.hidden = true; restoreTool = null;
       window.cruzaLabPendingArrow?.(null); window.cruzaLabPendingZone = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft?.drawings || []).length; knownObjects = exerciseDraft?.frames[0].objects.length || 0; exerciseFrame = 0;
       const editing = !!block?.custom?.title;
