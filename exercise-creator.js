@@ -189,7 +189,7 @@
       window.cruzaLabPendingZone = zoneShape;
       for (const [k, b] of toolButtons) b.setAttribute('aria-pressed', String(k === key));
       moreSummary.classList.toggle('creator-more-active', MORE.some(([k]) => k === key));
-      hint.textContent = key === 'select' ? 'Choisissez un outil à gauche, puis touchez le terrain. Pour bouger un joueur, une flèche ou une zone, faites-le glisser.'
+      hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un joueur, une flèche ou une zone, faites-le glisser.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
         : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '. Ensuite, vous pouvez la faire glisser.'
         : key === 'limit' ? 'Glissez sur le terrain pour tracer une ligne qui sépare deux zones de jeu. Droite, elle va toute seule d’un bord à l’autre.'
@@ -440,6 +440,10 @@
     next.onclick = () => goStep(3);
     undoButton.classList.add('creator-undo');
     footer.prepend(back, undoButton); footer.append(next);
+    // Ordinateur : les réglages du fond passent dans la barre du bas, le terrain gagne toute la hauteur.
+    const wide = matchMedia('(min-width:1100px)');
+    const placeTerrain = () => { if (wide.matches) next.before(terrain); else layout.after(terrain); };
+    wide.addEventListener('change', placeTerrain); placeTerrain();
     if (submit) submit.textContent = 'Enregistrer l’exercice';
     function goStep(n) {
       if (n !== 2 && polyMode) pick('select');
