@@ -206,7 +206,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (chip.getAttribute('aria-pressed') !== String(on)) chip.setAttribute('aria-pressed', String(on));
     }
     const hint = $$('p2-theme-hint');
-    if (hint) setText(hint, picked.length ? '' : 'Choisissez un thème de jeu pour continuer.');
+    if (hint) setText(hint, picked.length ? '' : 'Facultatif : sans thème, vous choisirez vos exercices dans toute la Bible.');
+    // Sans thème, Cruza ne peut pas proposer de séance : on le dit sur la carte, « Je choisis mes exercices » reste ouvert.
+    // (On n'écrit que si ça change : chaque écriture relance les observateurs de la page.)
+    const auto = $$('p2-propose'), autoText = auto?.querySelector('.p2-choice-text');
+    if (auto && auto.classList.contains('p2-choice-off') !== !picked.length) auto.classList.toggle('p2-choice-off', !picked.length);
+    const wanted = picked.length ? 'Une séance complète avec le thème choisi, l’échauffement et le retour au calme. Vous la retouchez ensuite.' : 'Choisissez d’abord un thème à l’étape précédente : Cruza construit la séance autour.';
+    if (autoText && autoText.textContent !== wanted) autoText.textContent = wanted;
   }
   // L'ancien choix du sous-thème reste dans la page (le moteur l'utilise) mais n'est plus affiché.
   const precise = more('Sous-thème', [objSelect && $$('training-bmf-objective-label'), ...(!$$('training-bmf-objective-label') && objSelect ? [objSelect.closest('label')] : [])], 'p2-precise');
@@ -257,8 +263,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return [...new Set(out)].slice(0, 4);
   }
 
+  // Thèmes choisis à cet écran, pour la Bible ouverte depuis la séance (training-bible-selection.js).
+  window.trainingPickedThemes = () => ({ axes: picked.slice(), subs: pickedSubs.filter((k) => bmfSubcategories[k] && picked.includes(bmfSubcategories[k].axis)) });
+
   propose.onclick = () => {
-    if (!picked.length) { say('Choisissez d’abord ce qu’on travaille.'); window.trainingWizard.go(1); return; }
+    if (!picked.length) { setText(busy, 'Pour que Cruza vous la propose, choisissez d’abord un thème (← Précédent). Sinon, choisissez vos exercices.'); return; }
     if (!applyTrainingForm()) { say('Vérifiez la date, l’heure et la durée.'); window.trainingWizard.go(0); return; }
     const api = window.trainingAssistantAZ;
     if (!api?.proposeFrom) { say('L’assistant n’est pas disponible.'); return; }
@@ -326,7 +335,8 @@ document.addEventListener('DOMContentLoaded', () => {
   sessionMore.hidden = true;
   // Le nom de la séance reste modifiable, en haut de « Ta séance ».
   const titleField = $$('training-title')?.closest('.document-title-field');
-  if (titleField) { titleField.classList.add('p2-title-field'); step3.querySelector('.training-step-heading')?.after(titleField); }
+  // Le nom de la séance se place dans la barre du bas, sur la ligne d'« Enregistrer la séance » (gain de place).
+  if (titleField) { titleField.classList.add('p2-title-field'); titleField.hidden = true; $$('training-next')?.before(titleField); }
 
   // Cartes : schéma, titre, durée visibles ; ↑ ↓ ⇄ ✕ à portée de pouce ; le reste dans « Régler ».
   const keepText = (text) => /^[↑↓]$/.test(text) || text === 'Remplacer' || text === 'Retirer l’exercice';
@@ -379,6 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const i = stepIndex();
     if (i < 0) return;
     const label = ['C’est bon →', 'Suivant →', '', 'Enregistrer la séance ✓'][i];
+    if (titleField && titleField.hidden !== (i !== 3)) titleField.hidden = i !== 3;
     if (nextBtn) {
       if (label && nextBtn.textContent !== label) nextBtn.textContent = label;
       if (nextBtn.hidden !== (i === 2)) nextBtn.hidden = i === 2;
@@ -391,14 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
     paintTiles();
     hideLeftovers();
   }
-  // On exige une tuile avant de quitter l'écran 2.
-  nextBtn?.addEventListener('click', (event) => {
-    if (stepIndex() === 1 && !picked.length) {
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      setText($$('p2-theme-hint'), 'Touchez une tuile pour continuer.');
-    }
-  }, true);
+  // Le thème est facultatif : on peut passer l'écran 2 sans tuile (on choisira alors dans toute la Bible).
   new MutationObserver(syncFooter).observe(root, { attributes: true, attributeFilter: ['hidden', 'class'], subtree: true, childList: false });
   if (nextBtn) new MutationObserver(syncFooter).observe(nextBtn, { childList: true, characterData: true, subtree: true });
   document.addEventListener('training-library-updated', syncFooter);

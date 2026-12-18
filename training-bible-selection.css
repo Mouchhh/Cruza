@@ -1,0 +1,25 @@
+/* Bible ouverte depuis une séance : bandeau léger de sélection en bas, fiches ajoutées retirées de la liste. */
+#training-space.bible-selecting #training-catalogue-close{display:none!important}
+#training-catalogue-drawer .bible-selection-bar{position:sticky;bottom:8px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px auto 0;max-width:760px;padding:8px 8px 8px 16px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid #d7e2f0;box-shadow:0 8px 24px rgba(13,27,54,.12);color:#33507a;font-size:14px;font-weight:600}
+#training-catalogue-drawer .bible-selection-bar.has-items{color:#0d1b36;border-color:#b9d3c4}
+#training-catalogue-drawer .bible-selection-bar.has-items .bible-selection-text{color:#14753f}
+#training-catalogue-drawer .bible-selection-done{flex:none;min-height:40px!important;padding:6px 14px!important;border-radius:10px!important;border:1px solid #c5d5ec!important;background:#fff!important;color:#2855a2!important;font-weight:750;white-space:nowrap}
+#training-catalogue-drawer .bible-selection-bar.has-items .bible-selection-done{background:#2855a2!important;border-color:#2855a2!important;color:#fff!important}
+#training-catalogue-drawer .bible-card-added{display:none!important}
+@media screen and (max-width:760px){
+ #training-catalogue-drawer .bible-selection-bar{bottom:calc(var(--navigation-bottom-space,64px) + 8px);font-size:13px;padding:6px 6px 6px 12px}
+ #training-catalogue-drawer .bible-selection-done{min-height:36px!important;padding:4px 10px!important;font-size:13px!important}
+}
+
+/* Écran « Comment on la construit ? » : sans thème, la carte « Cruza me la propose » est en retrait. */
+#training-space .p2-choice.p2-choice-off{opacity:.55}
+
+/* Nom de la séance sur la ligne d'« Enregistrer la séance ». */
+#training-space .training-step-footer .p2-title-field{display:flex;align-items:center;gap:8px;flex:1 1 260px;max-width:520px;margin:0 12px 0 auto;font-size:13px;font-weight:700;color:#33507a}
+#training-space .training-step-footer .p2-title-field[hidden]{display:none!important}
+#training-space .training-step-footer .p2-title-field input{flex:1;min-width:0;min-height:44px;margin:0}
+@media screen and (max-width:760px){
+ #training-space .training-step-footer{flex-wrap:wrap}
+ #training-space .training-step-footer .p2-title-field{order:-1;flex:1 1 100%;max-width:none;margin:0 0 6px}
+}
+#training-catalogue-drawer .bible-selection-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

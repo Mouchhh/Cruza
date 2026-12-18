@@ -615,10 +615,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Rappel « équipe · date · durée » en haut des étapes 2 à 4 ─────────────────────────────────
   const recap = el('div', 'training-recap');
   const recapText = el('span', 'training-recap-text');
-  const recapEdit = el('button', 'export training-recap-edit', 'Modifier');
-  recapEdit.type = 'button';
-  recapEdit.onclick = () => trainingWizard.go(0);
-  recap.append(recapText, recapEdit);
+  // Plus de bouton « Modifier » : « ← Précédent » en bas ramène déjà aux réglages.
+  recap.append(recapText);
   const paint = () => {
     if (typeof currentTraining === 'undefined' || typeof trainingDateClair !== 'function') return;
     recapText.textContent = [currentTraining.team || currentTraining.category, trainingDateClair(currentTraining.date, currentTraining.time), currentTraining.duration + ' min'].filter(Boolean).join(' · ');
