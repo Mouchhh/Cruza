@@ -9,17 +9,19 @@
   const TOOLS = [
     ['Bouger', [['select', 'Déplacer']]],
     ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['keeper', 'Gardien'], ['ball', 'Ballon']]],
-    ['Flèches', [['pass', 'Passe / frappe'], ['run', 'Course'], ['dribble', 'Conduite']]],
-    ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zoneDiamond', 'Losange'], ['zonePoly', 'Forme libre']]],
-    ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['text', 'Texte']]],
+    // Deux flèches seulement : la couleur se choisit ensuite (chaque coach garde son code).
+    ['Flèches', [['pass', 'Flèche'], ['run', 'Pointillé']]],
+    ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zonePoly', 'Forme libre'], ['limit', 'Ligne']]],
+    ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['coneLine', 'Rangée'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble'], ['text', 'Texte']]],
   ];
   // Une couleur par famille d'outils : on reconnaît la famille d'un coup d'œil.
   const GROUP_COLORS = { Bouger: '#0d1b36', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
-  const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
+  // Couleurs proposées pour tout élément choisi (joueur, plot, coupelle, flèche, ligne, zone, texte).
+  const PALETTE = [['Rouge', '#e5383b'], ['Orange', '#ff8a1f'], ['Jaune', '#ffd23f'], ['Vert', '#22a35a'], ['Bleu', '#1f5fe0'], ['Violet', '#7b3fe4'], ['Noir', '#111111'], ['Blanc', '#ffffff']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
-  const DRAWING_NAMES = { pass: 'Passe', run: 'Course', dribble: 'Conduite', shot: 'Frappe', limit: 'Limite', text: 'Texte' };
-  const ARROW_NAMES = { pass: 'de passe ou de frappe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
+  const DRAWING_NAMES = { pass: 'Flèche', run: 'Flèche pointillée', dribble: 'Flèche', shot: 'Flèche', limit: 'Ligne', text: 'Texte' };
+  const ARROW_NAMES = { pass: 'pleine', run: 'en pointillé', dribble: 'pleine', shot: 'pleine' };
 
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = $('custom-training-dialog'), form = $('custom-training-form');
@@ -57,7 +59,7 @@
         run: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         dribble: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         shot: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
-        limit: '<line x1="12" y1="3" x2="12" y2="21" stroke="#1f6bff" stroke-width="2.4" stroke-dasharray="3.4 2.6"/><rect x="3.5" y="5.5" width="17" height="13" fill="none" stroke="#9fb3d1" stroke-width="1.2"/>',
+        limit: '<line x1="4" y1="19" x2="20" y2="5" stroke="#1f6bff" stroke-width="2.4" stroke-dasharray="3.4 2.6"/><circle cx="4" cy="19" r="2" fill="#1f6bff"/><circle cx="20" cy="5" r="2" fill="#1f6bff"/><rect x="0" y="0" width="0" height="0" fill="none" stroke="#9fb3d1" stroke-width="1.2"/>',
         zone: '<rect x="3.5" y="5.5" width="17" height="13" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
         zoneRound: '<ellipse cx="12" cy="12" rx="9" ry="7" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
         zoneDiamond: '<path d="M12 3.5 21 12 12 20.5 3 12Z" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
@@ -72,7 +74,7 @@
     function toolButton(key, label) {
       const b = el('button', 'creator-tool'); b.type = 'button'; b.dataset.tool = key; b.title = label;
       b.append(toolIcon(key), el('span', 'creator-tool-label', label));
-      b.onclick = () => { pick(key); if (more.open && MORE.some(([k]) => k === key)) more.open = false; };
+      b.onclick = () => pick(key);
       toolButtons.set(key, b); return b;
     }
     for (const [name, list] of TOOLS) {
@@ -82,12 +84,6 @@
       const row = el('div', 'creator-tool-row'); for (const [key, label] of list) row.append(toolButton(key, label));
       group.append(row); tools.append(group);
     }
-    const more = el('details', 'creator-more'), moreSummary = el('summary', 'creator-tool');
-    moreSummary.append(el('span', 'creator-tool-svg', '＋'), el('span', 'creator-tool-label', 'Plus'));
-    const moreRow = el('div', 'creator-more-list'); for (const [key, label] of MORE) moreRow.append(toolButton(key, label));
-    more.append(moreSummary, moreRow);
-    tools.lastElementChild.querySelector('.creator-tool-row').append(more);
-    document.addEventListener('pointerdown', (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
 
     const finishPoly = el('button', 'primary creator-poly-done', 'Terminer la forme'); finishPoly.type = 'button'; finishPoly.hidden = true;
     const hint = el('p', 'creator-hint'); hint.setAttribute('aria-live', 'polite');
@@ -101,11 +97,27 @@
     const turn = el('button', 'export', '↻ Tourner'), colour = el('button', 'export', 'Couleur'), copy = el('button', 'export', 'Dupliquer'), remove = el('button', 'export creator-danger', 'Supprimer');
     for (const b of [turn, colour, copy, remove]) b.type = 'button';
     // Le nuancier de couleur existant ne s'ouvre que sur demande (il cachait le terrain).
-    colour.onclick = () => dialog.classList.toggle('creator-colors');
+    const swatches = el('div', 'creator-swatches'); swatches.setAttribute('role', 'group'); swatches.setAttribute('aria-label', 'Couleur');
+    const penColor = {}; // dernière couleur choisie par sorte de flèche / ligne : reprise pour la suivante
+    for (const [name, hex] of PALETTE) {
+      const b = el('button', 'creator-swatch'); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.dataset.color = hex; b.style.setProperty('--c', hex);
+      b.onclick = () => paint(hex); swatches.append(b);
+    }
+    function paint(hex) {
+      if (!exerciseDraft) return;
+      const o = selected(), zone = picked ? null : window.cruzaLabZoneSelection;
+      remember(); exercisePlayback++;
+      if (o) for (const f of exerciseDraft.frames) { const x = f.objects.find((y) => y.id === o.id); if (x) x.color = hex; }
+      else if (picked) { picked.color = hex; if (picked.type !== 'text') penColor[picked.type] = hex; }
+      else if (zone) zone.color = hex;
+      exerciseEnabled = true; exerciseEditorRefresh();
+    }
+    const currentColor = () => { const o = selected(); return o ? o.color : picked ? picked.color : window.cruzaLabZoneSelection?.color; };
+    colour.hidden = true;
     let lastSelected = null;
     const sizeLabel = $('exercise-scale')?.closest('label');
     if (sizeLabel) { sizeLabel.firstChild.textContent = 'Taille '; sizeLabel.classList.add('creator-size'); }
-    selection.append(selName, turn, colour, ...(sizeLabel ? [sizeLabel] : []), copy, remove);
+    selection.append(selName, swatches, turn, colour, ...(sizeLabel ? [sizeLabel] : []), copy, remove);
     turn.onclick = () => { const o = selected(); if (!o) return; remember(); $('exercise-rotation').value = String((Math.round(o.rotation / 45) * 45 + 45) % 360); $('exercise-rotation').dispatchEvent(new Event('change')); };
     copy.onclick = () => { remember(); $('exercise-duplicate').click(); };
     remove.onclick = () => {
@@ -199,7 +211,6 @@
       window.cruzaLabPendingArrow?.(arrowKind);
       window.cruzaLabPendingZone = zoneShape;
       for (const [k, b] of toolButtons) b.setAttribute('aria-pressed', String(k === key));
-      moreSummary.classList.toggle('creator-more-active', MORE.some(([k]) => k === key));
       // Pastille « outil en main » : même icône et même couleur que la tuile choisie.
       const active = toolButtons.get(key);
       if (active) {
@@ -210,11 +221,11 @@
       }
       hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un joueur, une flèche ou une zone, faites-le glisser.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
-        : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '. Ensuite, vous pouvez la faire glisser.'
-        : key === 'limit' ? 'Glissez sur le terrain pour tracer une ligne qui sépare deux zones de jeu. Droite, elle va toute seule d’un bord à l’autre.'
-        : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour écrire ses dimensions en mètres et régler ses coupelles.'
+        : ARROW_NAMES[key] ? 'Glissez du départ vers l’arrivée pour tracer une flèche ' + ARROW_NAMES[key] + '. Touchez-la ensuite pour changer sa couleur ou la déplacer.'
+        : key === 'limit' ? 'Glissez pour tracer une ligne : couper une zone en deux, marquer un hors-jeu… Touchez-la ensuite pour changer sa couleur.'
+        : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour ses dimensions, ses coupelles et sa couleur.'
         : key === 'zonePoly' ? (poly.length ? 'Touchez le point suivant. Pour finir, touchez le premier point (ou « Terminer la forme »).' : 'Touchez le terrain à chaque coin de votre zone, un par un. Pour finir, touchez le premier point.')
-        : key === 'coneLine' ? 'Glissez sur le terrain pour aligner des coupelles.'
+        : key === 'coneLine' ? 'Glissez sur le terrain pour aligner une rangée de coupelles.'
         : key === 'text' ? 'Écrivez le texte, puis touchez le terrain pour le placer.' : '';
     }
     new MutationObserver(syncTools).observe(left, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
@@ -326,14 +337,13 @@
         if (n > knownDrawings) {
           const last = d.drawings[n - 1];
           if (arrowKind && last.type === 'pass') last.type = arrowKind;
-          created = true; if (last.type !== 'zone') picked = last;
-          // Ligne de zone presque droite : on la redresse.
+          if (penColor[last.type] && last.type !== 'zone' && last.type !== 'text') last.color = penColor[last.type];
+          // La flèche qu'on vient de tracer est choisie (pas le joueur touché à son départ ou à son arrivée).
+          created = true; if (last.type !== 'zone') { picked = last; exerciseSelected = null; }
+          // Ligne presque droite : on la redresse (elle reste où on l'a tracée, pour couper une zone ou marquer un hors-jeu).
           if (last.type === 'limit') {
             const dx = Math.abs(last.xx - last.x) * 12, dy = Math.abs(last.yy - last.y) * 7.5;
-            const box = window.cruzaLabFieldBox?.(d) || { x: 2.5, y: 4, xx: 97.5, yy: 96 };
-            // Droite : elle va d'un bord du terrain à l'autre.
-            if (dy < dx * .22) { last.yy = last.y; last.x = box.x; last.xx = box.xx; }
-            else if (dx < dy * .22) { last.xx = last.x; last.y = box.y; last.yy = box.yy; }
+            if (dy < dx * .12) last.yy = last.y; else if (dx < dy * .12) last.xx = last.x;
           }
           if (last.type === 'zone') { if (zoneShape && !last.shape) last.shape = zoneShape; window.cruzaLabZoneSelection = last; }
         }
@@ -383,7 +393,9 @@
       selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
       turn.hidden = !o || ['blue', 'red', 'keeper', 'ball', 'disc'].includes(o.type);
       copy.hidden = !o; if (sizeLabel) sizeLabel.hidden = !o;
-      colour.hidden = !o || !['blue', 'red', 'keeper'].includes(o.type);
+      colour.hidden = true;
+      const now = String(currentColor() || '').toLowerCase();
+      for (const b of swatches.children) b.setAttribute('aria-pressed', String(b.dataset.color === now));
       if ((o?.id || null) !== lastSelected) { lastSelected = o?.id || null; dialog.classList.remove('creator-colors'); }
       if (step === 3) schedulePreview();
     };
@@ -536,7 +548,7 @@
       // Nouvel exercice : feuille vierge, numéros affichés.
       if (!editing && exerciseDraft && !block?.custom?.board) { setLines(false); delete exerciseDraft.half; delete exerciseDraft.area; exerciseDraft.blank = true; delete exerciseDraft.showNumbers; exerciseEditorRefresh(); }
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
-      extra.open = false; more.open = false;
+      extra.open = false;
       pick('select'); paintThemes(); goStep(editing ? 3 : 2);
       leave.hidden = true; setTimeout(() => { baseline = signature(); }, 0);
     };

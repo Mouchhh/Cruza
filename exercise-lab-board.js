@@ -27,7 +27,10 @@
     && (d.points === undefined || (d.shape === 'poly' && Array.isArray(d.points) && d.points.length >= 3 && d.points.length <= 40
       && d.points.every((q) => q && [q.u, q.v].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))))
     && (d.shape !== 'poly' || Array.isArray(d.points)));
-  validExerciseBoard = (b) => areaValid(b?.area) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
+  // Couleur choisie par le coach pour une flèche, une ligne, une zone ou un texte.
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const colorValid = (d) => !d || d.color === undefined || (typeof d.color === 'string' && HEX.test(d.color));
+  validExerciseBoard = (b) => areaValid(b?.area) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
     && (!Array.isArray(b?.drawings) || b.drawings.every(zoneShapeValid)) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
@@ -73,7 +76,7 @@
     c.lineTo(xx - size * Math.cos(a + .42), yy - size * Math.sin(a + .42)); c.closePath(); c.fill();
   }
   function drawArrow(c, d, kind) {
-    const s = ARROWS[kind] || ARROWS.pass, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
+    const s = { ...(ARROWS[kind] || ARROWS.pass), ...(HEX.test(d.color || '') ? { color: d.color } : {}) }, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
     const len = Math.hypot(xx - x, yy - y); if (len < 2) return;
     if (s.noHead) {
       c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
@@ -84,6 +87,10 @@
     c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
     arrowHead(c, x, y, xx, yy, s.color, head); c.restore();
   }
+  // Couleur choisie dans la palette du créateur ; sinon la couleur habituelle de l'objet.
+  const PALETTE = ['#e5383b', '#ff8a1f', '#ffd23f', '#22a35a', '#1f5fe0', '#7b3fe4', '#111111', '#ffffff'];
+  const picked = (o, fallback) => (PALETTE.includes(String(o.color || '').toLowerCase()) ? o.color.toLowerCase() : fallback);
+  const rgba = (hex, a) => 'rgba(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
   // Un élément du schéma, dessiné comme dans la Bible. Partagé avec les icônes de la barre d'outils.
   function drawLabToken(c, o, portrait = false) {
     const scale = o.scale || 1;
@@ -100,10 +107,10 @@
       c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill(); c.stroke();
       c.fillStyle = '#14213d'; c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill();
     } else if (o.type === 'cone') {
-      c.fillStyle = '#ff8a1f'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineJoin = 'round';
+      c.fillStyle = picked(o, '#ff8a1f'); c.strokeStyle = o.color === '#ffffff' ? '#7a8aa3' : '#fff'; c.lineWidth = 3; c.lineJoin = 'round';
       c.beginPath(); c.moveTo(0, -24); c.lineTo(19, 16); c.lineTo(-19, 16); c.closePath(); c.fill(); c.stroke();
     } else if (o.type === 'disc') {
-      c.fillStyle = '#ffd23f'; c.strokeStyle = '#a07a00'; c.lineWidth = 2.5;
+      c.fillStyle = picked(o, '#ffd23f'); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 2.5;
       c.beginPath(); c.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
     } else if (o.type === 'goal' || o.type === 'mini') {
       const w = o.type === 'goal' ? 112 : 62, d = o.type === 'goal' ? 30 : 20;
@@ -229,7 +236,8 @@
       const d = index === pendingZoneIndex && !raw.shape ? { ...raw, shape: window.cruzaLabPendingZone } : raw;
       zoneNumber++;
       const x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5, outline = zoneOutline(d);
-      c.save(); c.fillStyle = 'rgba(31,107,255,.08)'; c.strokeStyle = BLUE_LINE; c.lineWidth = 3;
+      const zc = HEX.test(d.color || '') ? d.color : null;
+      c.save(); c.fillStyle = zc ? rgba(zc, .1) : 'rgba(31,107,255,.08)'; c.strokeStyle = zc || BLUE_LINE; c.lineWidth = 3;
       if (outline) {
         c.beginPath(); outline.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath();
         c.fill(); c.setLineDash([12, 9]); c.stroke(); c.setLineDash([]);
@@ -272,7 +280,7 @@
       if (d.type === 'text') {
         upright(c, portrait, d.x * 12, d.y * 7.5, () => {
           c.font = '600 24px system-ui, Arial, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-          c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeText(d.text, 0, 0); c.fillStyle = NAVY; c.fillText(d.text, 0, 0);
+          c.strokeStyle = d.color === '#ffffff' ? NAVY : '#fff'; c.lineWidth = 6; c.strokeText(d.text, 0, 0); c.fillStyle = HEX.test(d.color || '') ? d.color : NAVY; c.fillText(d.text, 0, 0);
         });
         return;
       }

@@ -400,3 +400,25 @@
  #custom-training-form.cruza-creator .studio-footer>.creator-undo{flex:0 0 52px;width:52px;padding:8px 0!important;justify-content:center}
  #custom-training-form.cruza-creator .studio-footer>.creator-next{margin-left:auto}
 }
+
+/* Couleurs de l'élément choisi : pastilles directement dans la barre. */
+#custom-training-form.cruza-creator .creator-swatches{display:flex;align-items:center;gap:5px;flex:none}
+#custom-training-form.cruza-creator .creator-swatch{width:26px;height:26px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--c)!important;border:2px solid #fff!important;box-shadow:0 0 0 1px #b9cbe4;cursor:pointer}
+#custom-training-form.cruza-creator .creator-swatch[data-color="#ffffff"]{box-shadow:0 0 0 1px #7a8aa3}
+#custom-training-form.cruza-creator .creator-swatch[aria-pressed=true]{box-shadow:0 0 0 2.5px #0d1b36;transform:scale(1.12)}
+#custom-training-form.cruza-creator .creator-swatch:focus-visible{outline:3px solid #1f6bff;outline-offset:2px}
+@media screen and (min-width:1100px){
+ #custom-training-form.cruza-creator .creator-tool-group[data-group="Flèches"] .creator-tool-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #custom-training-form.cruza-creator .creator-tools .creator-tool{min-height:62px}
+ #custom-training-form.cruza-creator .creator-tools .creator-tool[data-tool=select]{min-height:42px}
+ #custom-training-form.cruza-creator .creator-tool>canvas,#custom-training-form.cruza-creator .creator-tool>.creator-tool-svg{width:48px;height:34px}
+ #custom-training-form.cruza-creator .creator-tool-svg svg{width:26px;height:26px}
+ #custom-training-form.cruza-creator .creator-tools{gap:7px}
+}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .creator-swatch{width:30px;height:30px}
+}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .creator-selection{flex-wrap:wrap;overflow-x:visible;row-gap:6px}
+ #custom-training-form.cruza-creator .creator-swatches{gap:6px}
+}
