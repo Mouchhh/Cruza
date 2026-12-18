@@ -163,14 +163,14 @@
       exerciseDraft.frames = [{ objects: [] }]; exerciseDraft.drawings = [];
       exerciseFrame = 0; exerciseSelected = null; window.cruzaLabZoneSelection = null; knownDrawings = 0; knownObjects = 0;
       exerciseEnabled = true; exerciseEditorRefresh();
-      notify('Terrain effacé. Touchez « Annuler » pour le retrouver.');
+      notify('Schéma effacé. Touchez « Annuler » pour le retrouver.');
     };
-    terrain.append(surface, ...(numbers ? [numbers] : []), clear);
+    // Fond et numéros : plus de choix (demande d'Hugo). Feuille vierge pour tout nouvel exercice, numéros toujours affichés.
+    terrain.append(surface);
 
     layout.before(tools, helpRow);
     helpRow.append(finishPoly, selection);
     const zoneProps = form.querySelector('.exercise-live-properties'); if (zoneProps) helpRow.append(zoneProps);
-    layout.after(terrain);
 
     const current = () => left.querySelector('button[aria-pressed="true"]')?.dataset.tool || 'select';
     const shown = () => {
@@ -459,10 +459,8 @@
     next.onclick = () => goStep(3);
     undoButton.classList.add('creator-undo');
     footer.prepend(back, undoButton); footer.append(next);
-    // Ordinateur : les réglages du fond passent dans la barre du bas, le terrain gagne toute la hauteur.
-    const wide = matchMedia('(min-width:1100px)');
-    const placeTerrain = () => { if (wide.matches) next.before(terrain); else layout.after(terrain); };
-    wide.addEventListener('change', placeTerrain); placeTerrain();
+    // « Tout effacer » rejoint « Annuler » dans la barre du bas.
+    clear.classList.add('creator-clear'); undoButton.after(clear);
     if (submit) submit.textContent = 'Enregistrer l’exercice';
     function goStep(n) {
       if (n !== 2 && polyMode) pick('select');
@@ -535,8 +533,8 @@
       window.cruzaLabPendingArrow?.(null); window.cruzaLabPendingZone = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft?.drawings || []).length; knownObjects = exerciseDraft?.frames[0].objects.length || 0; exerciseFrame = 0;
       const editing = !!block?.custom?.title;
-      // Nouvel exercice : le fond « Terrain » est choisi d'office (le coach peut prendre le demi-terrain ou une feuille vierge).
-      if (!editing && exerciseDraft && !block?.custom?.board) { setLines(true); exerciseEditorRefresh(); }
+      // Nouvel exercice : feuille vierge, numéros affichés.
+      if (!editing && exerciseDraft && !block?.custom?.board) { setLines(false); delete exerciseDraft.half; delete exerciseDraft.area; exerciseDraft.blank = true; delete exerciseDraft.showNumbers; exerciseEditorRefresh(); }
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
       extra.open = false; more.open = false;
       pick('select'); paintThemes(); goStep(editing ? 3 : 2);

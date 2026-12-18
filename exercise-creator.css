@@ -391,3 +391,12 @@
  #custom-training-form.cruza-creator .creator-mode{padding:2px 9px 2px 3px;gap:5px}
  #custom-training-form.cruza-creator .creator-mode>:is(canvas,.creator-tool-svg){width:28px;height:22px}
 }
+/* « Tout effacer » dans la barre du bas, à côté d'« Annuler ». */
+#custom-training-form.cruza-creator .studio-footer>.creator-clear{min-height:48px;padding:10px 16px;font-size:15px;border-radius:12px;background:#fff!important;color:#b92635!important;border:1px solid #f0c4c9!important}
+#custom-training-form.cruza-creator[data-creator-step="3"] .studio-footer>.creator-clear{display:none!important}
+@media screen and (max-width:700px){#custom-training-form.cruza-creator .studio-footer>.creator-clear{padding:8px 10px!important;font-size:14px!important}}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .studio-footer>button{flex:0 1 auto;min-width:0}
+ #custom-training-form.cruza-creator .studio-footer>.creator-undo{flex:0 0 52px;width:52px;padding:8px 0!important;justify-content:center}
+ #custom-training-form.cruza-creator .studio-footer>.creator-next{margin-left:auto}
+}
