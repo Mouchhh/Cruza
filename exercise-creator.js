@@ -575,9 +575,11 @@
     // Fermer sans enregistrer : une question dans la page, pas de fenêtre confirm() (bloquée par certains navigateurs).
     let baseline = '';
     const signature = () => JSON.stringify([[...Object.keys(customTrainingLabels), 'kind', 'width', 'length', 'duration'].map((k) => $('custom-training-' + k)?.value), serializeExerciseBoard(), subs]);
-    const leave = el('div', 'creator-leave'); leave.hidden = true; leave.setAttribute('role', 'alertdialog');
-    const leaveText = el('p', '', 'Fermer sans enregistrer ? Vos changements seront perdus.');
-    const leaveYes = el('button', 'export creator-danger', 'Fermer sans enregistrer'), leaveNo = el('button', 'primary', 'Continuer');
+    // Ni role « alertdialog » ni libellé commençant par « Fermer » : external-modal-close.js prendrait ce bouton
+    // pour une croix de fermeture et le masquerait (on ne pouvait plus quitter un exercice commencé).
+    const leave = el('div', 'creator-leave'); leave.hidden = true; leave.setAttribute('role', 'group'); leave.setAttribute('aria-live', 'assertive');
+    const leaveText = el('p', '', 'Quitter sans enregistrer ? Vos changements seront perdus.');
+    const leaveYes = el('button', 'export creator-danger', 'Quitter sans enregistrer'), leaveNo = el('button', 'primary', 'Continuer');
     leaveYes.type = leaveNo.type = 'button';
     leave.append(leaveText, leaveNo, leaveYes); footer.before(leave);
     leaveNo.onclick = () => { leave.hidden = true; };
