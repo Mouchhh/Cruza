@@ -30,10 +30,9 @@
   // Couleur choisie par le coach pour une flèche, une ligne, une zone ou un texte.
   const HEX = /^#[0-9a-f]{6}$/i;
   const colorValid = (d) => !d || d.color === undefined || (typeof d.color === 'string' && HEX.test(d.color));
-  // Zoom du schéma (tailles des éléments fixes, on rapproche la vue) : facteur et centre en %.
-  const zoomValid = (z) => z === undefined || (z && Number.isFinite(z.k) && z.k >= 1 && z.k <= 4 && [z.x, z.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
-  const zoomOf = (b) => (b?.zoom && zoomValid(b.zoom) && b.zoom.k > 1 && !(b.view && b.view !== 'full') ? b.zoom : null);
-  window.cruzaLabZoom = zoomOf;
+  // Zoom du schéma : tous les éléments (joueurs, matériel, flèches) plus petits ou plus gros d'un coup.
+  const zoomValid = (z) => z === undefined || (typeof z === 'number' && Number.isFinite(z) && z >= .4 && z <= 1.6);
+  const zoomOf = (b) => (typeof b?.zoom === 'number' && zoomValid(b.zoom) ? b.zoom : 1);
   validExerciseBoard = (b) => areaValid(b?.area) && zoomValid(b?.zoom) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
     && (!Array.isArray(b?.drawings) || b.drawings.every(zoneShapeValid)) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
@@ -79,14 +78,15 @@
     c.moveTo(xx, yy); c.lineTo(xx - size * Math.cos(a - .42), yy - size * Math.sin(a - .42));
     c.lineTo(xx - size * Math.cos(a + .42), yy - size * Math.sin(a + .42)); c.closePath(); c.fill();
   }
-  function drawArrow(c, d, kind) {
-    const s = { ...(ARROWS[kind] || ARROWS.pass), ...(HEX.test(d.color || '') ? { color: d.color } : {}) }, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
+  function drawArrow(c, d, kind, k = 1) {
+    const base = ARROWS[kind] || ARROWS.pass;
+    const s = { ...base, width: base.width * Math.max(.6, k), dash: base.dash.map((v) => v * Math.max(.6, k)), ...(HEX.test(d.color || '') ? { color: d.color } : {}) }, x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
     const len = Math.hypot(xx - x, yy - y); if (len < 2) return;
     if (s.noHead) {
       c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
       c.beginPath(); c.moveTo(x, y); c.lineTo(xx, yy); c.stroke(); c.restore(); return;
     }
-    const head = 24, ex = xx - (xx - x) / len * head * .6, ey = yy - (yy - y) / len * head * .6;
+    const head = 24 * Math.max(.6, k), ex = xx - (xx - x) / len * head * .6, ey = yy - (yy - y) / len * head * .6;
     c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
     c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
     arrowHead(c, x, y, xx, yy, s.color, head); c.restore();
@@ -176,8 +176,7 @@
     if (canvas.width !== cw) canvas.width = cw; if (canvas.height !== ch) canvas.height = ch;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
     if (portrait) c.setTransform(0, -2, 2, 0, 0, 2400); else c.setTransform(2, 0, 0, 2, 0, 0);
-    const zoom = zoomOf(board);
-    if (zoom) { c.translate(600, 375); c.scale(zoom.k, zoom.k); c.translate(-zoom.x * 12, -zoom.y * 7.5); }
+    const S = zoomOf(board), sized = (o) => (S === 1 ? o : { ...o, scale: (o.scale || 1) * S });
     // Fond : papier blanc, halo bleu léger et quadrillage fin (trait fort toutes les 5 cases).
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const glow = c.createRadialGradient(600, 375, 0, 600, 375, 720); glow.addColorStop(0, 'rgba(223,234,255,.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
@@ -247,14 +246,14 @@
       if (outline) {
         c.beginPath(); outline.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath();
         c.fill(); c.setLineDash([12, 9]); c.stroke(); c.setLineDash([]);
-        for (const [px, py] of conesOnOutline(outline, d.cones || 0)) { c.save(); c.translate(px, py); drawLabToken(c, { type: 'disc' }); c.restore(); }
+        for (const [px, py] of conesOnOutline(outline, d.cones || 0)) { c.save(); c.translate(px, py); drawLabToken(c, { type: 'disc', scale: S }); c.restore(); }
       } else {
         c.fillRect(x, y, xx - x, yy - y);
         c.setLineDash([12, 9]); c.strokeRect(x, y, xx - x, yy - y); c.setLineDash([]);
         const corners = [[x, y], [xx, y], [xx, yy], [x, yy]], perSide = (d.cones || 0) / 4;
         for (let i = 0; i < 4; i++) {
           const [a, b] = corners[i], [u, v] = corners[(i + 1) % 4];
-          for (let j = 0; j < perSide; j++) { c.save(); c.translate(a + (u - a) * j / perSide, b + (v - b) * j / perSide); drawLabToken(c, { type: 'disc' }); c.restore(); }
+          for (let j = 0; j < perSide; j++) { c.save(); c.translate(a + (u - a) * j / perSide, b + (v - b) * j / perSide); drawLabToken(c, { type: 'disc', scale: S }); c.restore(); }
         }
       }
       // Zone choisie : poignées bleues aux coins pour l'agrandir (par-dessus les coupelles).
@@ -285,16 +284,16 @@
       if (d.type === 'zone') return;
       if (d.type === 'text') {
         upright(c, portrait, d.x * 12, d.y * 7.5, () => {
-          c.font = '600 24px system-ui, Arial, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+          c.font = '600 ' + Math.round(24 * Math.max(.7, S)) + 'px system-ui, Arial, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
           c.strokeStyle = d.color === '#ffffff' ? NAVY : '#fff'; c.lineWidth = 6; c.strokeText(d.text, 0, 0); c.fillStyle = HEX.test(d.color || '') ? d.color : NAVY; c.fillText(d.text, 0, 0);
         });
         return;
       }
-      drawArrow(c, d, i === extraIndex ? pendingKind : d.type);
+      drawArrow(c, d, i === extraIndex ? pendingKind : d.type, S);
     });
     for (const o of objects.filter((o) => o.type !== 'zone')) {
-      c.save(); c.translate(o.x * 12, o.y * 7.5); drawLabToken(c, o, portrait); c.restore();
-      if (o.label && (board.showNumbers !== false || !['blue', 'red', 'keeper'].includes(o.type) || !/^[0-9]+$/.test(o.label))) labNumber(c, o, portrait);
+      c.save(); c.translate(o.x * 12, o.y * 7.5); drawLabToken(c, sized(o), portrait); c.restore();
+      if (o.label && (board.showNumbers !== false || !['blue', 'red', 'keeper'].includes(o.type) || !/^[0-9]+$/.test(o.label))) labNumber(c, sized(o), portrait);
     }
     // Vues réduites (demi-terrain, surface) : même recadrage que l'ancien éditeur.
     if (board.view && board.view !== 'full' && !portrait) {
