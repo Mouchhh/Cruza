@@ -358,13 +358,15 @@ document.addEventListener('DOMContentLoaded', () => {
       document.dispatchEvent(new CustomEvent('coach-private-changed', { detail: { kind: 'settings', key: 'profile' } }));
     };
     const favButton = (id) => {
+      // Une simple étoile, posée en haut à droite de la fiche.
       const button = el('button', 'bible-fav');
       button.type = 'button';
       const paint = () => {
         const on = readFavs().has(id);
-        button.textContent = on ? '★ Favori' : '☆ Favori';
+        button.textContent = on ? '★' : '☆';
         button.setAttribute('aria-pressed', String(on));
         button.title = on ? 'Retirer de mes favoris' : 'Ajouter à mes favoris';
+        button.setAttribute('aria-label', button.title);
       };
       button.onclick = () => {
         const favs = readFavs();
@@ -380,9 +382,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const decorateCatalogue = () => {
       for (const card of document.querySelectorAll('#training-catalogue .bible-card[data-exercise]')) {
-        const actions = card.querySelector('.bible-card-actions');
-        if (!actions || actions.querySelector('.bible-fav')) continue;
-        actions.append(favButton(card.dataset.exercise));
+        if (card.querySelector('.bible-fav')) continue;
+        card.append(favButton(card.dataset.exercise));
       }
     };
     const catalogueHost = $$('training-catalogue');
@@ -413,8 +414,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const open = el('button', 'export', 'Voir l’exercice');
       open.type = 'button';
       open.onclick = () => { if (typeof openSuppliedSheet === 'function') openSuppliedSheet(e); };
-      actions.append(add, open, favButton(e.id));
-      card.append(actions);
+      actions.append(add, open);
+      card.append(actions, favButton(e.id));
       return card;
     }
     // Chaque exercice perso est rangé dans ses thèmes (il peut en avoir plusieurs), sinon dans celui de la séance où il a été créé.

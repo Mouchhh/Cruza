@@ -263,8 +263,12 @@ html body .bible-tile{min-height:56px;align-content:center}
 .bible-mine-grid+.bible-mine-title{margin-top:18px}
 
 /* Favoris : étoile sur les fiches de la Bible, et cartes favoris dans « Mes exercices ». */
-.bible-card-actions .bible-fav,.bible-mine-actions .bible-fav{min-height:40px;padding:8px 12px;border:1px solid #e2c766;border-radius:10px;background:#fff;color:#8a6500;font-weight:700;cursor:pointer}
-.bible-fav[aria-pressed="true"]{background:#fff6d6;border-color:#d4a514}
+/* Favori : une étoile en haut à droite de la fiche, par-dessus le schéma. */
+html body .bible-card{position:relative}
+html body .bible-card>.bible-fav{position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border:1px solid #e3eaf2;border-radius:50%;background:#fffffff0;color:#8a96a8;font-size:22px;line-height:1;font-weight:400;box-shadow:0 2px 6px #213e6418;cursor:pointer;text-decoration:none}
+html body .bible-card>.bible-fav:hover{color:#d4a514;border-color:#e2c766}
+html body .bible-card>.bible-fav[aria-pressed="true"]{color:#d4a514;border-color:#e2c766;background:#fff6d6}
+html body .bible-card>.bible-fav:focus-visible{outline:3px solid #2f5aa8;outline-offset:2px}
 .bible-fav-badge{background:#fff6d6!important;color:#8a6500!important}
 .bible-fav-card{border-top-color:#d4a514!important}
 .bible-mine-actions{flex-wrap:wrap}

@@ -13,7 +13,8 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   const MIN = 24;
   const NEAR = { win: ['loss', 'ball'], loss: ['win', 'off'], ball: ['win'], off: ['loss'], ludic: ['ball'] };
-  const drawerOpen = () => layout.classList.contains('catalogue-open') && !root.hidden;
+  // La Bible ouverte depuis le menu (« training-exercises-open ») n'est pas une sélection pour une séance : pas de bandeau.
+  const drawerOpen = () => layout.classList.contains('catalogue-open') && !root.hidden && !root.classList.contains('training-exercises-open');
   let seanceMode = false; // vrai tant que l'éduc n'a pas changé lui-même de thème ou tapé une recherche
   let openedWith = 0;     // nombre d'exercices de la séance à l'ouverture de la Bible
 

@@ -23,3 +23,5 @@
  #training-space .training-step-footer .p2-title-field{order:-1;flex:1 1 100%;max-width:none;margin:0 0 6px}
 }
 #training-catalogue-drawer .bible-selection-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Bible ouverte depuis le menu : pas de séance en cours, donc pas de bandeau de sélection. */
+#training-space:not(.bible-selecting) .bible-selection-bar{display:none!important}
