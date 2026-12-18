@@ -141,7 +141,7 @@
       box.append(el('span', 'creator-zone-sign', sign), input, el('span', '', 'm')); box.title = label; return [box, input];
     };
     const [lengthBox, lengthInput] = dimension('lengthM', '↔', 'Longueur'), [widthBox, widthInput] = dimension('widthM', '↕', 'Largeur');
-    zoneTools.append(coneBox, lengthBox, widthBox);
+    zoneTools.append(lengthBox, widthBox);
     function paintZoneTools(zone) {
       zoneTools.hidden = !zone; if (!zone) return;
       coneCount.textContent = String(zone.cones || 0); coneLess.disabled = !zone.cones; coneMore.disabled = (zone.cones || 0) >= 24;
@@ -390,6 +390,8 @@
         if (n > knownDrawings) {
           const last = d.drawings[n - 1];
           if (arrowKind && last.type === 'pass') last.type = arrowKind;
+          // Pas de coupelles posées d'office autour d'une zone : l'éducateur les ajoute avec l'outil Coupelle s'il en veut.
+          if (last.type === 'zone') last.cones = 0;
           if (penColor[last.type] && last.type !== 'zone' && last.type !== 'text') last.color = penColor[last.type];
           // La flèche qu'on vient de tracer est choisie (pas le joueur touché à son départ ou à son arrivée).
           created = true; if (last.type !== 'zone') { picked = last; exerciseSelected = null; }
