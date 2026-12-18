@@ -64,6 +64,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const reportOpponent = (report) => (report.info?.opponent || report.title || "Bilan").split("\n")[0].trim() || "Bilan";
   const completed = (report) => typeof documentCompletionIsCompleted === "function" && documentCompletionIsCompleted("report", report);
   const statusOf = (report) => (!report ? "todo" : completed(report) ? "done" : "open");
+  const filled = (value) => typeof value === "string" && value.trim() !== "";
+  function started(report) {
+    const info = report.info || {};
+    return (
+      filled(info.goalsFor) || filled(info.goalsAgainst) || filled(info.halfFor) || filled(info.halfAgainst) ||
+      (report.events || []).length > 0 ||
+      (report.players || []).some((p) => filled(p.minutes) || filled(p.note) || filled(p.score)) ||
+      Object.values(report.ratings || {}).some((r) => filled(r?.score) || filled(r?.note)) ||
+      Object.values(report.analysis || {}).some(filled) ||
+      Object.values(report.plan || {}).some(filled)
+    );
+  }
   // Les matchs joués de l'agenda (avec ou sans bilan), puis les bilans hors agenda.
   function rows() {
     let season = [];
@@ -76,7 +88,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const known = new Set(list.filter((r) => r.report).map((r) => r.report.id));
     const own = reportLibrary.filter((r) => reportValid(r) && !reportIsRecoveryCopy(r) && playerStatsOwns(r) && !known.has(r.id));
     // Bilan commencé mais pas encore enregistré : rattaché à son match de l'agenda s'il en a un, sinon listé à part.
-    const draft = currentReport?.id && !reportLibrary.some((r) => r.id === currentReport.id) ? currentReport : null;
+    // Un brouillon où rien n'est encore saisi (bilan juste ouvert, ou rouvert vide après une suppression) ne compte pas :
+    // le match reste « À faire », avec la saisie rapide.
+    const draft = currentReport?.id && !reportLibrary.some((r) => r.id === currentReport.id) && started(currentReport) ? currentReport : null;
     if (draft) {
       const twin = list.find((r) => {
         if (r.report || !r.event) return false;

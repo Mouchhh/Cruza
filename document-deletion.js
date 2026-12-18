@@ -88,6 +88,8 @@
       renderReportContent();
       renderReportLibrary();
       $("report-save-status").textContent = "Bilan supprimé.";
+      // Retour à « Mes bilans » : le match redevient « À faire », avec saisie rapide et bilan complet.
+      window.reportShelf?.showList();
     } else {
       const matches = (b) =>
         b &&
