@@ -1109,7 +1109,7 @@ const EXO = {
   expect: ['Passer par un couloir.', 'Marquer après le couloir.', 'Marquer après les deux couloirs.'],
   easier: '8 secondes dans le couloir.', harder: 'Deux touches dans le couloir.',
   success: 'Le jeu s’écarte avant d’attaquer le but.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Trouver un joueur lancé',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Trouver un joueur lancé',
     posture: 'Derrière la zone cible : il observe la première passe après la récupération.',
     coach: ['Un joueur part dans la profondeur au moment de la récupération.', 'Première passe vers l’avant si elle est possible.'],
     expect: ['Regarder devant.', 'Trouver la zone cible.', 'Trouver la zone cible en deux passes.'] }],
@@ -1877,7 +1877,7 @@ const EXO = {
   expect: ['5 passes.', '10 passes.', 'Récupérer et transmettre.'],
   easier: 'Un défenseur toutes les 8 passes.', harder: 'Un défenseur toutes les 3 passes.',
   success: 'Transitions rapides à chaque perte.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Garder le ballon après la récupération',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Garder le ballon après la récupération',
     posture: 'Au bord : il observe la première passe après récupération.', coach: ['Transmettre tout de suite à un partenaire.', 'S’écarter pour offrir des solutions.'],
     expect: ['Transmettre.', 'Faire 5 passes.', 'Faire 10 passes.'] }],
   layout: { formations: n => MYCOACH.grid(n, 10, 10, 86, 90), formationsAway: () => [[50, 50]], supports: [[98, 20, 'R'], [98, 40, 'R'], [98, 60, 'R'], [98, 80, 'R']], ball: 'b1', script: [
@@ -2039,7 +2039,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Marquer vite après la récupération', obj: 'Marquer en 4 ou 7 secondes',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Marquer', name: 'Marquer vite après la récupération', obj: 'Marquer en 4 ou 7 secondes',
   id: 'mc-transition-chrono', likes: 14, title: 'Jeu de transition chronométré', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [14, 18, 20], size: [40, 70], duration: 30, intensity: 3,
   src: MYCOACH.src('jeu transition', 'Joachim Merry', 'Lille'),
@@ -2249,7 +2249,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Changer de zone avec les jokers', obj: 'Sortir le ballon de la zone de récupération',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Changer de zone avec les jokers', obj: 'Sortir le ballon de la zone de récupération',
   id: 'mc-deux-zones-jokers', likes: 13, title: 'Conservation et transition offensive', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [11, 11, 13], size: [30, 50], duration: 25, intensity: 3,
   src: MYCOACH.src('Conservation du ballon et transition offensive', 'Julien Saint Jalmes', 'Stade Hennebontais'),
@@ -2406,7 +2406,7 @@ const EXO = {
   expect: ['5 passes.', 'Transmettre dans l’autre zone.', 'Récupérer en moins de 5 passes.'],
   easier: 'Terrain de 30 × 20.', harder: 'Terrain de 25 × 10, ballon au sol.',
   success: 'Changements de rôle rapides.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Sortir de la densité', posture: 'Au bord : il observe la première passe après récupération.',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Sortir de la densité', posture: 'Au bord : il observe la première passe après récupération.',
     coach: ['Première passe vers l’espace libre.', 'Prendre vite les positions.'], expect: ['Garder le ballon.', 'Faire 5 passes.', 'Transmettre.'] }],
   layout: { thirdTeam: true, zones: [[0, 0, 44, 100, ''], [56, 0, 44, 100, '']],
     formations: () => [[6, 15], [38, 15], [6, 85], [38, 85], [62, 15], [94, 15], [62, 85], [94, 85]], formationsAway: () => [[18, 40], [28, 60], [50, 20], [50, 80]], ball: 'b1', script: [
@@ -2822,7 +2822,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Marquer dans une autre zone', obj: 'Changer de zone vite après la récupération',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Marquer dans une autre zone', obj: 'Changer de zone vite après la récupération',
   id: 'mc-quatre-carres-transition', likes: 11, title: 'Conservation et transition en quatre carrés', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [12, 14, 16], size: [40, 40], duration: 30, intensity: 3, oddJoker: true,
   src: MYCOACH.src('conservation transition', 'Joachim Merry', 'Lille'),
@@ -2939,7 +2939,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Récupérer puis 4 contre 2', obj: 'Profiter du surnombre pour marquer',
+  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Récupérer puis 4 contre 2', obj: 'Profiter du surnombre pour marquer',
   id: 'mc-temps-avance', likes: 10, title: 'Garder le temps d’avance pour aller marquer', theme: 'Transition offensive', phase: 'transition', type: 'Situation',
   players: [10, 10, 14], size: [50, 55], duration: 21, intensity: 4, defenders: 5,
   src: MYCOACH.src('Garder le temps d’avance pour aller marquer', 'Grégory Joly', 'US Colomiers'),
@@ -3229,7 +3229,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Transmettre au terrain d’à côté', obj: 'Transmettre vite après la récupération',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Transmettre au terrain d’à côté', obj: 'Transmettre vite après la récupération',
   id: 'mc-6c4-deux-terrains', likes: 9, title: 'Transition rapide à la récupération', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [12, 12, 12], size: [25, 50], duration: 25, intensity: 3, defenders: 6,
   src: MYCOACH.src('Transition rapide à la récupération du ballon', 'Michaël Caubit', 'ES Eysines'),
@@ -3629,7 +3629,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Couleur annoncée', obj: 'Profiter du déséquilibre adverse',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Marquer', name: 'Couleur annoncée', obj: 'Profiter du déséquilibre adverse',
   id: 'mc-couleur-annoncee', likes: 6, title: 'Profiter du déséquilibre défensif adverse', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [12, 14, 16], size: [50, 70], duration: 18, intensity: 4,
   src: MYCOACH.src('Profiter du déséquilibre défensif adverse', 'Grégory Joly', 'US Colomiers'),
@@ -3777,7 +3777,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Buts de couleur', obj: 'Choisir : conserver ou marquer en 8 secondes',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Buts de couleur', obj: 'Choisir : conserver ou marquer en 8 secondes',
   id: 'mc-buts-couleur', likes: 5, title: 'Échauffement conservation et transition', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [14, 16, 16], size: [30, 30], duration: 20, intensity: 3,
   src: MYCOACH.src('Echauffement conservation / transition', 'Grégory Joly', 'US Colomiers'),
@@ -3891,7 +3891,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Tirer puis défendre', obj: 'Changer de statut sans perdre de temps',
+  ...MYCOACH, moment: 'recupere', sub: 'Marquer', name: 'Tirer puis défendre', obj: 'Changer de statut sans perdre de temps',
   id: 'mc-tirer-defendre', likes: 5, title: 'Transitions en 1 contre 1', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [6, 12, 12], size: [20, 20], duration: 15, intensity: 4, defenders: f => Math.floor(f / 2),
   src: MYCOACH.src('Travail de transition offensif/défensif', 'Ambroise Courtogit', 'ES Azé'),
@@ -4076,7 +4076,7 @@ const EXO = {
   expect: ['Récupérer dans le camp adverse.', 'Frapper après la récupération.', 'Marquer 3 points.'],
   easier: 'Récupération dans le camp adverse = 2 points.', harder: 'Les 3 points seulement si le but arrive en moins de 8 secondes.',
   success: 'Le bloc récupère haut et finit vite.',
-  also: [{ moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', obj: 'Marquer vite après une récupération haute',
+  also: [{ moment: 'recupere', sub: 'Marquer', obj: 'Marquer vite après une récupération haute',
     posture: 'Derrière le but : il chronomètre le temps entre récupération et frappe.',
     coach: ['Regarder le but dès la récupération.', 'Deux joueurs attaquent la surface.'],
     expect: ['Frapper.', 'Frapper en moins de 8 secondes.', 'Marquer.'] }],
@@ -4111,7 +4111,7 @@ const EXO = {
   expect: ['Réagir à la perte.', 'Récupérer en zone médiane.', 'Marquer 3 points de bonus.'],
   easier: 'Moins de 6 passes.', harder: 'Moins de 3 passes.',
   success: 'Des récupérations hautes suivies de buts.',
-  also: [{ moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', obj: 'Marquer vite après une récupération haute', posture: 'Derrière un but : il compte les passes après la récupération.',
+  also: [{ moment: 'recupere', sub: 'Marquer', obj: 'Marquer vite après une récupération haute', posture: 'Derrière un but : il compte les passes après la récupération.',
     coach: ['Regarder le but tout de suite.', 'Deux joueurs dans la surface.'], expect: ['Frapper.', 'Marquer en 4 passes.', 'Marquer en 2 passes.'] }],
   layout: { goals: [[1.5, 50, 90], [98.5, 50, 90]], zones: [[33.3, 0, .01, 100, ''], [66.6, 0, .01, 100, '']],
     formations: n => [[16, 30], [16, 70], [30, 50], [44, 25], [44, 75], [56, 50], [64, 30]].slice(0, n), ball: 'r3', script: [
@@ -4282,7 +4282,7 @@ const EXO = {
   expect: ['10 passes.', 'Récupérer et renvoyer vite.', 'Récupérer en moins de 10 passes.'],
   easier: '3 chasseurs.', harder: 'Une touche pour le renvoi.',
   success: 'Des transitions rapides entre les camps.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Renvoyer le ballon dans son camp', posture: 'Sur la ligne médiane : il observe la première passe.',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Renvoyer le ballon dans son camp', posture: 'Sur la ligne médiane : il observe la première passe.',
     coach: ['Première passe vers son camp.', 'Lever la tête à la récupération.'], expect: ['Renvoyer.', 'Renvoyer en une passe.', 'Puis 10 passes.'] }],
   layout: { zones: [[50, 0, .01, 100, '']], formations: () => [[6, 15], [22, 6], [40, 15], [6, 85], [22, 94], [40, 85], [24, 50]], formationsAway: () => [[18, 34], [30, 40], [18, 64], [32, 62], [80, 30], [80, 70], [94, 50]], ball: 'b1', script: [
     ['b1', 'b2', 'p', '10 passes contre 4 chasseurs'], ['r2', [28, 20], 'c+', 'Les chasseurs pressent'], ['b2', 'r2', 'p', 'Récupération'], ['r2', 'r5', 'p', 'Le ballon repart dans l’autre camp']
@@ -5239,7 +5239,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Quatre zones, trois équipes', obj: 'Transmettre vite puis occuper l’espace',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Quatre zones, trois équipes', obj: 'Transmettre vite puis occuper l’espace',
   id: 'mc-possession-transition', likes: 1, title: 'Possession et transition en quatre zones', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [12, 12, 12], size: [26, 26], duration: 25, intensity: 3, defenders: 4,
   src: MYCOACH.src('Situation - possession + transition', 'Johan Roubault', 'FC Annecy'),
@@ -5267,7 +5267,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Trois équipes de trois', obj: 'Déséquilibrer et finir en 3 contre 3',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Trois équipes de trois', obj: 'Déséquilibrer et finir en 3 contre 3',
   id: 'mc-3c3-trois-equipes', likes: 1, title: 'Déséquilibre et finition à 3 contre 3', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [11, 13, 13], size: [40, 70], duration: 15, intensity: 4, defenders: 3,
   src: MYCOACH.src('Déséquilibre et finition : 3 contre 3', 'Christophe Marchat', 'ES Douvaine-Loisin'),
@@ -5385,7 +5385,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Appui trouvé = 3 points', obj: 'Jouer vers l’avant après la récupération',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Appui trouvé = 3 points', obj: 'Jouer vers l’avant après la récupération',
   id: 'mc-appui-3-points', likes: 1, title: 'Jouer vers l’avant après la récupération', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [16, 18, 18], size: [30, 40], duration: 20, intensity: 3,
   src: MYCOACH.src('Jouer vers l’avant après la récupération du ballon', 'Matthieu Baumann', 'US Carqueiranne-La Crau'),
@@ -5651,7 +5651,7 @@ const EXO = {
   expect: ['Cadrer dès la perte.', 'Fermer les passes autour du porteur.', 'Récupérer avant la zone de finition.'],
   easier: 'Portes plus étroites.', harder: 'Équipe qui récupère à un de plus.',
   success: 'L’adversaire ne sort presque jamais de la zone axiale.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Sortir du contre-pressing',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Sortir du contre-pressing',
     posture: 'Côté de l’équipe qui récupère : il observe la première passe.',
     coach: ['Première passe loin de la pression.', 'Attaquer la zone de finition vite.'],
     expect: ['Garder le ballon.', 'Sortir de la zone axiale.', 'Passer une porte.'] }],
@@ -5727,7 +5727,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Transmettre en 4 secondes', obj: 'Attaquer vite après la récupération',
+  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Transmettre en 4 secondes', obj: 'Attaquer vite après la récupération',
   id: 'mc-attaque-rapide', likes: 0, title: 'Attaque rapide après la récupération', theme: 'Transition offensive', phase: 'transition', type: 'Situation',
   players: [16, 17, 18], size: [50, 70], duration: 24, intensity: 4, defenders: 7,
   src: MYCOACH.src('attaque rapide', 'Samy Makhloufi', 'FC Drouais'),
@@ -5922,7 +5922,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Attaquer, défendre, sortir', obj: 'Gérer son temps d’avance',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Marquer', name: 'Attaquer, défendre, sortir', obj: 'Gérer son temps d’avance',
   id: 'mc-1c1-chaine', likes: 0, title: 'Gestion du temps d’avance en 1 contre 1', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [6, 7, 12], size: [25, 30], duration: 20, intensity: 4, defenders: 2,
   src: MYCOACH.src('Gestion du temps d’avance (1 contre 1) et transition', 'Ibrahim Coulibaly', 'Sarcelles AAS'),
@@ -5966,7 +5966,7 @@ const EXO = {
   expect: ['Fermer la passe vers la zone libre.', 'Garder les distances entre défenseurs.', 'Récupérer avant la zone libre.'],
   easier: 'Zone libre plus petite.', harder: 'Deux partenaires dans la zone libre.',
   success: 'La passe vers la zone libre est rarement possible.',
-  also: [{ moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Trouver la zone libre',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Trouver la zone libre',
     posture: 'Derrière la zone libre : il observe la première passe après la récupération.',
     coach: ['Regarder la zone libre dès la récupération.', 'Passe longue au sol si elle est ouverte.'],
     expect: ['Regarder devant.', 'Trouver la zone libre.', 'Puis marquer.'] }],
@@ -6061,7 +6061,7 @@ const EXO = {
   expect: ['Garder le ballon.', 'Trouver l’appui.', 'Trouver l’appui après un passage dans un couloir.'],
   easier: 'Supériorité bleue de deux joueurs.', harder: 'Égalité numérique.',
   success: 'Les bleus gardent le ballon sans perdre de duel.',
-  also: [{ moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', obj: 'Marquer vite après la récupération',
+  also: [{ moment: 'recupere', sub: 'Marquer', obj: 'Marquer vite après la récupération',
     posture: 'Derrière le but : il compte les secondes entre récupération et frappe.',
     coach: ['Frapper vite après la récupération.', 'Un joueur part vers le but dès que le ballon change d’équipe.'],
     expect: ['Récupérer.', 'Frapper après la récupération.', 'Marquer en moins de 8 secondes.'] }],
@@ -6299,7 +6299,7 @@ const EXO = {
   expect: ['Ne pas se faire éliminer dans l’axe.', 'Tenir jusqu’au retour des latéraux.', 'Récupérer et passer une porte.'],
   easier: 'Les latéraux partent plus bas.', harder: 'Les latéraux ne reviennent qu’à la passe du milieu axial.',
   success: 'Les attaquants sont poussés sur un côté avant de pouvoir frapper.',
-  also: [{ moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', obj: 'Exploiter la supériorité après la récupération',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Exploiter la supériorité après la récupération',
     posture: 'Derrière les attaquants : il observe la vitesse d’attaque avant le retour des latéraux.',
     coach: ['Attaquer vite, avant le retour des latéraux.', 'Passer par l’axe si la porte est ouverte.'],
     expect: ['Frapper.', 'Passer par la porte axiale.', 'Marquer 2 points.'] }],
@@ -6597,7 +6597,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Contre en 8 secondes', obj: 'Profiter du déséquilibre adverse',
+  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Marquer', name: 'Contre en 8 secondes', obj: 'Profiter du déséquilibre adverse',
   id: 'mc-contre-8s', likes: 16, title: 'Contre-attaque et vitesse', theme: 'Transition offensive', phase: 'transition', type: 'Situation',
   players: [8, 9, 12], size: [50, 50], duration: 21, intensity: 4,
   src: MYCOACH.src('Contre attaque et vitesse', 'Timothée Bennoit', 'SO Velleronnais'),
@@ -6913,7 +6913,7 @@ EXOS.push((() => {
 // famille: mycoach
 // Petit carré 20 × 20 dans un grand 40 × 40 : 5 contre 2 dedans, puis 7 contre 5 dans le grand.
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Sortir du petit carré', obj: 'Sortir vite de la zone de récupération',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Sortir du petit carré', obj: 'Sortir vite de la zone de récupération',
   id: 'mc-petit-carre', likes: 51, title: 'Conservation et transitions en deux carrés', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [12, 12, 14], size: [40, 40], duration: 20, intensity: 4, defenders: f => f - 5,
   src: MYCOACH.src('Conservation, jeu dans l’intervalle, transition défense-attaque/attaque-défense', 'Christophe Marchat', 'ES Douvaine-Loisin'),
@@ -7700,7 +7700,7 @@ const EXO = {
   expect: ['Réagir à la perte.', 'Empêcher le but en 4 touches.', 'Récupérer à son tour.'],
   easier: '6 touches pour marquer.', harder: '3 touches pour marquer.',
   success: 'Les deux transitions sont immédiates.',
-  also: [{ moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', obj: 'Marquer en 4 touches',
+  also: [{ moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Marquer en 4 touches',
     posture: 'Au bord : il compte les touches après la récupération.',
     coach: ['Regarder loin dès la récupération.', 'Un appel côté opposé tout de suite.'],
     expect: ['Regarder loin.', 'Viser le côté opposé.', 'Marquer en 4 touches.'] }],
@@ -8078,7 +8078,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Un défenseur de plus toutes les trois passes', obj: 'Récupérer puis ressortir',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Un défenseur de plus toutes les trois passes', obj: 'Récupérer puis ressortir',
   id: 'mc-defenseur-trois-passes', likes: 9, title: 'Transition et conservation', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [12, 16, 16], size: [30, 30], duration: 30, intensity: 3,
   src: MYCOACH.src('Transition - conservation', 'José Do Nascimento', 'Bar-sur-Aube FC'),
@@ -8302,7 +8302,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Bloc puis mini-buts', obj: 'Défendre en bloc et jouer la transition',
+  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Bloc puis mini-buts', obj: 'Défendre en bloc et jouer la transition',
   id: 'mc-bloc-mini-buts', likes: 8, title: 'Transition défense-attaque', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [18, 19, 20], size: [60, 60], duration: 24, intensity: 4, defenders: 9,
   src: MYCOACH.src('Situation transition déf/off', 'Landry Bordagaray', 'FC Tartas Saint-Yaguen'),
@@ -9720,7 +9720,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Barrage puis attaque rapide', obj: 'Transmettre en moins de 4 secondes',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Barrage puis attaque rapide', obj: 'Transmettre en moins de 4 secondes',
   id: 'mc-barrage-attaque-rapide', likes: 5, title: 'De la récupération à l’attaque rapide', theme: 'Attaque rapide', phase: 'transition', type: 'Jeu',
   players: [18, 19, 20], size: [80, 55], duration: 20, intensity: 4, defenders: 7,
   src: MYCOACH.src('Jeu récupération du ballon à l’attaque rapide', 'Landry Bordagaray', 'FC Tartas Saint-Yaguen'),
@@ -10639,7 +10639,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Top : six secondes', obj: 'Passer vite du jeu horizontal au jeu vertical',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Top : six secondes', obj: 'Passer vite du jeu horizontal au jeu vertical',
   id: 'mc-top-six-secondes', likes: 4, title: 'Transition et changement de rythme', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [14, 14, 18], size: [50, 40], duration: 20, intensity: 4, defenders: 6,
   src: MYCOACH.src('Transition 1', 'Mathieu Roche', 'RCTT'),
@@ -11105,7 +11105,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Marquer pour continuer', obj: 'Profiter de la désorganisation adverse',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Marquer pour continuer', obj: 'Profiter de la désorganisation adverse',
   id: 'mc-marquer-pour-continuer', likes: 4, title: 'Jeu à 3 équipes', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [15, 15, 18], size: [52, 50], duration: 25, intensity: 4, defenders: 5,
   src: MYCOACH.src('Jeu à 3 équipes', 'Sébastien Cabat', 'FC Estuaire Paimbœuf'),
@@ -11903,7 +11903,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Cinq défendent, deux attendent', obj: 'Profiter vite du déséquilibre',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Cinq défendent, deux attendent', obj: 'Profiter vite du déséquilibre',
   id: 'mc-cinq-defendent-deux-attendent', likes: 3, title: 'Jeu de transition et temps d’avance', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [16, 16, 16], size: [60, 50], duration: 25, intensity: 4,
   src: MYCOACH.src('Jeu transition + garder temps d’avance', 'Elyes Atallah', 'Issy-les-Moulineaux FC'),
@@ -12567,7 +12567,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Ressortir par les côtés', obj: 'Sortir de la densité et prendre de la vitesse',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Ressortir par les côtés', obj: 'Sortir de la densité et prendre de la vitesse',
   id: 'mc-ressortir-cotes', likes: 3, title: 'Jeu transition défense-attaque', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [18, 20, 20], size: [60, 60], duration: 20, intensity: 4,
   src: MYCOACH.src('Jeu transition déf/off', 'Landry Bordagaray', 'FC Tartas Saint-Yaguen'),
@@ -13202,7 +13202,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Récupérer, décaler, centrer', obj: 'Sortir de la zone de pression par le renversement',
+  ...MYCOACH, keepers: 1, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Récupérer, décaler, centrer', obj: 'Sortir de la zone de pression par le renversement',
   id: 'mc-recuperer-decaler-centrer', likes: 3, title: 'Sortie de zone de pression', theme: 'Renversement', phase: 'transition', type: 'Jeu',
   players: [14, 14, 16], size: [52, 64], duration: 20, intensity: 4, defenders: 6,
   src: MYCOACH.src('Sortie zone de pression', 'Olivier Duchêne', 'SC Saint-Pierre-du-Mont'),
@@ -13284,7 +13284,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Récupérer et transmettre aux deux', obj: 'Conservation et transition',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Récupérer et transmettre aux deux', obj: 'Conservation et transition',
   id: 'mc-rondo-5c3-transmettre', likes: 3, title: 'Rondo 5 contre 3', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [10, 10, 10], size: [36, 18], duration: 12, intensity: 4, defenders: 5,
   src: MYCOACH.src('Rondo 5vs3', 'Landry Bordagaray', 'FC Tartas Saint-Yaguen'),
@@ -13971,7 +13971,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Dix passes contre trois passes', obj: 'Récupérer et marquer vite',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Dix passes contre trois passes', obj: 'Récupérer et marquer vite',
   id: 'mc-dix-contre-trois-passes', likes: 3, title: 'Conserver, réagir à la perte, récupérer', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [12, 14, 15], size: [40, 40], duration: 24, intensity: 4, defenders: 5, series: [180, 60],
   src: MYCOACH.src('Conserver - réagir à la perte / récupération du ballon', 'Jérémy Cassy', 'La Brède FC'),
@@ -15788,7 +15788,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Appuis rentrants', obj: 'Ressortir par un appui après la récupération',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Appuis rentrants', obj: 'Ressortir par un appui après la récupération',
   id: 'mc-appuis-rentrants', likes: 125, title: '4 contre 4 avec appuis rentrants', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [12, 12, 14], size: [33, 40], duration: 30, intensity: 4,
   src: MYCOACH.src('Banide', 'Joachim Merry', 'Lille'),
@@ -17957,7 +17957,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Double 2 contre 2', obj: 'Transmettre à l’autre terrain',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Double 2 contre 2', obj: 'Transmettre à l’autre terrain',
   id: 'mc-double-2c2', likes: 3, title: 'Le 2 contre 2 : habileté tactique', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [10, 12, 12], size: [30, 20], duration: 15, intensity: 4,
   src: MYCOACH.src('Le 2 contre 2 : habileté tactique', 'MyCoach', ''),
@@ -18890,7 +18890,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Récupérer dans l’axe ou sur le côté', obj: 'Cadrer, orienter, récupérer et marquer vite',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Marquer', name: 'Récupérer dans l’axe ou sur le côté', obj: 'Cadrer, orienter, récupérer et marquer vite',
   id: 'mc-recuperation-axe-cote', likes: 3, title: 'Récupération axe et attaque rapide', theme: 'Attaque rapide', phase: 'transition', type: 'Jeu',
   players: [12, 12, 14], size: [50, 40], duration: 25, intensity: 4,
   src: MYCOACH.src('Récupération axe + att rapide', 'Christophe Puleri', 'Roannais Foot 42'),
@@ -20869,7 +20869,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Zone 3 / Box · Marquer le but', name: 'Les attaquants récupèrent', obj: 'Transition défense-attaque',
+  ...MYCOACH, keepers: 2, moment: 'recupere', sub: 'Marquer', name: 'Les attaquants récupèrent', obj: 'Transition défense-attaque',
   id: 'mc-attaquants-recuperent', likes: 2, title: 'Transition déf-off', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [13, 13, 13], size: [50, 40], duration: 24, intensity: 4, defenders: 5,
   src: MYCOACH.src('Transition déf-off', 'Christian Gailhot', ''),
@@ -21309,7 +21309,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 2 · Chercher la zone 3', name: 'Tous touchent puis mini-but', obj: 'Conserver puis se projeter',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Tous touchent puis mini-but', obj: 'Conserver puis se projeter',
   id: 'mc-tous-touchent-mini-but', likes: 2, title: 'Récupération, transition vers l’avant', theme: 'Transition', phase: 'transition', type: 'Jeu',
   players: [14, 14, 14], size: [40, 40], duration: 20, intensity: 4,
   src: MYCOACH.src('Récupération - transition vers l’avant', 'Moumen Enneddam', ''),
@@ -23306,7 +23306,7 @@ EXOS.push((() => {
 
 // famille: mycoach
 const EXO = {
-  ...MYCOACH, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', name: 'Dix passes ou une porte', obj: 'Choisir : conserver ou attaquer vite',
+  ...MYCOACH, moment: 'recupere', sub: 'Aller vers l’avant', name: 'Dix passes ou une porte', obj: 'Choisir : conserver ou attaquer vite',
   id: 'mc-dix-ou-porte', likes: 29, title: 'Créer et utiliser les espaces', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   players: [14, 16, 16], size: [35, 35], duration: 21, intensity: 3,
   src: MYCOACH.src('Echauffement créer et utiliser les espaces', 'Grégory Joly', 'US Colomiers'),
@@ -28695,7 +28695,7 @@ return EXO;
 const FICHE_MOMENTS = {
   possede: { label: 'Mon équipe possède le ballon', band: '#7ab929', accent: '#4f8a10', subs: ['Zone 1 · Construire le jeu', 'Zone 2 · Maîtriser et déstabiliser', 'Zone 3 / Box · Finition'] },
   perd: { label: 'Mon équipe perd le ballon', band: 'linear-gradient(90deg, #7ab929, #e2001a)', accent: '#c2410c', subs: ['Zone 1 / Box · Défendre le but', 'Zone 2 · Freiner l’attaque', 'Zone 3 · Pressing'] },
-  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Zone 1 · Jouer vers l’avant', 'Zone 2 · Chercher la zone 3', 'Zone 3 / Box · Marquer le but'] },
+  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Marquer', 'Aller vers l’avant', 'Conserver le ballon'] },
   nepossede: { label: 'Mon équipe ne possède pas le ballon', band: '#e2001a', accent: '#c4001a', subs: ['Zone 1 / Box · Défendre bas', 'Zone 2 · Contrôler l’adversaire', 'Zone 3 · Défendre haut'] },
   ludique: { label: 'Ludique', band: '#214fa0', accent: '#214fa0', subs: [] },
   echauffement: { label: 'Échauffement', band: '#0e8a7e', accent: '#0e8a7e', subs: [] },

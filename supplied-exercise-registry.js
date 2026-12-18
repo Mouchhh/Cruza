@@ -68,7 +68,14 @@
       angles.forEach((angle, index) =>
         viewMetadata.set(angle, { index, source: source.key }),
       );
+      // Seule exception à « ne jamais réécrire » : le libellé du sous-thème « récupère le ballon »,
+      // passé de trois zones à trois priorités (Marquer, Aller vers l’avant, Conserver le ballon).
+      if (typeof bmfWinSubLabel === "function")
+        for (const view of [exercise, ...angles])
+          if (view?.moment === "recupere") view.sub = bmfWinSubLabel(view);
     }
+    if (typeof bmfWinSubLabels !== "undefined" && source.engine.moments?.recupere)
+      source.engine.moments.recupere.subs = bmfWinSubLabels.slice();
   }
   const owner = (exercise) => owners.get(exercise?.id) || sources[0];
   // Explicit physical/warm-up intentions take priority over a family name.

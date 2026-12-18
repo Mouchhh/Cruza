@@ -28,15 +28,29 @@ const bmfSubcategories={
  'loss-goal':{axis:'loss',label:'Zone 1 / Box · Défendre le but',ids:['rest-defence']},
  'loss-slow':{axis:'loss',label:'Zone 2 · Freiner l’attaque',ids:['retreat-delay']},
  'loss-press':{axis:'loss',label:'Zone 3 · Pressing',ids:['transition','counterpress-escape']},
- 'win-forward':{axis:'win',label:'Zone 1 · Jouer vers l’avant',ids:['recovery-firstpass','secure-regain','keeper-distribute']},
- 'win-zone3':{axis:'win',label:'Zone 2 · Chercher la zone 3',ids:['counter-wide']},
- 'win-score':{axis:'win',label:'Zone 3 / Box · Marquer le but',ids:['counter','duel-renforts']},
+ // « Mon équipe récupère le ballon » : trois priorités, dans cet ordre (validé par Hugo, 2026-12-18).
+ 'win-score':{axis:'win',label:'Marquer',ids:['counter','duel-renforts']},
+ 'win-forward':{axis:'win',label:'Aller vers l’avant',ids:['recovery-firstpass','keeper-distribute','counter-wide']},
+ 'win-keep':{axis:'win',label:'Conserver le ballon',ids:['secure-regain']},
  'off-low':{axis:'off',label:'Zone 1 / Box · Défendre bas',ids:['cpa-defence','keeper-duel','defend-depth','defend-cross','defend-outnumbered']},
  'off-control':{axis:'off',label:'Zone 2 · Contrôler l’adversaire',ids:['cover','block','block-two-lines']},
  'off-high':{axis:'off',label:'Zone 3 · Défendre haut',ids:['press','trap','press-goalkick','press-cover-three']}
 };
+// Anciennes clés encore présentes dans les séances et exercices enregistrés : elles se lisent comme la nouvelle.
+// Non énumérées : elles ne créent ni tuile ni option en double.
+const bmfLegacySubcategories={'win-zone3':'win-forward'};
+for(const [old,key] of Object.entries(bmfLegacySubcategories))Object.defineProperty(bmfSubcategories,old,{value:bmfSubcategories[key],enumerable:false});
+function bmfCanonicalSubcategory(key){return Object.hasOwn(bmfLegacySubcategories,key)?bmfLegacySubcategories[key]:(Object.hasOwn(bmfSubcategories,key)?key:'');}
+// Les fiches de la Bible portent leur sous-thème en texte (ancien découpage par zones) : on les range dans les trois priorités.
+function bmfWinSubLabel(view){
+ const sub=String(view?.sub||''),obj=String(view?.obj||'');
+ if(/marquer/i.test(sub))return 'Marquer';
+ if(/s[ée]curiser/i.test(sub)||/^(conserv|garder)/i.test(obj.trim()))return 'Conserver le ballon';
+ return 'Aller vers l’avant';
+}
+const bmfWinSubLabels=['Marquer','Aller vers l’avant','Conserver le ballon'];
 function bmfTrainingThemes(axis,objective=''){
- const themes={'ball-build':['Relance'],'ball-control':['Conservation','Démarquage'],'ball-finish':['Finition'],'loss-goal':['Défense'],'loss-slow':['Transitions','Défense'],'loss-press':['Transitions','Pressing'],'win-forward':['Transitions','Relance'],'win-zone3':['Transitions','Démarquage'],'win-score':['Transitions','Finition'],'off-low':['Défense'],'off-control':['Défense'],'off-high':['Pressing']};
+ const themes={'ball-build':['Relance'],'ball-control':['Conservation','Démarquage'],'ball-finish':['Finition'],'loss-goal':['Défense'],'loss-slow':['Transitions','Défense'],'loss-press':['Transitions','Pressing'],'win-score':['Transitions','Finition'],'win-forward':['Transitions','Relance'],'win-zone3':['Transitions','Relance'],'win-keep':['Transitions','Conservation'],'off-low':['Défense'],'off-control':['Défense'],'off-high':['Pressing']};
  const defaults={ball:['Conservation'],loss:['Transitions','Défense'],win:['Transitions'],off:['Défense'],ludic:['Technique']};
  return (Object.hasOwn(themes,objective)?themes[objective]:defaults[bmfCanonicalCategory(axis)]||[]).slice();
 }
@@ -45,7 +59,8 @@ function bmfObjectiveLabel(key){return bmfSubcategories[key]?.label||'';}
 function bmfSubcategorySelect(select,axis='',value=''){
  if(!select)return;select.replaceChildren(new Option('Tous les sous-thèmes',''));
  for(const [key,category]of Object.entries(bmfCategories)){if(axis&&key!==axis)continue;const entries=Object.entries(bmfSubcategories).filter(([,sub])=>sub.axis===key);if(!entries.length)continue;const parent=axis?select:document.createElement('optgroup');if(!axis)parent.label=category.label;for(const [id,sub]of entries)parent.append(new Option(sub.label,id));if(!axis)select.append(parent);}
- select.value=Object.hasOwn(bmfSubcategories,value)&&(!axis||bmfSubcategories[value].axis===axis)?value:'';
+ value=bmfCanonicalSubcategory(value);
+ select.value=value&&(!axis||bmfSubcategories[value].axis===axis)?value:'';
 }
 function bmfExerciseCategory(exercise){return Object.keys(bmfExerciseGroups).find(key=>bmfExerciseGroups[key].includes(exercise.id))||'ludic';}
 function bmfCategoryLabel(key){return bmfCategories[bmfCanonicalCategory(key)]?.label||'';}

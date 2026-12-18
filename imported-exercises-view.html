@@ -1308,7 +1308,7 @@ const LOGO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQg
 // Les bleus attaquent vers la droite. Formations des bleus de la défense à l'attaque ; les rouges sont le miroir.
 const BANIDE = {
   game: 'Banide',
-  family: ['Zone 1 · Construire le jeu', 'Zone 3 / Box · Finition', 'Zone 1 · Jouer vers l’avant', 'Zone 1 / Box · Défendre le but', 'Zone 3 · Défendre haut', 'Zone 1 / Box · Défendre bas', 'Version simple'],
+  family: ['Zone 1 · Construire le jeu', 'Zone 3 / Box · Finition', 'Aller vers l’avant', 'Zone 1 / Box · Défendre le but', 'Zone 3 · Défendre haut', 'Zone 1 / Box · Défendre bas', 'Version simple'],
   players: [10, 12, 18], keepers: 2, size: [40, 40], ages: ['u15', 'u19', 'sen'], refCategory: 'Seniors',
   src: { label: 'magazine Vestiaires, « Jeu à 5 contre 5 type Banide »' },
   template: 'match',
@@ -1542,9 +1542,9 @@ return EXO;
 EXOS.push((() => {
 
 // famille: banide
-// Zone 1 · Jouer vers l’avant (famille Banide)
+// Aller vers l’avant (famille Banide)
 const EXO = {
-  ...BANIDE, moment: 'recupere', sub: 'Zone 1 · Jouer vers l’avant', obj: 'Attaquer vite après la récupération',
+  ...BANIDE, moment: 'recupere', sub: 'Aller vers l’avant', obj: 'Attaquer vite après la récupération',
   id: 'banide-contre', title: 'Banide en contre-attaque', theme: 'Transition offensive', phase: 'transition', type: 'Jeu',
   duration: 24, intensity: 4, series: [240, 120],
   goal: 'Dès la récupération, jouer vers l’avant et frapper avant que l’adversaire soit revenu.',
@@ -1584,7 +1584,7 @@ return EXO;
 const FICHE_MOMENTS = {
   possede: { label: 'Mon équipe possède le ballon', band: '#7ab929', accent: '#4f8a10', subs: ['Zone 1 · Construire le jeu', 'Zone 2 · Maîtriser et déstabiliser', 'Zone 3 / Box · Finition'] },
   perd: { label: 'Mon équipe perd le ballon', band: 'linear-gradient(90deg, #7ab929, #e2001a)', accent: '#c2410c', subs: ['Zone 1 / Box · Défendre le but', 'Zone 2 · Freiner l’attaque', 'Zone 3 · Pressing'] },
-  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Zone 1 · Jouer vers l’avant', 'Zone 2 · Chercher la zone 3', 'Zone 3 / Box · Marquer le but'] },
+  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Marquer', 'Aller vers l’avant', 'Conserver le ballon'] },
   nepossede: { label: 'Mon équipe ne possède pas le ballon', band: '#e2001a', accent: '#c4001a', subs: ['Zone 1 / Box · Défendre bas', 'Zone 2 · Contrôler l’adversaire', 'Zone 3 · Défendre haut'] },
   ludique: { label: 'Ludique', band: '#214fa0', accent: '#214fa0', subs: [] }
 };

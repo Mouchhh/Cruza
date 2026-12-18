@@ -574,7 +574,8 @@ document.addEventListener('DOMContentLoaded', () => {
           // affiché sur les tuiles ; l'ancien filtre caché est vidé pour ne pas filtrer deux fois.
           const hidden = $$('training-filter');
           const known = (k) => typeof bmfSubcategories !== 'undefined' && (bmfSubcategories[k] || (typeof bmfCategories !== 'undefined' && bmfCategories[k]));
-          const key = [currentTraining?.bmfObjective, currentTraining?.bmfCategory, hidden?.value].find((k) => k && known(k));
+          const found = [currentTraining?.bmfObjective, currentTraining?.bmfCategory, hidden?.value].find((k) => k && known(k));
+          const key = typeof bmfCanonicalSubcategory === 'function' && bmfCanonicalSubcategory(found) ? bmfCanonicalSubcategory(found) : found;
           const navButtons = document.querySelector('.exercise-reference-intentions');
           const navSelect = document.querySelector('.exercise-reference-navigation select');
           if (hidden?.value) { hidden.value = ''; hidden.dispatchEvent(new Event('change', { bubbles: true })); }

@@ -1196,7 +1196,7 @@ return EXO;
 const FICHE_MOMENTS = {
   possede: { label: 'Mon équipe possède le ballon', band: '#7ab929', accent: '#4f8a10', subs: ['Zone 1 · Construire le jeu', 'Zone 2 · Maîtriser et déstabiliser', 'Zone 3 / Box · Finition'] },
   perd: { label: 'Mon équipe perd le ballon', band: 'linear-gradient(90deg, #7ab929, #e2001a)', accent: '#c2410c', subs: ['Zone 1 / Box · Défendre le but', 'Zone 2 · Freiner l’attaque', 'Zone 3 · Pressing'] },
-  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Zone 1 · Jouer vers l’avant', 'Zone 2 · Chercher la zone 3', 'Zone 3 / Box · Marquer le but'] },
+  recupere: { label: 'Mon équipe récupère le ballon', band: 'linear-gradient(90deg, #e2001a, #7ab929)', accent: '#3f8a1a', subs: ['Marquer', 'Aller vers l’avant', 'Conserver le ballon'] },
   nepossede: { label: 'Mon équipe ne possède pas le ballon', band: '#e2001a', accent: '#c4001a', subs: ['Zone 1 / Box · Défendre bas', 'Zone 2 · Contrôler l’adversaire', 'Zone 3 · Défendre haut'] },
   ludique: { label: 'Ludique', band: '#214fa0', accent: '#214fa0', subs: [] },
   echauffement: { label: 'Échauffement', band: '#0e8a7e', accent: '#0e8a7e', subs: [] },

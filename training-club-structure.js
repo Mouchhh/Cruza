@@ -36,7 +36,7 @@ function clubExerciseClassification(exercise) {
     const zones = {
       ball: ["ball-build", "ball-control", "ball-finish"],
       loss: ["loss-goal", "loss-slow", "loss-press"],
-      win: ["win-forward", "win-zone3", "win-score"],
+      win: ["win-forward", "win-forward", "win-score"],
       off: ["off-low", "off-control", "off-high"],
     };
     objective = zones[axis]?.[Number(zone) - 1] || "";
