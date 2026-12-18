@@ -22,7 +22,13 @@
   const tacticalValid = validExerciseBoard;
   const areaValid = (a) => a === undefined || (a && [a.length, a.width].every((v) => Number.isFinite(v) && v >= 5 && v <= 120)
     && (a.shape === undefined || ['rounded', 'round'].includes(a.shape)));
-  validExerciseBoard = (b) => areaValid(b?.area) && (b?.half === undefined || typeof b.half === 'boolean') && tacticalValid(b && Array.isArray(b.drawings)
+  // Zones en forme : rond, losange ou forme libre (coins en proportion du cadre de la zone).
+  const zoneShapeValid = (d) => !d || d.type !== 'zone' || ((d.shape === undefined || ['round', 'diamond', 'poly'].includes(d.shape))
+    && (d.points === undefined || (d.shape === 'poly' && Array.isArray(d.points) && d.points.length >= 3 && d.points.length <= 40
+      && d.points.every((q) => q && [q.u, q.v].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))))
+    && (d.shape !== 'poly' || Array.isArray(d.points)));
+  validExerciseBoard = (b) => areaValid(b?.area) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
+    && (!Array.isArray(b?.drawings) || b.drawings.every(zoneShapeValid)) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
   // Cadre du terrain : toute la feuille, ou aux proportions de la taille choisie (longueur à l'horizontale).
@@ -130,6 +136,25 @@
     });
   }
 
+  window.cruzaLabPendingZone = null; // forme de la zone en cours de tracé (rond, losange)
+  // Contour d'une zone en forme, en points du dessin ; null pour un rectangle (tracé d'origine).
+  function zoneOutline(d) {
+    const x = Math.min(d.x, d.xx) * 12, y = Math.min(d.y, d.yy) * 7.5, w = Math.abs(d.xx - d.x) * 12, h = Math.abs(d.yy - d.y) * 7.5;
+    if (d.shape === 'round') return Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2; return [x + w / 2 + Math.cos(a) * w / 2, y + h / 2 + Math.sin(a) * h / 2]; });
+    if (d.shape === 'diamond') return [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
+    if (d.shape === 'poly' && Array.isArray(d.points)) return d.points.map((q) => [x + q.u * w, y + q.v * h]);
+    return null;
+  }
+  // N coupelles réparties régulièrement sur le contour.
+  function conesOnOutline(points, n) {
+    const sides = points.map((p, i) => { const q = points[(i + 1) % points.length]; return [p, q, Math.hypot(q[0] - p[0], q[1] - p[1])]; });
+    const total = sides.reduce((sum, [, , len]) => sum + len, 0), result = [];
+    for (let k = 0; k < n; k++) {
+      let at = total * k / n;
+      for (const [p, q, len] of sides) { if (at <= len) { const t = len ? at / len : 0; result.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); break; } at -= len; }
+    }
+    return result;
+  }
   let pendingKind = null; // flèche en cours de tracé dans l'éditeur (conduite, frappe)
   window.cruzaLabPendingArrow = (kind) => { pendingKind = kind; };
   window.cruzaLabZoneSelection = null;
@@ -152,11 +177,14 @@
     const tint = board.surface === 'indoor' ? 'rgba(173,136,89,.12)' : board.surface === 'synthetic' ? 'rgba(40,170,100,.13)' : 'rgba(40,170,100,.06)';
     const area = fieldRect(board), fx = area ? area.x : 30, fy = area ? area.y : 30, fw = area ? area.w : 1140, fh = area ? area.h : 690;
     const shape = area ? area.shape : 'rect';
-    c.beginPath();
-    if (shape === 'round') c.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
-    else if (shape === 'rounded' && c.roundRect) c.roundRect(fx, fy, fw, fh, Math.min(fw, fh) * .22);
-    else c.rect(fx, fy, fw, fh);
-    c.fillStyle = tint; c.fill(); c.strokeStyle = NAVY; c.lineWidth = 4; c.stroke();
+    // Feuille vierge : seulement le quadrillage, les zones tracées font le terrain.
+    if (!board.blank) {
+      c.beginPath();
+      if (shape === 'round') c.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
+      else if (shape === 'rounded' && c.roundRect) c.roundRect(fx, fy, fw, fh, Math.min(fw, fh) * .22);
+      else c.rect(fx, fy, fw, fh);
+      c.fillStyle = tint; c.fill(); c.strokeStyle = NAVY; c.lineWidth = 4; c.stroke();
+    }
     // Lignes et découpages suivent le cadre quand le terrain a une taille choisie.
     c.save(); if (area) { c.translate(fx, fy); c.scale(fw / 1140, fh / 690); c.translate(-30, -30); }
     if (board.lines) {
@@ -195,19 +223,29 @@
     const live = typeof exerciseDraft !== 'undefined' ? exerciseDraft : null;
     const extraIndex = pendingKind && live && board !== live && drawings.length === (live.drawings || []).length + 1 ? drawings.length - 1 : -1;
     let zoneNumber = 0;
-    for (const d of drawings) {
-      if (d.type !== 'zone') continue;
+    const pendingZoneIndex = window.cruzaLabPendingZone && live && board !== live && drawings.length === (live.drawings || []).length + 1 && drawings.at(-1)?.type === 'zone' ? drawings.length - 1 : -1;
+    for (const [index, raw] of drawings.entries()) {
+      if (raw.type !== 'zone') continue;
+      const d = index === pendingZoneIndex && !raw.shape ? { ...raw, shape: window.cruzaLabPendingZone } : raw;
       zoneNumber++;
-      const x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5;
-      c.save(); c.fillStyle = 'rgba(31,107,255,.08)'; c.fillRect(x, y, xx - x, yy - y);
-      c.strokeStyle = BLUE_LINE; c.lineWidth = 3; c.setLineDash([12, 9]); c.strokeRect(x, y, xx - x, yy - y); c.setLineDash([]);
-      const corners = [[x, y], [xx, y], [xx, yy], [x, yy]], perSide = (d.cones || 0) / 4;
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = corners[i], [u, v] = corners[(i + 1) % 4];
-        for (let j = 0; j < perSide; j++) { c.save(); c.translate(a + (u - a) * j / perSide, b + (v - b) * j / perSide); drawLabToken(c, { type: 'disc' }); c.restore(); }
+      const x = d.x * 12, y = d.y * 7.5, xx = d.xx * 12, yy = d.yy * 7.5, outline = zoneOutline(d);
+      c.save(); c.fillStyle = 'rgba(31,107,255,.08)'; c.strokeStyle = BLUE_LINE; c.lineWidth = 3;
+      if (outline) {
+        c.beginPath(); outline.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath();
+        c.fill(); c.setLineDash([12, 9]); c.stroke(); c.setLineDash([]);
+        for (const [px, py] of conesOnOutline(outline, d.cones || 0)) { c.save(); c.translate(px, py); drawLabToken(c, { type: 'disc' }); c.restore(); }
+      } else {
+        c.fillRect(x, y, xx - x, yy - y);
+        c.setLineDash([12, 9]); c.strokeRect(x, y, xx - x, yy - y); c.setLineDash([]);
+        const corners = [[x, y], [xx, y], [xx, yy], [x, yy]], perSide = (d.cones || 0) / 4;
+        for (let i = 0; i < 4; i++) {
+          const [a, b] = corners[i], [u, v] = corners[(i + 1) % 4];
+          for (let j = 0; j < perSide; j++) { c.save(); c.translate(a + (u - a) * j / perSide, b + (v - b) * j / perSide); drawLabToken(c, { type: 'disc' }); c.restore(); }
+        }
       }
       // Zone choisie : poignées bleues aux coins pour l'agrandir (par-dessus les coupelles).
       if (board === live && d === window.cruzaLabZoneSelection) {
+        if (outline) { c.save(); c.strokeStyle = 'rgba(31,107,255,.45)'; c.lineWidth = 1.5; c.setLineDash([4, 6]); c.strokeRect(x, y, xx - x, yy - y); c.restore(); }
         c.fillStyle = BLUE_LINE; c.strokeStyle = '#fff'; c.lineWidth = 4;
         for (const [hx, hy] of [[x, y], [xx, y], [xx, yy], [x, yy]]) { c.beginPath(); c.arc(hx, hy, 15, 0, Math.PI * 2); c.fill(); c.stroke(); }
       }

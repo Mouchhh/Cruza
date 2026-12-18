@@ -417,11 +417,13 @@ document.addEventListener('DOMContentLoaded', () => {
       card.append(actions);
       return card;
     }
-    // Chaque exercice perso est rangé dans un thème : le sien, sinon celui de la séance où il a été créé.
+    // Chaque exercice perso est rangé dans ses thèmes (il peut en avoir plusieurs), sinon dans celui de la séance où il a été créé.
     const themeOf = (entry) => {
       const session = (typeof trainingLibrary !== 'undefined' && trainingLibrary.find((s) => s.id === entry.sessionId)) || (entry.draft ? currentTraining : null);
-      const sub = [entry.block.clubObjective, session?.bmfObjective].find((k) => k && bmfSubcategories[k]) || '';
-      return { sub, axis: bmfSubcategories[sub]?.axis || (bmfCategories[session?.bmfCategory] ? session.bmfCategory : '') };
+      const own = [...(Array.isArray(entry.block.clubObjectives) ? entry.block.clubObjectives : []), entry.block.clubObjective].filter((k) => k && bmfSubcategories[k]);
+      const subs = [...new Set(own.length ? own : [session?.bmfObjective].filter((k) => k && bmfSubcategories[k]))];
+      const sub = subs[0] || '';
+      return { sub, subs, axis: bmfSubcategories[sub]?.axis || (bmfCategories[session?.bmfCategory] ? session.bmfCategory : '') };
     };
     // Mes exercices qui correspondent au thème, au sous-thème et à la recherche affichés dans la Bible.
     function mineFilter() {
@@ -433,7 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const inTheme = (entry) => {
         if (!pickedAxis) return true;
         const theme = themeOf(entry);
-        return theme.axis === pickedAxis && (!subKey || !theme.sub || theme.sub === subKey);
+        if (!theme.subs.length) return theme.axis === pickedAxis;
+        return theme.subs.some((k) => bmfSubcategories[k].axis === pickedAxis && (!subKey || k === subKey));
       };
       const mine = entries.filter((entry) => inTheme(entry) && normal([entry.block.custom?.title, entry.block.custom?.goal].join(' ')).includes(query));
       return { entries, query, pickedAxis, subKey, mine };
@@ -442,15 +445,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const momentOfAxis = { ball: 'possede', loss: 'perd', win: 'recupere', off: 'nepossede', ludic: 'ludique' };
     function bibleMineCard(entry) {
       const custom = entry.block.custom || {};
-      const theme = themeOf(entry);
+      const found = themeOf(entry);
+      // Thème affiché : celui de la tuile choisie dans la Bible, sinon le premier de l'exercice.
+      const picked = document.querySelector('.exercise-reference-intentions button[aria-pressed="true"]')?.dataset.intention || '';
+      const shownSub = found.subs.find((k) => bmfSubcategories[k].axis === picked) || found.sub;
+      const theme = { ...found, sub: shownSub, axis: bmfSubcategories[shownSub]?.axis || found.axis };
       const card = el('article', 'training-catalogue-card bible-card supplied-exercise-card bible-card-mine');
       card.dataset.moment = momentOfAxis[theme.axis] || '';
-      card.dataset.mine = trainingPersonalExerciseKey?.(entry.block) || custom.title || '';
+      card.dataset.mine = (trainingPersonalExerciseKey?.(entry.block) || custom.title || '') + '@' + picked;
       const picture = el('div', 'bible-card-picture bible-card-mine-picture');
       if (custom.board && typeof exerciseBoardPreview === 'function') {
         try { picture.append(exerciseBoardPreview(custom.board, custom.title || 'Mon exercice')); } catch { picture.append(el('span', 'bible-card-mine-noboard', 'Mon exercice')); }
       } else picture.append(el('span', 'bible-card-mine-noboard', 'Sans schéma'));
-      const themeText = [bmfCategories[theme.axis]?.label, bmfSubcategories[theme.sub]?.label].filter(Boolean).join(' · ');
+      const others = theme.subs.length - 1;
+      const themeText = [bmfCategories[theme.axis]?.label, bmfSubcategories[theme.sub]?.label].filter(Boolean).join(' · ') + (others > 0 ? ' · + ' + others + ' autre' + (others > 1 ? 's' : '') : '');
       card.append(picture, el('p', 'exercise-classification', themeText || 'Sans thème'), el('span', 'eyebrow', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
       if (custom.goal) card.append(el('p', 'bible-card-goal', custom.goal));
       const facts = [entry.block.duration ? entry.block.duration + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : ''].filter(Boolean);
@@ -463,9 +471,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function injectMine() {
       const host = $$('training-catalogue');
       if (!host) return;
-      const { mine } = mineFilter();
+      const { mine, pickedAxis } = mineFilter();
       const show = !mineOnly && (typeof bibleCataloguePage === 'undefined' || bibleCataloguePage === 0) ? mine : [];
-      const wanted = show.map((entry) => trainingPersonalExerciseKey?.(entry.block) || entry.block.custom?.title || '').join('|');
+      // La tuile choisie fait partie de la clé : un exercice à plusieurs thèmes affiche celui de la tuile.
+      const wanted = show.map((entry) => (trainingPersonalExerciseKey?.(entry.block) || entry.block.custom?.title || '') + '@' + pickedAxis).join('|');
       const present = [...host.querySelectorAll(':scope > .bible-card-mine')];
       if (present.map((card) => card.dataset.mine).join('|') !== wanted) {
         present.forEach((card) => card.remove());

@@ -258,3 +258,26 @@
 #custom-training-form.cruza-creator .creator-terrain .creator-seg:last-child{border-right:0}
 #custom-training-form.cruza-creator .creator-terrain .creator-seg[aria-pressed="true"]{background:#2855a2;color:#fff}
 #custom-training-form.cruza-creator .creator-terrain .creator-shape{padding:4px 8px;display:inline-flex;align-items:center}
+
+/* Plus de bandeau d'étapes : le titre dit où l'on est (« Le schéma », « La fiche »). */
+#custom-training-form.cruza-creator h2[data-part]::after{content:" · " attr(data-part);color:#536a83;font-weight:600}
+.creator-poly-done{min-height:38px;padding:6px 14px;border-radius:10px;font-size:14px;white-space:nowrap}
+.creator-poly-done[hidden]{display:none!important}
+
+/* Fiche : champs, thèmes cochables, aperçu de la carte. */
+.creator-fiche{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) 270px;gap:14px}
+.creator-themes{display:grid;gap:7px;align-content:start;background:#fff;border:1px solid #e3eaf3;border-radius:16px;padding:12px 14px}
+.creator-themes-title{margin:0;font-size:16px;color:#142d50}
+.creator-themes-lead{margin:0;font-size:13px;color:#536a83}
+.creator-theme-group{display:grid;gap:4px;padding-left:9px;border-left:4px solid var(--moment-color)}
+.creator-theme-axis{font-size:12.5px;font-weight:800;color:var(--moment-color)}
+.creator-theme-chips{display:flex;flex-wrap:wrap;gap:4px}
+.creator-theme-chip{min-height:27px;padding:3px 9px;border:1px solid #cbd8e7;border-radius:999px;background:#fff;color:#142d50;font:600 12.5px/1.2 system-ui,sans-serif;cursor:pointer;text-align:left}
+.creator-theme-chip:hover{border-color:var(--moment-color)}
+.creator-theme-chip[aria-pressed=true]{background:var(--moment-color);border-color:var(--moment-color);color:#fff}
+.creator-theme-chip[aria-pressed=true]::before{content:"✓ "}
+.creator-theme-zone{font-weight:800;opacity:.75}
+@media screen and (max-width:1099px){
+ .creator-fiche{grid-template-columns:1fr}
+}
+#custom-training-form.cruza-creator .creator-theme-chip{min-height:28px!important;padding:3px 10px!important;font-size:13px!important;line-height:1.2!important;width:auto!important}

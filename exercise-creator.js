@@ -1,6 +1,7 @@
-// « Créer mon exercice » en 3 étapes, au style de la Bible :
-// ① le thème (mêmes tuiles colorées que la Bible) ② le schéma, en une seule image ③ la fiche, avec son aperçu.
-// Habille l'éditeur existant sans changer le format des exercices : le thème va dans block.clubObjective.
+// « Créer mon exercice », au style de la Bible : d'abord le schéma (une seule image), puis la fiche
+// (nom, but, consignes, thèmes de la Bible au choix, aperçu de la carte).
+// Habille l'éditeur existant sans changer le format des exercices : les thèmes vont dans block.clubObjectives
+// (le premier aussi dans block.clubObjective, comme les exercices proposés par Cruza).
 (() => {
   const AXES = [['ball', 'possede', '#2855a2'], ['loss', 'perd', '#b45309'], ['win', 'recupere', '#247342'], ['off', 'nepossede', '#b92635'], ['ludic', 'ludique', '#b8860b']];
   const MOMENT = Object.fromEntries(AXES.map(([axis, moment]) => [axis, moment]));
@@ -9,10 +10,12 @@
     ['Bouger', [['select', 'Déplacer']]],
     ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['keeper', 'Gardien'], ['ball', 'Ballon']]],
     ['Flèches', [['pass', 'Passe / frappe'], ['run', 'Course'], ['dribble', 'Conduite']]],
-    ['Terrain', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['zone', 'Zone'], ['text', 'Texte']]],
+    ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zoneDiamond', 'Losange'], ['zonePoly', 'Forme libre']]],
+    ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['text', 'Texte']]],
   ];
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
+  const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
   const ARROW_NAMES = { pass: 'de passe ou de frappe (trait rouge)', run: 'de course (pointillé noir)', dribble: 'de conduite de balle (trait noir)', shot: 'de frappe (trait rouge)' };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -25,56 +28,10 @@
     form.classList.add('cruza-creator');
     dialog.classList.add('cruza-creator-dialog');
 
-    let step = 1, axis = '', sub = '', arrowKind = null, knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
+    let step = 2, subs = [], arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
     const undo = [];
 
-    // ---------- Étapes ----------
-    const stepper = el('ol', 'creator-steps');
-    const stepButtons = [[1, 'Thème'], [2, 'Schéma'], [3, 'Fiche']].map(([n, label]) => {
-      const li = el('li'), b = el('button', 'creator-step');
-      b.type = 'button'; b.dataset.step = n;
-      b.append(el('span', 'creator-step-number', String(n)), el('span', 'creator-step-label', label));
-      b.onclick = () => goStep(n);
-      li.append(b); stepper.append(li); return b;
-    });
-    (heading.querySelector('.studio-intro') || heading.firstElementChild).after(stepper);
-
-    // ---------- ① Thème ----------
-    const themeStep = el('section', 'creator-theme');
-    themeStep.append(el('h3', 'creator-title', 'Que travaille cet exercice ?'),
-      el('p', 'creator-lead', 'Choisissez le moment du jeu, puis la zone. Votre exercice sera rangé à cet endroit dans la Bible.'));
-    const axesBox = el('div', 'creator-axes'), subsBox = el('div', 'creator-subs');
-    for (const [key, moment, color] of AXES) {
-      const b = el('button', 'creator-axis', bmfCategories[key]?.label || key);
-      b.type = 'button'; b.dataset.axis = key; b.dataset.moment = moment; b.style.setProperty('--moment-color', color);
-      b.onclick = () => { axis = key; if (sub && bmfSubcategories[sub]?.axis !== key) sub = ''; paintTheme(); };
-      axesBox.append(b);
-    }
-    themeStep.append(axesBox, subsBox);
-    function paintTheme() {
-      for (const b of axesBox.children) b.setAttribute('aria-pressed', String(b.dataset.axis === axis));
-      subsBox.replaceChildren();
-      const color = AXES.find(([k]) => k === axis)?.[2];
-      if (axis) {
-        subsBox.style.setProperty('--moment-color', color);
-        subsBox.append(el('h4', 'creator-subtitle', axis === 'ludic' ? 'Quel type d’exercice ?' : 'Dans quelle zone ?'));
-        const grid = el('div', 'creator-sub-grid');
-        for (const [key, value] of Object.entries(bmfSubcategories)) {
-          if (value.axis !== axis) continue;
-          const [first, ...rest] = value.label.split(' · ');
-          const b = el('button', 'creator-sub'); b.type = 'button'; b.dataset.sub = key;
-          if (rest.length) b.append(el('span', 'creator-sub-zone', first), el('strong', '', rest.join(' · ')));
-          else b.append(el('strong', '', first));
-          b.setAttribute('aria-pressed', String(key === sub));
-          b.onclick = () => { sub = key; paintTheme(); };
-          grid.append(b);
-        }
-        subsBox.append(grid);
-      }
-      updateNav();
-    }
-
-    // ---------- ② Schéma ----------
+    // ---------- Le schéma ----------
     const tools = el('div', 'creator-tools');
     tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Outils du schéma');
     const toolButtons = new Map();
@@ -99,6 +56,9 @@
         shot: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
         limit: '<line x1="12" y1="3" x2="12" y2="21" stroke="#1f6bff" stroke-width="2.4" stroke-dasharray="3.4 2.6"/><rect x="3.5" y="5.5" width="17" height="13" fill="none" stroke="#9fb3d1" stroke-width="1.2"/>',
         zone: '<rect x="3.5" y="5.5" width="17" height="13" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
+        zoneRound: '<ellipse cx="12" cy="12" rx="9" ry="7" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
+        zoneDiamond: '<path d="M12 3.5 21 12 12 20.5 3 12Z" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
+        zonePoly: '<path d="M4 8 11 4 20 7 18 18 7 20Z" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/><g fill="#1f6bff"><circle cx="4" cy="8" r="1.7"/><circle cx="11" cy="4" r="1.7"/><circle cx="20" cy="7" r="1.7"/><circle cx="18" cy="18" r="1.7"/><circle cx="7" cy="20" r="1.7"/></g>',
         coneLine: '<g fill="#ffd23f" stroke="#a07a00" stroke-width=".8"><ellipse cx="5" cy="12" rx="3" ry="1.9"/><ellipse cx="12" cy="12" rx="3" ry="1.9"/><ellipse cx="19" cy="12" rx="3" ry="1.9"/></g>',
         text: '<path d="M5 5h14M12 5v14M8.5 19h7" stroke="#0d1b36" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
       }[key] || '';
@@ -125,6 +85,7 @@
     tools.lastElementChild.querySelector('.creator-tool-row').append(more);
     document.addEventListener('pointerdown', (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
 
+    const finishPoly = el('button', 'primary creator-poly-done', 'Terminer la forme'); finishPoly.type = 'button'; finishPoly.hidden = true;
     const hint = el('p', 'creator-hint'); hint.setAttribute('aria-live', 'polite');
     const textField = $('exercise-drawing-text')?.closest('label');
     const helpRow = el('div', 'creator-help-row'); helpRow.append(hint); if (textField) helpRow.append(textField);
@@ -158,50 +119,25 @@
       exercisePlayback++; exerciseDraft = JSON.parse(last); exerciseSelected = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft.drawings || []).length; knownObjects = exerciseDraft.frames[0].objects.length; exerciseEnabled = true; exerciseEditorRefresh();
     };
-    // Surface de jeu : zone libre (taille et forme au choix), terrain entier ou demi-terrain.
+    // Fond du schéma : terrain entier, demi-terrain ou feuille vierge. Les zones se tracent ensuite avec « Délimiter ».
     const surface = el('div', 'creator-surface'), surfaceGroup = el('div', 'creator-segs');
-    const surfaceButtons = [['free', 'Zone libre'], ['full', 'Terrain'], ['half', 'Demi-terrain']].map(([k, t]) => {
+    const surfaceButtons = [['full', 'Terrain'], ['half', 'Demi-terrain'], ['blank', 'Feuille vierge']].map(([k, t]) => {
       const b = el('button', 'creator-seg', t); b.type = 'button'; b.dataset.surface = k; b.onclick = () => setSurface(k); return b;
     });
     surfaceGroup.append(...surfaceButtons);
-    const shapeGroup = el('div', 'creator-segs creator-shapes');
-    const shapeButtons = [
-      ['rect', 'Rectangle', '<rect x="3" y="6" width="18" height="12" fill="none" stroke="currentColor" stroke-width="2"/>'],
-      ['rounded', 'Coins arrondis', '<rect x="3" y="6" width="18" height="12" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
-      ['round', 'Rond', '<ellipse cx="12" cy="12" rx="9" ry="6.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
-    ].map(([k, t, icon]) => {
-      const b = el('button', 'creator-seg creator-shape'); b.type = 'button'; b.dataset.shape = k; b.title = t; b.setAttribute('aria-label', 'Forme : ' + t);
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + icon + '</svg>'; b.onclick = () => setShape(k); return b;
-    });
-    shapeGroup.append(...shapeButtons);
-    const areaBox = el('div', 'creator-area'); areaBox.append(shapeGroup); // longueur et largeur ajoutées avec la fiche
-    surface.append(el('span', 'creator-area-title', 'Surface'), surfaceGroup, areaBox);
-    const readArea = () => {
-      const length = Number($('custom-training-length')?.value), width = Number($('custom-training-width')?.value);
-      return length >= 5 && length <= 120 && width >= 5 && width <= 120 ? { length, width } : null;
-    };
-    const surfaceMode = () => (exerciseDraft?.half ? 'half' : exerciseDraft?.area ? 'free' : exerciseDraft?.lines ? 'full' : 'free');
+    surface.append(el('span', 'creator-area-title', 'Fond'), surfaceGroup);
+    const surfaceMode = () => (exerciseDraft?.half ? 'half' : exerciseDraft?.blank ? 'blank' : exerciseDraft?.lines ? 'full' : '');
     function setLines(v) { exerciseDraft.lines = v; const box = $('exercise-lines'); if (box) box.checked = v; }
     function setSurface(mode) {
       if (!exerciseDraft) return; remember();
-      const shape = exerciseDraft.area?.shape;
-      delete exerciseDraft.half; delete exerciseDraft.area; setLines(mode === 'full');
+      delete exerciseDraft.half; delete exerciseDraft.blank; delete exerciseDraft.area; setLines(mode === 'full');
       if (mode === 'half') exerciseDraft.half = true;
-      if (mode === 'free') { const a = readArea(); if (a) exerciseDraft.area = shape ? { ...a, shape } : a; }
-      exerciseEnabled = true; exerciseEditorRefresh();
-    }
-    function setShape(shape) {
-      if (!exerciseDraft) return; remember();
-      const a = exerciseDraft.area || readArea(); if (!a) return;
-      delete exerciseDraft.half; setLines(false);
-      exerciseDraft.area = { length: a.length, width: a.width, ...(shape === 'rect' ? {} : { shape }) };
+      if (mode === 'blank') exerciseDraft.blank = true;
       exerciseEnabled = true; exerciseEditorRefresh();
     }
     function paintSurface() {
-      const mode = surfaceMode(), shape = exerciseDraft?.area?.shape || 'rect';
+      const mode = surfaceMode();
       for (const b of surfaceButtons) b.setAttribute('aria-pressed', String(b.dataset.surface === mode));
-      for (const b of shapeButtons) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
-      areaBox.hidden = mode !== 'free';
     }
     const numbers = left.querySelector('.exercise-quick-adjustments input[type=checkbox]')?.closest('label');
     if (numbers) numbers.classList.add('creator-check');
@@ -219,33 +155,64 @@
     terrain.append(surface, ...(numbers ? [numbers] : []), clear);
 
     layout.before(tools, helpRow);
-    helpRow.append(selection);
+    helpRow.append(finishPoly, selection);
     const zoneProps = form.querySelector('.exercise-live-properties'); if (zoneProps) helpRow.append(zoneProps);
     layout.after(terrain);
 
     const current = () => left.querySelector('button[aria-pressed="true"]')?.dataset.tool || 'select';
-    const shown = () => { const t = current(); if (t !== 'pass') arrowKind = null; return arrowKind && t === 'pass' ? arrowKind : t; };
+    const shown = () => {
+      const t = current();
+      if (t !== 'pass') arrowKind = null;
+      if (t !== 'zone') zoneShape = null;
+      if (t !== 'select' && polyMode) { polyMode = false; closePoly(); }
+      if (polyMode) return 'zonePoly';
+      if (zoneShape && t === 'zone') return Object.keys(ZONE_SHAPES).find((k) => ZONE_SHAPES[k] === zoneShape);
+      return arrowKind && t === 'pass' ? arrowKind : t;
+    };
     const selected = () => exerciseDraft?.frames[exerciseFrame]?.objects.find((o) => o.id === exerciseSelected);
     function pick(key) {
+      if (key !== 'zonePoly' && polyMode) { polyMode = false; closePoly(); }
       arrowKind = ['dribble', 'shot', 'limit'].includes(key) ? key : null;
+      zoneShape = ZONE_SHAPES[key] || null;
+      polyMode = key === 'zonePoly';
       window.cruzaLabPendingArrow?.(arrowKind);
-      left.querySelector('button[data-tool="' + (arrowKind ? 'pass' : key) + '"]')?.click();
+      window.cruzaLabPendingZone = zoneShape;
+      const base = arrowKind ? 'pass' : zoneShape ? 'zone' : polyMode ? 'select' : key;
+      left.querySelector('button[data-tool="' + base + '"]')?.click();
       syncTools();
     }
     function syncTools() {
       const key = shown();
       window.cruzaLabPendingArrow?.(arrowKind);
+      window.cruzaLabPendingZone = zoneShape;
       for (const [k, b] of toolButtons) b.setAttribute('aria-pressed', String(k === key));
       moreSummary.classList.toggle('creator-more-active', MORE.some(([k]) => k === key));
       hint.textContent = key === 'select' ? 'Un exercice tient en une image : posez les joueurs, puis tracez passes et courses avec les flèches. Touchez un élément pour le déplacer.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Touchez encore pour en ajouter. Touchez un élément déjà posé pour le déplacer.'
         : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '.'
         : key === 'limit' ? 'Glissez sur le terrain pour tracer une ligne qui sépare deux zones de jeu. Droite, elle va toute seule d’un bord à l’autre.'
-        : key === 'zone' ? 'Glissez sur le terrain pour tracer une zone. Touchez-la ensuite pour régler ses dimensions et ses coupelles.'
+        : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour écrire ses dimensions en mètres et régler ses coupelles.'
+        : key === 'zonePoly' ? (poly.length ? 'Touchez le point suivant. Pour finir, touchez le premier point (ou « Terminer la forme »).' : 'Touchez le terrain à chaque coin de votre zone, un par un. Pour finir, touchez le premier point.')
         : key === 'coneLine' ? 'Glissez sur le terrain pour aligner des coupelles.'
         : key === 'text' ? 'Écrivez le texte, puis touchez le terrain pour le placer.' : '';
     }
     new MutationObserver(syncTools).observe(left, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+
+    // Forme libre : un point par coin, fermée en touchant le premier point. Les coins sont gardés
+    // en proportion du cadre de la zone, pour suivre ses poignées quand on l'agrandit.
+    finishPoly.onclick = () => { closePoly(); syncTools(); };
+    function closePoly() {
+      const points = poly; poly = []; finishPoly.hidden = true;
+      if (points.length < 3 || !exerciseDraft) { exerciseEditorRefresh(); return; }
+      const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+      const x = Math.min(...xs), xx = Math.max(...xs), y = Math.min(...ys), yy = Math.max(...ys);
+      if (xx - x < 2 || yy - y < 2) { exerciseEditorRefresh(); return; }
+      remember();
+      const zone = { type: 'zone', shape: 'poly', x, y, xx, yy, cones: 0, text: '',
+        points: points.map((p) => ({ u: +((p.x - x) / (xx - x)).toFixed(4), v: +((p.y - y) / (yy - y)).toFixed(4) })) };
+      exerciseDraft.drawings ||= []; exerciseDraft.drawings.push(zone);
+      window.cruzaLabZoneSelection = zone; exerciseEnabled = true; exerciseEditorRefresh();
+    }
 
     // Même conversion de position que l'éditeur de terrain.
     function point(e) {
@@ -266,6 +233,13 @@
     function paintUndo() { undoButton.disabled = !undo.length; }
     document.addEventListener('pointerdown', (e) => {
       if (e.target !== canvas || !dialog.open || !exerciseDraft) return;
+      if (polyMode) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        const p = point(e), first = poly[0];
+        if (first && poly.length >= 3 && Math.hypot((first.x - p.x) * 12, (first.y - p.y) * 7.5) < 26) { closePoly(); syncTools(); return; }
+        if (poly.length < 40) poly.push(p);
+        finishPoly.hidden = poly.length < 3; syncTools(); exerciseEditorRefresh(); return;
+      }
       before = JSON.stringify(exerciseDraft);
       const p = point(e), t = current();
       // Un outil « poser » touché sur un élément existant : on le déplace au lieu d'en ajouter un.
@@ -302,7 +276,7 @@
             if (dy < dx * .22) { last.yy = last.y; last.x = box.x; last.xx = box.xx; }
             else if (dx < dy * .22) { last.xx = last.x; last.y = box.y; last.yy = box.yy; }
           }
-          if (last.type === 'zone') window.cruzaLabZoneSelection = last;
+          if (last.type === 'zone') { if (zoneShape && !last.shape) last.shape = zoneShape; window.cruzaLabZoneSelection = last; }
         }
         knownDrawings = n;
         // Un but posé près d'un côté se tourne face au jeu.
@@ -326,6 +300,13 @@
         } else c.arc(o.x * 12, o.y * 7.5, r, 0, Math.PI * 2);
         c.stroke(); c.restore();
       }
+      if (poly.length) {
+        const c = canvas.getContext('2d');
+        c.save(); c.strokeStyle = '#1f6bff'; c.fillStyle = '#1f6bff'; c.lineWidth = 3; c.setLineDash([12, 9]);
+        c.beginPath(); poly.forEach((p, i) => (i ? c.lineTo(p.x * 12, p.y * 7.5) : c.moveTo(p.x * 12, p.y * 7.5))); c.stroke(); c.setLineDash([]);
+        poly.forEach((p, i) => { c.beginPath(); c.arc(p.x * 12, p.y * 7.5, i ? 8 : 14, 0, Math.PI * 2); c.fill(); });
+        c.restore();
+      }
       paintSurface();
       const zone = window.cruzaLabZoneSelection;
       selection.hidden = !o && !zone;
@@ -348,26 +329,38 @@
     rename('instructions', 'Consignes', 'Comment ça se joue, les règles, les points à corriger…');
     rename('duration', 'Durée (min)'); rename('width', 'Largeur (m)'); rename('length', 'Longueur (m)');
     rename('organisation', 'Organisation des joueurs'); rename('kind', 'Type d’exercice');
-    const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'));
-    // Taille du terrain : réglée sous le schéma (étape ②) ; le cadre se dessine à ces proportions.
-    rename('length', 'Longueur'); rename('width', 'Largeur');
-    areaBox.append(field('length'), el('span', 'creator-area-x', '×'), field('width'), el('span', 'creator-area-unit', 'm'));
-    for (const k of ['length', 'width']) $('custom-training-' + k)?.addEventListener('input', () => {
-      const a = readArea(); if (!a || !exerciseDraft) return;
-      const shape = exerciseDraft.area?.shape;
-      delete exerciseDraft.half; setLines(false);
-      exerciseDraft.area = shape ? { ...a, shape } : a; exerciseEnabled = true; exerciseEditorRefresh();
-    });
+    const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'), field('length'), field('width'));
     const extra = el('details', 'creator-extra'); extra.append(el('summary', '', 'Plus de détails (facultatif)'), field('organisation'), field('material'), field('success'), field('kind'));
     fields.append(el('h3', 'creator-title', 'Présentez votre exercice'), field('title'), field('goal'), field('instructions'), sizes, extra);
     sheet?.querySelector('.custom-training-grid')?.remove();
-    ficheStep.append(fields, preview);
+
+    // Thèmes : tous ceux de la Bible, un exercice peut en avoir plusieurs (ex. perte et récupération du ballon).
+    const themes = el('section', 'creator-themes');
+    themes.append(el('h3', 'creator-themes-title', 'Dans quels thèmes de la Bible ?'), el('p', 'creator-themes-lead', 'Cochez-en un ou plusieurs : l’exercice apparaîtra dans chacun.'));
+    const themeButtons = [];
+    for (const [key, , color] of AXES) {
+      const group = el('div', 'creator-theme-group'); group.style.setProperty('--moment-color', color);
+      group.append(el('span', 'creator-theme-axis', bmfCategories[key]?.label || key));
+      const chips = el('div', 'creator-theme-chips');
+      for (const [subKey, value] of Object.entries(bmfSubcategories)) {
+        if (value.axis !== key) continue;
+        const [first, ...rest] = value.label.split(' · ');
+        const b = el('button', 'creator-theme-chip'); b.type = 'button'; b.dataset.sub = subKey;
+        if (rest.length) b.append(el('span', 'creator-theme-zone', first.replace(/^Zone /, 'Z')), ' ', rest.join(' · ')); else b.append(first);
+        b.onclick = () => { subs = subs.includes(subKey) ? subs.filter((k) => k !== subKey) : [...subs, subKey]; paintThemes(); schedulePreview(); };
+        chips.append(b); themeButtons.push(b);
+      }
+      group.append(chips); themes.append(group);
+    }
+    function paintThemes() { for (const b of themeButtons) b.setAttribute('aria-pressed', String(subs.includes(b.dataset.sub))); }
+    ficheStep.append(fields, themes, preview);
 
     let previewTimer = 0;
     const schedulePreview = () => { clearTimeout(previewTimer); previewTimer = setTimeout(paintPreview, 120); };
     fields.addEventListener('input', schedulePreview);
     function paintPreview() {
       const custom = { title: $('custom-training-title').value.trim(), goal: $('custom-training-goal').value.trim(), width: $('custom-training-width').value, length: $('custom-training-length').value };
+      const axis = bmfSubcategories[subs[0]]?.axis || '';
       const card = el('article', 'creator-card'); card.dataset.moment = MOMENT[axis] || '';
       card.style.setProperty('--moment-color', AXES.find(([k]) => k === axis)?.[2] || '#142d50');
       const picture = el('div', 'creator-card-picture');
@@ -376,8 +369,8 @@
         const image = document.createElement('canvas'); image.dataset.portrait = 'false';
         image.setAttribute('aria-label', 'Schéma de l’exercice'); drawExerciseBoard(image, exerciseDraft); picture.append(image);
       } else picture.append(el('span', 'creator-card-empty', 'Sans schéma'));
-      const themeText = [bmfCategories[axis]?.label, bmfSubcategories[sub]?.label].filter(Boolean).join(' · ');
-      card.append(picture, el('p', 'creator-card-theme', themeText || 'Sans thème : choisissez-le à l’étape 1'), el('span', 'bible-mine-badge', 'Mon exercice'), el('h3', '', custom.title || 'Nom de votre exercice'));
+      const themeText = [bmfCategories[axis]?.label, bmfSubcategories[subs[0]]?.label].filter(Boolean).join(' · ') + (subs.length > 1 ? ' · + ' + (subs.length - 1) + ' autre' + (subs.length > 2 ? 's' : '') : '');
+      card.append(picture, el('p', 'creator-card-theme', axis ? themeText : 'Sans thème : cochez-en un'), el('span', 'bible-mine-badge', 'Mon exercice'), el('h3', '', custom.title || 'Nom de votre exercice'));
       card.append(el('p', 'creator-card-goal', custom.goal || 'Le but de l’exercice apparaîtra ici.'));
       const facts = el('p', 'creator-card-facts');
       const minutes = $('custom-training-duration').value;
@@ -386,42 +379,36 @@
       preview.replaceChildren(el('p', 'creator-preview-title', 'Votre fiche, telle qu’elle apparaîtra dans la Bible'), card);
     }
 
-    form.insertBefore(themeStep, editor);
     editor.after(ficheStep);
 
-    // ---------- Navigation ----------
-    const back = el('button', 'export creator-back'), next = el('button', 'primary creator-next', 'Suivant →');
-    back.append('← ', el('span', 'creator-long', 'Retour')); back.setAttribute('aria-label', 'Retour à l’étape précédente');
+    // ---------- Navigation : le schéma, puis la fiche ----------
+    const back = el('button', 'export creator-back'), next = el('button', 'primary creator-next');
+    back.append('← ', el('span', 'creator-long', 'Revenir au schéma'), el('span', 'creator-short', 'Schéma')); back.setAttribute('aria-label', 'Revenir au schéma');
+    next.append(el('span', 'creator-long', 'Suivant : la fiche'), el('span', 'creator-short', 'Suivant'), ' →');
     back.type = next.type = 'button';
-    back.onclick = () => goStep(Math.max(1, step - 1));
-    next.onclick = () => goStep(Math.min(3, step + 1));
+    back.onclick = () => goStep(2);
+    next.onclick = () => goStep(3);
     undoButton.classList.add('creator-undo');
     footer.prepend(back, undoButton); footer.append(next);
     if (submit) submit.textContent = 'Enregistrer l’exercice';
-    function updateNav() {
-      back.hidden = step === 1; next.hidden = step === 3; undoButton.hidden = step !== 2;
-      next.disabled = step === 1 && !sub;
-      next.replaceChildren();
-      if (step === 1 && !sub) next.append('Choisissez une zone');
-      else next.append(el('span', 'creator-long', step === 1 ? 'Suivant : le schéma' : 'Suivant : la fiche'), el('span', 'creator-short', 'Suivant'), ' →');
-      stepButtons.forEach((b, i) => { b.setAttribute('aria-current', String(i + 1 === step)); b.classList.toggle('creator-step-done', i + 1 < step || (i === 0 && !!sub)); });
-    }
     function goStep(n) {
+      if (n !== 2 && polyMode) pick('select');
       step = n; form.dataset.creatorStep = String(n);
-      themeStep.hidden = n !== 1; editor.hidden = n !== 2; ficheStep.hidden = n !== 3;
+      editor.hidden = n !== 2; ficheStep.hidden = n !== 3;
+      back.hidden = n === 2; next.hidden = n === 3; undoButton.hidden = n !== 2;
       if (sheet) sheet.hidden = true;
       const anim = form.querySelector('.studio-animation'); if (anim) anim.hidden = true;
-      updateNav();
+      const title = form.querySelector('h2'); if (title) title.dataset.part = n === 2 ? 'Le schéma' : 'La fiche';
       if (n === 2) { syncTools(); paintUndo(); requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); try { exerciseEditorRefresh(); } catch {} }); }
-      if (n === 3) paintPreview();
+      if (n === 3) { paintThemes(); paintPreview(); }
       dialog.scrollTop = 0; form.scrollTop = 0;
     }
     form.addEventListener('invalid', () => goStep(3), true);
 
-    // Le thème choisi suit l'exercice : rangé dans block.clubObjective, comme les exercices proposés par Cruza.
+    // Les thèmes cochés suivent l'exercice : block.clubObjectives (tous) et block.clubObjective (le premier).
     let pendingTheme = null;
     form.addEventListener('submit', () => {
-      pendingTheme = { sub, editing: typeof trainingCustomEditing !== 'undefined' ? trainingCustomEditing : null };
+      pendingTheme = { subs: subs.filter((k) => bmfSubcategories[k]), editing: typeof trainingCustomEditing !== 'undefined' ? trainingCustomEditing : null };
       setTimeout(() => { pendingTheme = null; }, 0);
     }, true);
     if (typeof trainingCommitBlocks === 'function') {
@@ -434,7 +421,10 @@
           const known = new Set(blocks.map((b) => b.id)), result = change(blocks);
           if (result === false) return false;
           const target = theme.editing ? blocks.find((b) => b.id === theme.editing) : blocks.find((b) => !known.has(b.id));
-          if (target && target.exerciseId === 'custom') { if (theme.sub) target.clubObjective = theme.sub; else delete target.clubObjective; }
+          if (target && target.exerciseId === 'custom') {
+            if (theme.subs.length) target.clubObjective = theme.subs[0]; else delete target.clubObjective;
+            if (theme.subs.length > 1) target.clubObjectives = theme.subs.slice(); else delete target.clubObjectives;
+          }
           return result;
         }, ...rest);
       };
@@ -442,7 +432,7 @@
 
     // Fermer sans enregistrer : une question dans la page, pas de fenêtre confirm() (bloquée par certains navigateurs).
     let baseline = '';
-    const signature = () => JSON.stringify([[...Object.keys(customTrainingLabels), 'kind', 'width', 'length', 'duration'].map((k) => $('custom-training-' + k)?.value), serializeExerciseBoard(), sub]);
+    const signature = () => JSON.stringify([[...Object.keys(customTrainingLabels), 'kind', 'width', 'length', 'duration'].map((k) => $('custom-training-' + k)?.value), serializeExerciseBoard(), subs]);
     const leave = el('div', 'creator-leave'); leave.hidden = true; leave.setAttribute('role', 'alertdialog');
     const leaveText = el('p', '', 'Fermer sans enregistrer ? Vos changements seront perdus.');
     const leaveYes = el('button', 'export creator-danger', 'Fermer sans enregistrer'), leaveNo = el('button', 'primary', 'Continuer');
@@ -464,24 +454,21 @@
       open.apply(this, arguments);
       if (!dialog.open) return;
       const session = typeof currentTraining !== 'undefined' ? currentTraining : null;
-      const valid = (k) => (k && bmfSubcategories[k] ? k : '');
-      sub = valid(block?.clubObjective) || valid(session?.bmfObjective);
-      axis = sub ? bmfSubcategories[sub].axis : (typeof bmfCanonicalCategory === 'function' ? bmfCanonicalCategory(session?.bmfCategory || '') : '');
-      undo.length = 0; arrowKind = null; restoreTool = null; window.cruzaLabPendingArrow?.(null); window.cruzaLabZoneSelection = null;
+      const valid = (k) => k && bmfSubcategories[k];
+      const saved = [...(Array.isArray(block?.clubObjectives) ? block.clubObjectives : []), block?.clubObjective].filter(valid);
+      // Nouvel exercice : le thème de la séance est déjà coché (on peut le décocher).
+      subs = [...new Set(saved.length || block?.custom?.title ? saved : [session?.bmfObjective].filter(valid))];
+      undo.length = 0; arrowKind = null; zoneShape = null; polyMode = false; poly = []; finishPoly.hidden = true; restoreTool = null;
+      window.cruzaLabPendingArrow?.(null); window.cruzaLabPendingZone = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft?.drawings || []).length; knownObjects = exerciseDraft?.frames[0].objects.length || 0; exerciseFrame = 0;
       const editing = !!block?.custom?.title;
-      // Nouvel exercice : le cadre prend tout de suite la taille proposée (les anciens schémas restent tels quels).
-      if (!editing && exerciseDraft && !exerciseDraft.area) {
-        const L = $('custom-training-length'), W = $('custom-training-width');
-        // La longueur se lit à l'horizontale : on la garde plus grande que la largeur.
-        if (L && W && Number(L.value) < Number(W.value)) [L.value, W.value] = [W.value, L.value];
-        const a = readArea(); if (a) { exerciseDraft.area = a; exerciseEditorRefresh(); }
-      }
+      // Nouvel exercice : le fond « Terrain » est choisi d'office (le coach peut prendre le demi-terrain ou une feuille vierge).
+      if (!editing && exerciseDraft && !block?.custom?.board) { setLines(true); exerciseEditorRefresh(); }
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
       extra.open = false; more.open = false;
-      pick('select'); paintTheme(); goStep(editing ? 3 : 1);
+      pick('select'); paintThemes(); goStep(editing ? 3 : 2);
       leave.hidden = true; setTimeout(() => { baseline = signature(); }, 0);
     };
-    paintTheme(); goStep(1);
+    paintThemes(); goStep(2);
   });
 })();
