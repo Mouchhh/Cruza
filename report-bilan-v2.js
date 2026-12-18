@@ -110,11 +110,12 @@
   }
   const valid = reportValid;
   reportValid = function (report) {
-    return valid(report) && (report.checks === undefined || (!!report.checks && typeof report.checks === "object" && Object.entries(report.checks).every(([k, v]) => ["noCards", "noSubs"].includes(k) && typeof v === "boolean"))) && (report.minutesAuto === undefined || typeof report.minutesAuto === "boolean") && report.players.every((p) => p.minutesManual === undefined || typeof p.minutesManual === "boolean");
+    return valid(report) && (report.checks === undefined || (!!report.checks && typeof report.checks === "object" && Object.entries(report.checks).every(([k, v]) => ["noCards", "noSubs"].includes(k) && typeof v === "boolean"))) && (report.minutesAuto === undefined || typeof report.minutesAuto === "boolean") && report.players.every((p) => p.minutesManual === undefined || typeof p.minutesManual === "boolean") && (report.quickEntry === undefined || report.quickEntry === true);
   };
   const finish = documentCompletionFinish;
   documentCompletionFinish = function (kind, ...rest) {
-    if (kind === "report" && currentReport.eventType !== "training") {
+    // Saisie rapide (report-quick-entry.js) : score, buteurs connus, cartons et temps de jeu suffisent.
+    if (kind === "report" && currentReport.eventType !== "training" && currentReport.quickEntry !== true) {
       const missing = checks(currentReport).filter((c) => !c.done);
       if (missing.length) {
         notify("Avant de valider, complétez les faits marquants : " + missing.map((c) => c.label.toLowerCase()).join(", ") + ".");

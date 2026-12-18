@@ -150,7 +150,17 @@ document.addEventListener("DOMContentLoaded", () => {
         main = el("button", "primary", state === "todo" ? "Faire le bilan" : state === "open" ? "Reprendre le bilan" : "Ouvrir le bilan");
       main.type = "button";
       main.onclick = () => open(last);
+      if (state === "done" && window.reportQuickEntry?.isQuick(last.report)) {
+        main.textContent = "Compléter le bilan";
+        main.onclick = () => window.reportQuickEntry.complete(last.report);
+      }
       bannerActions.append(main);
+      if (state === "todo" && window.reportQuickEntry) {
+        const fast = el("button", "export", "Saisie rapide");
+        fast.type = "button";
+        fast.onclick = () => window.reportQuickEntry.open(last);
+        bannerActions.append(fast);
+      }
     }
     if (missing) {
       // Rattrapage (éducateur arrivé en cours de saison, bilans oubliés) : la liste se filtre sur « À faire ».
@@ -188,12 +198,36 @@ document.addEventListener("DOMContentLoaded", () => {
       const state = statusOf(row.report),
         card = el("article", "animation-shelf-row match-shelf-row");
       card.dataset.phase = state;
-      const status = el("span", "match-shelf-status is-" + state, state === "todo" ? "À faire" : state === "done" ? "✓ Validé" : "Commencé"),
-        action = el("button", "primary", state === "todo" ? "Faire le bilan" : state === "done" ? "Ouvrir" : "Reprendre");
+      // Saisie rapide (report-quick-entry.js) : proposée pour un match de l'agenda sans bilan,
+      // en premier quand le match a plus d'une semaine (rattrapage).
+      const quick = window.reportQuickEntry,
+        quickDone = state === "done" && quick?.isQuick(row.report),
+        status = el("span", "match-shelf-status is-" + state, state === "todo" ? "À faire" : quickDone ? "✓ Saisie rapide" : state === "done" ? "✓ Validé" : "Commencé"),
+        action = el("button", "primary", state === "todo" ? "Faire le bilan" : quickDone ? "Compléter le bilan" : state === "done" ? "Ouvrir" : "Reprendre");
       action.type = "button";
       action.setAttribute("aria-label", action.textContent + " · " + row.title);
       action.onclick = () => open(row);
-      card.append(el("strong", "", row.title), el("p", "match-shelf-meta", [dateLabel(row.date), row.training ? "Séance" : row.event ? "Agenda" : "Hors agenda"].join(" · ")), status, action);
+      const actions = el("div", "match-shelf-actions");
+      if (quickDone) {
+        action.className = "export";
+        action.onclick = () => quick.complete(row.report);
+      }
+      if (state === "todo" && row.event && quick && !row.training) {
+        const fast = el("button", "primary", "Saisie rapide");
+        fast.type = "button";
+        fast.setAttribute("aria-label", "Saisie rapide · " + row.title);
+        fast.onclick = () => quick.open(row);
+        action.textContent = "Bilan complet";
+        action.setAttribute("aria-label", "Bilan complet · " + row.title);
+        if (quick.preferQuick(row.date)) {
+          action.className = "export";
+          actions.append(fast, action);
+        } else {
+          fast.className = "export";
+          actions.append(action, fast);
+        }
+      } else actions.append(action);
+      card.append(el("strong", "", row.title), el("p", "match-shelf-meta", [dateLabel(row.date), row.training ? "Séance" : row.event ? "Agenda" : "Hors agenda"].join(" · ")), status, actions);
       list.append(card);
     }
     if (!shown.length) list.append(el("p", "hint", filter === "todo" ? "Tous les matchs joués ont leur bilan." : "Aucun bilan ici."));

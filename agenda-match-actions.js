@@ -17,12 +17,17 @@ function agendaEventCauserie(event,date){
  else{if(!startBlankMatch({date}))return;}
  workspaceNavigation.run('view-pitch',()=>{if(activateTerrainBoard('composition'))workspaceFlows.terrain.go(1);});
 }
-function agendaEventReport(event,date){
- if(event?.kind==='report'){event.open();return;}
+// Bilan prêt pour un match de l'agenda (existant ou nouveau), sans l'ouvrir : aussi utilisé par la saisie rapide.
+function agendaEventReportDraft(event,date){
  const sourceKey=event?agendaMatchKeys(event)[0]:null;
  const existing=sourceKey&&[currentReport,...reportLibrary].find(r=>r.agendaSourceKey===sourceKey);
  let report=existing||newReport();
  if(!existing){const board=event&&agendaEventBoard(event),f=event?.fff;delete report.preparation;if(board)report.preparation=reportPreparationSnapshot(board);report.info={...emptyObject(reportInfo),team:f?.team||board?.team||'',coach:activeCoach.name,category:event?.category||'',date:event?.date||date,time:event?.time||'',opponent:f?.opponent||board?.matchPreparation?.opponent||'',competition:f?.competition||'',stadium:event?.location||f?.location||'',venue:f?.team&&f.away===f.team?'Extérieur':'Domicile',formation:board?.formation||''};report.title=(event?'Bilan · '+event.title:'').slice(0,100);if(sourceKey)report.agendaSourceKey=sourceKey;if(f?.score&&f.team&&(f.home===f.team||f.away===f.team)){const home=f.home===f.team;report.info.goalsFor=String(home?f.score.home:f.score.away);report.info.goalsAgainst=String(home?f.score.away:f.score.home);}}
+ return report;
+}
+function agendaEventReport(event,date){
+ if(event?.kind==='report'){event.open();return;}
+ const report=agendaEventReportDraft(event,date);
  if(!reportValid(report))return notify('Impossible de préparer ce bilan. Vérifiez les informations de la rencontre.');
  if(currentReport.id!==report.id&&!workspaceReplaceDraft('report',report))return;
  workspaceNavigation.run('view-reports',()=>{reportTab='general';renderReportTabs();renderReportContent();});
