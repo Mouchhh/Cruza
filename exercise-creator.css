@@ -317,5 +317,77 @@
  #custom-training-form.cruza-creator .creator-tool[data-tool=zonePoly],#custom-training-form.cruza-creator .creator-tool[data-tool=mini]{width:80px}
  #custom-training-form.cruza-creator .creator-help-row{padding:5px 10px}
  #custom-training-form.cruza-creator .creator-hint{font-size:13px;line-height:1.3}
- #custom-training-form.cruza-creator .studio-stage canvas[data-portrait=true]{max-height:max(300px,calc(100dvh - 365px))!important}
+ #custom-training-form.cruza-creator .studio-stage canvas[data-portrait=true]{max-height:max(300px,calc(100dvh - 390px))!important}
+}
+
+/* ---------- Plus visuel : tuiles colorées par famille, grandes icônes ---------- */
+#custom-training-form.cruza-creator .creator-tool-group{--g:#2855a2}
+#custom-training-form.cruza-creator .creator-tool-group-name{display:flex;align-items:center;gap:6px;color:var(--g);font-size:11px;font-weight:800;letter-spacing:.07em}
+#custom-training-form.cruza-creator .creator-tool-group-name::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--g)}
+#custom-training-form.cruza-creator .creator-tool{border:1.5px solid color-mix(in srgb,var(--g) 22%,#fff);background:color-mix(in srgb,var(--g) 6%,#fff);transition:transform .12s,box-shadow .12s,background .12s}
+#custom-training-form.cruza-creator .creator-tool:hover{border-color:var(--g);background:color-mix(in srgb,var(--g) 11%,#fff);transform:translateY(-1px)}
+#custom-training-form.cruza-creator .creator-tool[aria-pressed=true],#custom-training-form.cruza-creator .creator-more>summary.creator-more-active{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 5px 14px color-mix(in srgb,var(--g) 38%,transparent)}
+#custom-training-form.cruza-creator .creator-tool>canvas,#custom-training-form.cruza-creator .creator-tool>.creator-tool-svg{background:#fff;border-radius:10px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 14%,#fff)}
+#custom-training-form.cruza-creator .creator-tool[aria-pressed=true]>:is(canvas,.creator-tool-svg){box-shadow:none}
+#custom-training-form.cruza-creator .creator-tool[aria-pressed=true] .creator-tool-label{color:#fff}
+#custom-training-form.cruza-creator .creator-more>summary .creator-tool-svg{color:var(--g);font-weight:800}
+/* Pastille de l'outil en main, dans la consigne */
+#custom-training-form.cruza-creator .creator-mode{--g:#2855a2;display:inline-flex;align-items:center;gap:7px;flex:none;padding:3px 12px 3px 4px;border-radius:999px;background:var(--g);color:#fff;font-size:13.5px;font-weight:800}
+#custom-training-form.cruza-creator .creator-mode>:is(canvas,.creator-tool-svg){width:34px;height:26px;background:#fff;border-radius:999px;display:grid;place-items:center}
+#custom-training-form.cruza-creator .creator-mode .creator-tool-svg svg{width:20px;height:20px}
+#custom-training-form.cruza-creator .creator-help-row:has(.creator-selection:not([hidden])) .creator-mode{display:none}
+/* Fond : vignettes */
+#custom-training-form.cruza-creator .creator-terrain .creator-seg{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 5px}
+#custom-training-form.cruza-creator .creator-seg-pic{display:grid;line-height:0}
+#custom-training-form.cruza-creator .creator-seg-pic svg{border-radius:4px}
+#custom-training-form.cruza-creator .creator-terrain .creator-seg[aria-pressed="true"] .creator-seg-pic svg{outline:2px solid #fff}
+
+@media screen and (min-width:1100px){
+ #custom-training-form.cruza-creator[data-creator-step="2"] .exercise-editor{grid-template-columns:282px minmax(0,1fr)}
+ #custom-training-form.cruza-creator .creator-tools{gap:8px;padding:10px}
+ #custom-training-form.cruza-creator .creator-tool-group{gap:4px}
+ #custom-training-form.cruza-creator .creator-tool-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #custom-training-form.cruza-creator .creator-tool{flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:5px 3px;text-align:center}
+ #custom-training-form.cruza-creator .creator-tool>canvas{flex:none;width:46px;height:34px}
+ #custom-training-form.cruza-creator .creator-tool>.creator-tool-svg{flex:none;width:46px;height:34px}
+ #custom-training-form.cruza-creator .creator-tool-svg svg{width:26px;height:26px}
+ #custom-training-form.cruza-creator .creator-tool-label{font-size:12px;text-align:center;white-space:nowrap}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=pass]{grid-column:auto}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select]{grid-column:1/-1;flex-direction:row;min-height:44px;gap:8px}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select]>.creator-tool-svg{width:38px;height:30px}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select] .creator-tool-label{font-size:14px}
+ #custom-training-form.cruza-creator .creator-more>summary.creator-tool{height:100%}
+}
+@media screen and (max-width:1099px){
+ #custom-training-form.cruza-creator .creator-tools .creator-tool-group{border-top:3px solid var(--g);padding-top:4px}
+}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .creator-mode{font-size:12.5px}
+ #custom-training-form.cruza-creator .creator-seg-text{font-size:12px}
+}
+@media screen and (min-width:1100px){
+ #custom-training-form.cruza-creator[data-creator-step="2"] .exercise-editor{grid-template-columns:300px minmax(0,1fr)}
+ #custom-training-form.cruza-creator .creator-tool-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #custom-training-form.cruza-creator .creator-tool-group[data-group="Flèches"] .creator-tool-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #custom-training-form.cruza-creator .creator-tool-group[data-group="Bouger"] .creator-tool-row{grid-template-columns:1fr}
+ #custom-training-form.cruza-creator .creator-tool-label{font-size:11.5px}
+ #custom-training-form.cruza-creator .creator-tool[data-tool=select] .creator-tool-label{font-size:14px}
+}
+@media screen and (min-width:1100px){
+ #custom-training-form.cruza-creator .creator-tools .creator-tool-label{font-size:11.5px!important;font-weight:700;letter-spacing:-.01em}
+ #custom-training-form.cruza-creator .creator-tools .creator-tool[data-tool=select] .creator-tool-label{font-size:14px!important}
+ #custom-training-form.cruza-creator .creator-tools .creator-tool{min-height:74px}
+ #custom-training-form.cruza-creator .creator-tools .creator-tool[data-tool=select]{min-height:44px}
+ #custom-training-form.cruza-creator .creator-tool>canvas,#custom-training-form.cruza-creator .creator-tool>.creator-tool-svg{width:54px;height:40px}
+ #custom-training-form.cruza-creator .creator-tool-svg svg{width:30px;height:30px}
+}
+@media screen and (max-width:1099px){
+ #custom-training-form.cruza-creator .creator-tools .creator-tool-group-name{display:none}
+ #custom-training-form.cruza-creator .creator-help-row{flex-wrap:nowrap;align-items:flex-start}
+ #custom-training-form.cruza-creator .creator-hint{flex:1 1 0;min-width:0}
+}
+@media screen and (max-width:700px){
+ #custom-training-form.cruza-creator .creator-hint{font-size:12.5px;line-height:1.3}
+ #custom-training-form.cruza-creator .creator-mode{padding:2px 9px 2px 3px;gap:5px}
+ #custom-training-form.cruza-creator .creator-mode>:is(canvas,.creator-tool-svg){width:28px;height:22px}
 }

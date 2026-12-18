@@ -13,6 +13,8 @@
     ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zoneDiamond', 'Losange'], ['zonePoly', 'Forme libre']]],
     ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['text', 'Texte']]],
   ];
+  // Une couleur par famille d'outils : on reconnaît la famille d'un coup d'œil.
+  const GROUP_COLORS = { Bouger: '#0d1b36', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
   const MORE = [['coneLine', 'Ligne de coupelles'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble']];
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
@@ -75,6 +77,7 @@
     }
     for (const [name, list] of TOOLS) {
       const group = el('div', 'creator-tool-group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', name);
+      group.style.setProperty('--g', GROUP_COLORS[name]); group.dataset.group = name;
       group.append(el('span', 'creator-tool-group-name', name));
       const row = el('div', 'creator-tool-row'); for (const [key, label] of list) row.append(toolButton(key, label));
       group.append(row); tools.append(group);
@@ -88,8 +91,9 @@
 
     const finishPoly = el('button', 'primary creator-poly-done', 'Terminer la forme'); finishPoly.type = 'button'; finishPoly.hidden = true;
     const hint = el('p', 'creator-hint'); hint.setAttribute('aria-live', 'polite');
+    const mode = el('span', 'creator-mode'); mode.setAttribute('aria-hidden', 'true');
     const textField = $('exercise-drawing-text')?.closest('label');
-    const helpRow = el('div', 'creator-help-row'); helpRow.append(hint); if (textField) helpRow.append(textField);
+    const helpRow = el('div', 'creator-help-row'); helpRow.append(mode, hint); if (textField) helpRow.append(textField);
 
     // Élément sélectionné : tourner, taille, dupliquer, supprimer.
     const selection = el('div', 'creator-selection'); selection.hidden = true;
@@ -124,7 +128,14 @@
     // Fond du schéma : terrain entier, demi-terrain ou feuille vierge. Les zones se tracent ensuite avec « Délimiter ».
     const surface = el('div', 'creator-surface'), surfaceGroup = el('div', 'creator-segs');
     const surfaceButtons = [['full', 'Terrain'], ['half', 'Demi-terrain'], ['blank', 'Feuille vierge']].map(([k, t]) => {
-      const b = el('button', 'creator-seg', t); b.type = 'button'; b.dataset.surface = k; b.onclick = () => setSurface(k); return b;
+      const b = el('button', 'creator-seg'); b.type = 'button'; b.dataset.surface = k; b.onclick = () => setSurface(k);
+      const pic = el('span', 'creator-seg-pic'); pic.setAttribute('aria-hidden', 'true');
+      pic.innerHTML = '<svg viewBox="0 0 40 26" width="40" height="26">' + {
+        full: '<rect x="1" y="1" width="38" height="24" rx="2" fill="#eef6ef" stroke="#cbd8e7"/><g fill="none" stroke="#0d1b36" stroke-width="1"><rect x="2.5" y="2.5" width="35" height="21"/><line x1="20" y1="2.5" x2="20" y2="23.5"/><circle cx="20" cy="13" r="4"/><rect x="2.5" y="8" width="5" height="10"/><rect x="32.5" y="8" width="5" height="10"/></g>',
+        half: '<rect x="1" y="1" width="38" height="24" rx="2" fill="#eef6ef" stroke="#cbd8e7"/><g fill="none" stroke="#0d1b36" stroke-width="1"><rect x="2.5" y="2.5" width="35" height="21"/><path d="M2.5 9a4 4 0 0 1 0 8"/><rect x="28" y="6" width="9.5" height="14"/><rect x="34" y="10" width="3.5" height="6"/></g>',
+        blank: '<rect x="1" y="1" width="38" height="24" rx="2" fill="#fff" stroke="#cbd8e7"/><g stroke="#dbe6f3" stroke-width=".8"><path d="M8 1v24M16 1v24M24 1v24M32 1v24M1 7h38M1 13h38M1 19h38"/></g>',
+      }[k] + '</svg>';
+      b.append(pic, el('span', 'creator-seg-text', t)); return b;
     });
     surfaceGroup.append(...surfaceButtons);
     surface.append(el('span', 'creator-area-title', 'Fond'), surfaceGroup);
@@ -189,6 +200,14 @@
       window.cruzaLabPendingZone = zoneShape;
       for (const [k, b] of toolButtons) b.setAttribute('aria-pressed', String(k === key));
       moreSummary.classList.toggle('creator-more-active', MORE.some(([k]) => k === key));
+      // Pastille « outil en main » : même icône et même couleur que la tuile choisie.
+      const active = toolButtons.get(key);
+      if (active) {
+        const icon = active.firstChild, copy = icon.tagName === 'CANVAS' ? Object.assign(document.createElement('canvas'), { width: icon.width, height: icon.height }) : icon.cloneNode(true);
+        if (icon.tagName === 'CANVAS') copy.getContext('2d').drawImage(icon, 0, 0);
+        mode.replaceChildren(copy, el('span', '', active.title));
+        mode.style.setProperty('--g', getComputedStyle(active).getPropertyValue('--g') || '#2855a2');
+      }
       hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un joueur, une flèche ou une zone, faites-le glisser.'
         : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
         : ARROW_NAMES[key] ? 'Glissez sur le terrain, du départ vers l’arrivée, pour tracer une flèche ' + ARROW_NAMES[key] + '. Ensuite, vous pouvez la faire glisser.'
