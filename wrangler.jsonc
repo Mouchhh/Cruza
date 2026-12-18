@@ -1,11 +1,17 @@
 {
   "name": "dawn-rain-7e8d",
+  "keep_vars": true,
+  "main": "./vitrine-worker/index.mjs",
   "compatibility_date": "2026-12-14",
   "routes": [
     { "pattern": "cruza.fr", "custom_domain": true },
     { "pattern": "www.cruza.fr", "custom_domain": true }
   ],
+  "d1_databases": [
+    { "binding": "CRM_DB", "database_name": "cruza-crm", "database_id": "aabbff98-f1bf-4aae-845e-12fd95464c3f" }
+  ],
   "assets": {
+    "binding": "ASSETS",
     "directory": "./vitrine-production",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"

@@ -34,7 +34,7 @@
   for(const key of ['title','date','time','location','side'])field(key).value=fixture[key]||'';
   if(!editing)recipientInputs().forEach(input=>{input.checked=input.value===fixture.coach||coaches().some(p=>p.id===input.value&&p.name===fixture.coachName)});
  }
- field('fixture').onchange=()=>{applyFixture();toggleFields()};
+ field('fixture').onchange=()=>{applyFixture();toggleFields();checkOverlap()};
  field('side').onchange=toggleFields;
  function open(next,entry){
   if(!demo&&!loaded){$('coord-feedback').textContent='Chargement des éducateurs. Réessayez dans un instant.';return;}
@@ -48,14 +48,14 @@
    label.append(input,document.createTextNode(person.name));return label;
   }));
   if(next==='match'&&!entry)applyFixture();
-  toggleFields();dialog.showModal();
+  toggleFields();checkOverlap();dialog.showModal();
  }
  $('coord-match').onclick=()=>open('match');
  $('coord-meeting').onclick=()=>open('meeting');
  $('coord-close').onclick=$('coord-cancel').onclick=()=>dialog.close();
  $('coord-all').onclick=()=>{
   const inputs=recipientInputs(),all=inputs.every(input=>input.checked);
-  for(const input of inputs)input.checked=!all;
+  for(const input of inputs)input.checked=!all;checkOverlap();
  };
  function card(entry,editable){
   const {fields,type,recipients}=entry,head=fields;
@@ -82,7 +82,7 @@
   if(people.some(p=>p.id===selected))coach.value=selected;
   const mine=entries.filter(entry=>entry.recipients.includes(coach.value));
   $('coord-list').replaceChildren(...(entries.length?entries.map(e=>card(e,true)):[line('p','Aucune organisation publiée pour le moment.')]));
-  $('coord-inbox').replaceChildren(...(mine.length?mine.map(e=>card(e,false)):[line('p','Aucun événement ajouté à cet agenda de démo.')]));
+  $('coord-inbox').replaceChildren(...(mine.length?mine.map(e=>card(e,false)):[line('p','Aucun événement publié pour cet éducateur.')]));
  }
  coach.onchange=render;
  async function load(){
@@ -114,6 +114,8 @@
     refreshed=await load();
    }
    if(dialog.open)dialog.close();
+   if(!remove)selectedDay=entry.fields.date;
+   syncPeople();
    if(!remove)coach.value=entry.recipients[0];
    render();
    if(!refreshed){$('coord-feedback').textContent='Mise à jour enregistrée. Cliquez sur Actualiser pour recharger la liste.';return;}
@@ -132,19 +134,127 @@
   if(type==='match'&&![fields.ours,fields.visitor,fields.cars,fields.buses,fields.note].some(Boolean)){
    $('coord-error').textContent='Ajoutez au moins une consigne sur ce match.';return;
   }
+  checkOverlap();
+  if(!$('overlap').hidden&&!confirm($('overlap').innerText+'\nPublier quand même ?'))return;
   void save({type,fields,recipients});
  };
+ const dayKey=d=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const shift=(key,n)=>{const d=new Date(key+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const today=()=>dayKey(new Date());
+ let selectedDay=today(),trainings=[],loading=false,warning='';
+ const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+ const events=()=>[...entries,...trainings].sort((a,b)=>(a.fields.time||'').localeCompare(b.fields.time||''));
+ const during=e=>Math.min(1440,Math.max(1,parseInt(e.fields.duration)||60));
+ const names=ids=>coaches().filter(c=>ids.includes(c.id)).map(c=>c.name).join(', ');
+ const owner=$('week-owner');
+ const dayLabel=(key,opts)=>new Date(key+'T12:00Z').toLocaleDateString('fr-FR',{...opts,timeZone:'UTC'});
+ function eventButton(e){
+  const b=line('button',''),info=line('span',''),f=e.fields;
+  b.className='entry';b.dataset.type=e.type;
+  info.append(line('b',f.title),line('small',f.location||names(e.recipients)));
+  b.append(line('span',f.time||'—'),info,line('span','›'));
+  b.onclick=()=>{
+   if(e.type==='training'){owner.value=e.recipients[0];$('go-agenda').click();calendar()}
+   else open(e.type,e);
+  };
+  return b;
+ }
+ function calendar(){
+  const start=shift(selectedDay,-((new Date(selectedDay+'T12:00Z').getUTCDay()+6)%7));
+  const short={day:'numeric',month:'short'};
+  $('month').textContent=dayLabel(selectedDay,{month:'long',year:'numeric'});
+  $('week-caption').textContent=dayLabel(start,short)+' – '+dayLabel(shift(start,6),{...short,year:'numeric'});
+  const dates=$('dates'),days=$('week-days'),agenda=$('upcomingOverview');
+  dates.replaceChildren();days.replaceChildren();agenda.replaceChildren();
+  const items=events();
+  for(let i=0;i<7;i++){
+   const key=shift(start,i),active=key===selectedDay;
+   const label=dayLabel(key,{weekday:'short'}).replace('.',''),number=String(Number(key.slice(-2)));
+   const b=line('button',''),col=line('div',''),head=line('button',label+' '+number+'  +');
+   b.append(line('small',label),line('b',number));b.setAttribute('aria-pressed',active);
+   b.onclick=()=>{selectedDay=key;calendar()};dates.append(b);
+   head.title='Ajouter une réunion';head.onclick=()=>scheduleMeeting(key);
+   col.append(head);days.append(col);if(key===today())col.className='current';
+   for(const e of items.filter(e=>e.fields.date===key)){
+    if(active)agenda.append(eventButton(e));
+    if(owner.value&&!e.recipients.includes(owner.value))continue;
+    const block=line(e.type==='training'?'div':'button','');block.className='slot '+e.type;
+    block.append(line('small',e.fields.time||'Horaire libre'),line('b',e.fields.title),line('small',names(e.recipients)));
+    if(e.type!=='training')block.onclick=()=>open(e.type,e);
+    col.append(block);
+   }
+  }
+  if(!agenda.children.length)agenda.append(line('p',warning||'Aucun événement partagé ce jour.'));
+  $('week-hint').textContent=warning||'Séances partagées et événements du club. Sélectionnez un jour pour ajouter une réunion.';
+ }
+ function scheduleMeeting(day){
+  if(!loaded&&!demo){$('upcomingOverview').textContent=warning||'Chargement des agendas…';return;}
+  selectedDay=day;calendar();open('meeting');field('date').value=day;
+  if(owner.value)recipientInputs().forEach(b=>b.checked=b.value===owner.value);
+  checkOverlap();
+ }
+ function checkOverlap(){
+  const box=$('overlap'),time=field('time').value,date=field('date').value;
+  const ids=recipientInputs().filter(i=>i.checked).map(i=>i.value);
+  box.replaceChildren();box.hidden=true;
+  if(!time||!date||!ids.length)return;
+  const at=minutes(time);
+  for(const e of events()){
+   if(e===editing||e.fields.date!==date||!e.fields.time)continue;
+   const from=minutes(e.fields.time),common=e.recipients.filter(id=>ids.includes(id));
+   if(!common.length||at>=from+during(e)||at+60<=from)continue;
+   if(box.hidden)box.append(line('b','Créneau déjà pris'));
+   box.hidden=false;
+   box.append(line('p',names(common)+' · '+e.fields.time+' · '+e.fields.title));
+  }
+  if(!box.hidden)box.append(line('small','Vérification sur les agendas partagés. Durée estimée à 1 h si elle est inconnue.'));
+ }
+ form.addEventListener('input',checkOverlap);
+ $('overviewEvent').onclick=()=>scheduleMeeting(selectedDay);
+ $('this-week').onclick=()=>{selectedDay=today();calendar()};
+ for(const id of ['prev-week','next-week','back','forward'])$(id).onclick=()=>{selectedDay=shift(selectedDay,['prev-week','back'].includes(id)?-7:7);calendar()};
+ owner.onchange=calendar;
+ function syncPeople(){
+  const previous=owner.value;
+  owner.replaceChildren(new Option('Tous les éducateurs',''),...coaches().map(c=>new Option(c.name,c.id)));
+  if(coaches().some(c=>c.id===previous))owner.value=previous;
+  calendar();
+ }
  function syncPanel(){
   const context=window.cruzaManager.context();
-  if(context?.tab!=='coordination')return;
-  if(demo)render();else if(!loaded)void load();
+  if(!context?.canPublish||!['overview','coordination'].includes(context.tab))return;
+  if(demo){
+   if(!loaded){
+    entries=[{type:'meeting',fields:{title:'Réunion technique',date:today(),time:'19:30',location:'Club-house'},recipients:['c1','c2']}];
+    trainings=[['Atelier de finition','16:00','U13 · Terrain 1','c4'],['Jeu de position','17:30','U15 · Terrain 2','c2']].map(([title,time,location,id])=>({type:'training',recipients:[id],fields:{title,time,location,date:today()}}));
+    loaded=true;
+   }
+   render();syncPeople();
+  }else if(!loaded&&!loading){
+   loading=true;warning='Chargement des agendas…';calendar();
+   const key=context.key;
+   load().then(async ok=>{
+    if(key!==window.cruzaManager.context()?.key)return;
+    loading=false;
+    if(!ok){$('overviewEvent').disabled=true;warning='Agenda indisponible. Actualisez pour réessayer.';calendar();return}
+    warning='';$('overviewEvent').disabled=false;
+    if(context.access.role!=='agenda'){
+     try{
+      const rows=await window.cruzaManager.request('cruza_manager_schedule');
+      if(key!==window.cruzaManager.context()?.key)return;
+      trainings=rows.map(r=>({type:'training',recipients:[r.coach],fields:{...r,location:r.category}}));
+     }catch{if(key===window.cruzaManager.context()?.key)warning='Séances indisponibles. Seuls les événements du club sont affichés.'}
+    }
+    syncPeople();
+   });
+  }
  }
  document.addEventListener('manager-updated',syncPanel);
  document.addEventListener('manager-reset',()=>{
   if(demo)return;
-  generation++;loaded=false;entries=[];people=[];render();
+  generation++;loaded=false;loading=false;trainings=[];warning='';$('coord-feedback').textContent='';entries=[];people=[];render();syncPeople();
   if(dialog.open)dialog.close();
+  form.reset();$('coord-recipients').replaceChildren();$('overlap').replaceChildren();
  });
- if(demo)document.querySelector('nav [data-tab="coordination"]').click();
- else syncPanel();
+ syncPanel();
 })();

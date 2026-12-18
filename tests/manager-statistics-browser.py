@@ -7,9 +7,23 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:network.append(r.url) if 'supabase.co' in r.url else None)
  page.goto(base+'/manager.html?demo=1');page.wait_for_selector('#content:not([hidden])');page.locator('.sidebar [data-tab=statistics]').click();page.wait_for_selector('#stats-body:not([hidden])');page.evaluate('document.fonts.ready')
  assert page.locator('#stats-groups tr').count()==6
+ assert page.evaluate('''() => {
+   const g=CruzaReport.grade;
+   return [g(null,0),g(100,2),g(69,5),g(70,5),g(85,5),g(3,3,true),g(4,3,true)];
+ }''')==['neutral','neutral','negative','moderate','positive','moderate','positive']
+ def export_pdf(label):
+  with page.expect_download() as job: page.locator('#stats-pdf').click()
+  pdf=job.value
+  assert label in pdf.suggested_filename
+  assert pdf.path().read_bytes().startswith(b'%PDF')
+ export_pdf('Tout-le-club')
  page.screenshot(path=str(out/'CRUZA-statistiques-club.png'),full_page=True)
  page.get_by_role('button',name='Explorer U17 · Camille Laurent',exact=True).click();assert page.locator('#stats-owner').input_value()=='c1';assert page.locator('#stats-category').input_value()=='U17';assert page.locator('#stats-groups tr').count()==1
  assert page.locator('#stats-players tr').count()==12
+ export_pdf('Camille-Laurent-U17')
+ page.locator('#stats-print').click()
+ page.wait_for_selector('iframe[title="Bilan à imprimer"]',state='attached')
+ assert page.locator('#report-feedback a').get_attribute('href').startswith('blob:')
  page.get_by_role('button',name='Afficher davantage de joueurs').click();assert page.locator('#stats-players tr').count()==18
  page.evaluate('scrollTo(0,0)')
  page.screenshot(path=str(out/'CRUZA-statistiques-U17.png'),full_page=True)
@@ -19,6 +33,7 @@ with sync_playwright() as p:
  download=d.value;download.save_as(out/'CRUZA-exemple-statistiques-U17.csv');csvrows=list(csv.reader((out/'CRUZA-exemple-statistiques-U17.csv').read_text(encoding='utf-8-sig').splitlines(),delimiter=';'));assert len(csvrows)==2 and csvrows[1][0]=='U17' and csvrows[1][1]=='Camille Laurent'
  page.fill('#stats-from','2026-12-31');page.fill('#stats-to','2026-01-01');page.locator('#stats-to').blur();assert page.locator('#stats-body').is_hidden();assert 'date de début' in page.locator('#stats-status').inner_text()
  page.get_by_role('button',name='Réinitialiser les filtres').click(force=True) if page.locator('#stats-reset').is_visible() else None
+ assert page.locator('#stats-pdf').is_disabled() and page.locator('#stats-print').is_disabled()
  # Restore via the date inputs when invalid-date state hides the reset control.
  page.select_option('#stats-range','30');assert page.locator('#stats-body').is_visible()
  page.select_option('#stats-owner','');page.select_option('#stats-category','');page.select_option('#scope','formation');assert page.locator('#stats-groups tr').count()==4

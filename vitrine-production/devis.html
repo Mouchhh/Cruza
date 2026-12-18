@@ -1,0 +1,36 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demander un devis club · Cruza</title>
+<style>body{margin:0;background:#f1f5fc;color:#10224b;font:16px system-ui}main{max-width:620px;margin:32px auto;padding:24px}form{background:white;border:1px solid #d5e0f1;border-radius:20px;padding:24px}img{width:128px}label{display:grid;gap:6px;margin:12px 0;font-weight:650}[hidden]{display:none!important}input,button,select{box-sizing:border-box;font:inherit;padding:10px;border:1px solid #aebfe2;border-radius:8px}button{background:#102d71;color:white;cursor:pointer}button:disabled{opacity:.6}a{color:#103b96}</style>
+<main><a href="/"><img src="/assets/img/cruza-logo-horizontal-B-bleu.svg" alt="Accueil Cruza"></a><h1>Demander un devis club</h1>
+<form id="quote"><label>Profil<select name="profile"><option value="club">Club</option><option value="educateur">Éducateur</option></select></label><label>Nom du club<input name="club" required maxlength="100"></label><label>Nom du contact<input name="contact" required maxlength="100" autocomplete="name"></label><label>E-mail<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label>Comment avez-vous connu Cruza ?<select name="channel"><option value="vitrine">Site Cruza</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="linkedin">LinkedIn</option><option value="recommandation">Recommandation</option><option value="autre">Autre</option></select></label><label>Contact préféré<select name="preferred_contact"><option value="email">E-mail</option><option value="telephone">Téléphone</option><option value="whatsapp">WhatsApp</option></select></label><label>Téléphone, facultatif pour un contact par e-mail<input name="phone" type="tel" maxlength="24"></label><label id="countLabel">Nombre d’éducateurs<input name="coaches" type="number" min="3" max="200" value="3" required></label><label>Logo du club, facultatif<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><div hidden><label>Site web<input name="website" tabindex="-1" autocomplete="off"></label></div><p>Vos coordonnées servent à répondre à votre demande. <a href="/confidentialite">Politique de confidentialité</a></p><button>Envoyer ma demande</button><p role="status" id="status"></p></form></main>
+<script type="module">
+const form=document.querySelector('#quote'), status=document.querySelector('#status'), button=form.querySelector('button');
+function setProfile(){
+ const individual=form.elements.profile.value==='educateur';
+ const count=form.elements.coaches;
+ document.querySelector('#countLabel').hidden=individual;
+ count.min=individual?1:3;count.value=individual?1:Math.max(3,Number(count.value));
+}
+if(new URLSearchParams(location.search).get('profil')==='educateur')form.elements.profile.value='educateur';
+form.elements.profile.onchange=setProfile;setProfile();
+async function thumbnail(file){
+ if(!file?.size) return '';
+ if(file.size>5_000_000||!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Choisissez un logo PNG, JPG ou WebP de moins de 5 Mo.');
+ const image=await createImageBitmap(file);
+ const scale=Math.min(1,128/Math.max(image.width,image.height));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(image.width*scale)); canvas.height=Math.max(1,Math.round(image.height*scale));
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();
+ return canvas.toDataURL('image/png');
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();button.disabled=true;status.textContent='Envoi en cours…';
+ try{
+  const data=Object.fromEntries(new FormData(form));data.logo=await thumbnail(data.logo);data.coaches=Number(data.coaches);
+  const response=await fetch('/api/devis',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Demande non enregistrée.');
+  form.reset();setProfile();status.textContent='Votre demande a bien été enregistrée.';
+ }catch(error){status.textContent=error instanceof SyntaxError?'Service indisponible. Réessayez plus tard.':error.message}
+ finally{button.disabled=false}
+});
+</script></html>

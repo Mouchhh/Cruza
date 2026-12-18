@@ -1,4 +1,4 @@
-/* Responsable: read-only RPCs; demo mode contains only fictional fixtures. */
+/* Responsable: scoped RPCs; demo mode contains only fictional fixtures. */
 (() => {
  'use strict';
  const $=id=>document.getElementById(id),demo=new URLSearchParams(location.search).get('demo')==='1';
@@ -38,22 +38,42 @@
   if(!response.ok){let reason={};try{reason=await response.json();}catch{}
    if(response.status===401)throw Object.assign(Error('Votre session est terminée. Connectez-vous à nouveau.'),{code:'login'});
    if(response.status===403||reason.code==='42501')throw Error('Votre compte n’a pas de droit Responsable pour cet espace. Le club doit vous attribuer un périmètre.');
-   if(reason.code==='40001')throw Error('Cet événement a été modifié ailleurs. Cliquez sur Actualiser, puis réessayez.');
+   if(reason.code==='40001')throw Error('Une autre modification a été enregistrée. Actualisez avant de réessayer.');
    if(reason.code==='PGRST202')throw Error('L’espace Responsable doit être installé dans Supabase avant son utilisation.');
    throw Error('Chargement impossible pour le moment. Aucun document n’a été modifié.');
   }
-  return response.json();
+  return response.status===204?null:response.json();
  }
  function validOverview(v){return v&&v.access?.allowed===true&&['director','pole'].includes(v.access.role)&&Array.isArray(v.educators)&&v.educators.every(c=>c&&typeof c.id==='string'&&typeof c.name==='string')&&Array.isArray(v.documents)&&v.documents.every(d=>d&&typeof d.id==='string'&&typeof d.owner_id==='string'&&typeof d.title==='string'&&typeof d.category==='string'&&labels[d.kind]&&Number.isFinite(new Date(d.updated_at).getTime()));}
- function metric(title,value,detail,icon){const card=node('article','metric'),heading=node('div');heading.append(node('span','',title),node('span','metric-icon',icon));card.append(heading,node('strong','',value),node('p','',detail));return card;}
+ function icon(name){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  use.setAttribute('href','#mi-'+name);svg.setAttribute('class','mi');svg.setAttribute('aria-hidden','true');svg.append(use);return svg;
+ }
+ function metric(title,value,detail,symbol,kind){
+  const card=node('button','metric'),badge=node('i');
+  badge.append(icon(symbol));
+  card.append(node('span','',title),node('strong','',value),node('small','',detail),badge,icon('chevron-right'));
+  card.onclick=()=>{
+   if(!kind){$('search').value='';setTab('educators');return;}
+   ownerFilter='';oldOnly=false;$('kind').value=kind;$('document-search').value='';setTab('documents');
+  };
+  return card;
+ }
  function renderMetrics(docs){
-  const root=$('metrics');root.replaceChildren();
-  root.append(metric('Éducateurs du périmètre',coaches().filter(c=>c.active).length,'Comptes actifs · pas un statut en ligne','♧'),metric('Séances partagées',docs.filter(d=>d.kind==='training').length,'Documents dans la période choisie','▤'),metric('Compositions',docs.filter(d=>d.kind==='composition').length,'Repères de jeu partagés','◎'),metric('Bilans disponibles',docs.filter(d=>d.kind==='report').length,'Pour préparer les échanges','→'));
+  const count=kind=>docs.filter(d=>d.kind===kind).length;
+  $('metrics').replaceChildren(
+   metric('Éducateurs',coaches().filter(c=>c.active).length,'Comptes actifs','users-round'),
+   metric('Séances',count('training'),'Partagées','calendar-days','training'),
+   metric('Compositions',count('composition'),'Partagées','trophy','composition'),
+   metric('Bilans',count('report'),'Partagés','clipboard-check','report'));
  }
  function docRow(doc){
   const row=node('div','latest-item'),info=node('div','doc-info');info.append(node('strong','',doc.title),node('p','',coachName(doc.owner_id)+' · '+(doc.category||'Sans catégorie')+' · '+date(doc.updated_at)));
   const button=node('button','open-document','→');button.type='button';button.setAttribute('aria-label','Consulter '+doc.title);button.onclick=()=>preview(doc);
-  row.append(node('span','doc-icon',doc.kind==='report'?'→':doc.kind==='composition'?'◎':'▤'),info,node('span','tag '+doc.kind,labels[doc.kind]),button);return row;
+  const marker=node('span','doc-icon');
+  marker.append(icon(doc.kind==='report'?'clipboard-check':doc.kind==='composition'?'trophy':'calendar-days'));
+  row.append(marker,info,node('span','tag '+doc.kind,labels[doc.kind]),button);return row;
  }
  const portraits=new Map();
  const photoPattern=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -80,7 +100,12 @@
   if(!list.length)root.append(node('p','empty','Aucun éducateur pour cette recherche.'));
   for(const coach of list){
    const own=docs.filter(d=>d.owner_id===coach.id),allOwn=data.documents.filter(d=>d.owner_id===coach.id),cats=[...new Set(allOwn.map(d=>d.category).filter(Boolean))];
-   const row=node('div','educator-row'),identity=node('div','coach'),names=node('div');names.append(node('strong','',coach.name),node('small','',coach.active?'Éducateur du club':'Compte désactivé'));const statsLink=node('button','text-button educator-stat-link','Statistiques →');statsLink.setAttribute('aria-label','Voir les statistiques de '+coach.name);statsLink.onclick=()=>{setTab('statistics');document.dispatchEvent(new CustomEvent('manager-statistics-focus',{detail:{owner:coach.id}}));};names.append(statsLink);
+   const row=node('div','educator-row'),identity=node('div','coach'),names=node('div');names.append(node('strong','',coach.name),node('small','',coach.active?'Éducateur du club':'Compte désactivé'));const statsLink=node('button','text-button educator-stat-link','Bilan et statistiques →');statsLink.setAttribute('aria-label','Voir les statistiques de '+coach.name);statsLink.onclick=()=>openReport(coach.id);names.append(statsLink);
+   if(data.access.role==='director'){
+    const link=node('button','text-button review-link','Fiche et entretiens');
+    link.onclick=()=>document.dispatchEvent(new CustomEvent('manager-coach',{detail:coach}));
+    names.append(link);
+   }
    const avatar=node('span','avatar coach-portrait',coach.name.split(/\s+/).map(s=>s[0]).slice(0,2).join(''));
    const portrait=portraits.get(coach.id);
    if(portrait){
@@ -94,7 +119,7 @@
    identity.append(avatar,names);
    const categories=node('div','categories');for(const cat of cats.slice(0,3))categories.append(node('span','category-tag',cat));if(!cats.length)categories.append(node('span','category-tag','Non renseignée'));
    const count=node('span','count');count.append(node('b','',String(own.length)),document.createTextNode(' document'+(own.length>1?'s':'')));
-   const last=own[0],link=node('button','text-button','→');link.type='button';link.setAttribute('aria-label','Voir les documents de '+coach.name);link.onclick=()=>{ownerFilter=coach.id;oldOnly=false;setTab('documents');};
+   const last=own[0],link=node('button','text-button','→');link.type='button';link.setAttribute('aria-label','Voir les documents de '+coach.name);link.onclick=()=>{ownerFilter=coach.id;oldOnly=false;$('kind').value='all';$('document-search').value='';setTab('documents');};
    row.append(identity,categories,count,node('span','last-date',last?date(last.updated_at):'Aucun sur la période'),link);root.append(row);
   }
  }
@@ -107,19 +132,26 @@
  }
  function render(){
   if(!data)return;
-  if(data.access.role==='agenda'){
+  if(['agenda','reader'].includes(data.access.role)){
    $('content').hidden=false;document.dispatchEvent(new CustomEvent('manager-updated'));return;
   }
   const docs=visible();renderMetrics(docs);renderEducators(docs);renderDocuments(docs);
   $('latest-list').replaceChildren(...docs.slice(0,4).map(docRow));if(!docs.length)$('latest-list').append(node('p','empty','Aucun partage pour la période choisie.'));
   const older=docs.filter(d=>age(d.updated_at)>=14).length;
-  $('priority-text').textContent=older?older+' document'+(older>1?'s ont':' a')+' été partagé'+(older>1?'s':'')+' il y a au moins 14 jours. Un point de départ pour préparer une revue avec les éducateurs.':'Les derniers documents sont à portée de main pour préparer votre prochain échange avec les éducateurs.';
-  $('priority-action').textContent=older?'Préparer la revue des documents →':'Consulter les derniers partages →';
+  $('priority-action').hidden=!older;
+  $('priority-action').textContent='Revoir les partages de plus de 14 jours ('+older+') →';
   $('content').hidden=false;document.dispatchEvent(new CustomEvent('manager-updated'));
  }
  function setTab(value){
   tab=value;document.body.classList.toggle('manager-statistics-mode',tab==='statistics');document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));});
-  $('overview-panel').hidden=tab!=='overview';$('educators-panel').hidden=!['overview','educators'].includes(tab);$('documents-panel').hidden=tab!=='documents';$('statistics-panel').hidden=tab!=='statistics';$('coordination-panel').hidden=tab!=='coordination';$('metrics').hidden=['statistics','coordination'].includes(tab);document.querySelector('.period-label').hidden=['statistics','coordination'].includes(tab);render();
+  for(const key of ['overview','project','educators','documents','statistics','coordination'])$(key+'-panel').hidden=tab!==key;
+  $('page-title').textContent=document.querySelector('nav [data-tab="'+tab+'"] span').textContent;
+  $('metrics').hidden=!['overview','documents','educators'].includes(tab);
+  document.querySelector('.period-label').hidden=$('metrics').hidden;
+  $('club-report').hidden=tab!=='overview'||!data;
+  $('report-actions').hidden=tab!=='statistics'||!data;
+  $('overviewEvent').hidden=tab!=='overview'||!data?.canPublish;
+  render();
  }
  function demoPayload(doc){const source=window.CruzaManagerDemo.documents().find(d=>d.id===doc.id);if(source)return {...source.stats,notes:'Exemple fictif pour découvrir la consultation du travail partagé.'};return {category:doc.category,team:doc.team,objective:'Créer des repères communs et favoriser la prise de décision.',notes:'Exemple fictif pour découvrir la consultation du travail partagé.',blocks:[{title:'Mise en route',duration:15,objective:'Mobilité et disponibilité autour du porteur.'},{title:'Situation collective',duration:25,objective:'Trouver le joueur libre et progresser ensemble.'},{title:'Retour avec le groupe',duration:5,objective:'Identifier un repère à conserver pour la prochaine séance.'}]};}
  function payloadPreview(payload){
@@ -135,81 +167,161 @@
   try{const result=demo?{payload:demoPayload(doc)}:await rpc('club_management_document',{p_document_id:doc.id});if(generation!==requestGeneration||!$('document-dialog').open)return;payloadPreview(result.payload);}
   catch(error){if(generation===requestGeneration)$('preview-content').replaceChildren(node('p','empty',error.message));}
  }
+ const demoQueue=['Maxime Laurent','Clara Simon','Thomas Rivière'].map((name,i)=>({name,id:'demo-coach-'+i,email:'educateur'+(i+1)+'@example.org'}));
+ const demoHistory=[];
  let affiliationsBusy=false,affiliationsGeneration=0;
+ function displayRequests(requests){
+  const list=$('affiliations-list');
+  $('pending').textContent=requests.length;
+  $('inbox').classList.toggle('has-requests',requests.length>0);
+  list.replaceChildren();
+  if(!requests.length)list.append(node('p','hint','Aucune demande en attente.'));
+  for(const request of requests){
+   const name=request.name||'Éducateur',row=node('div','request'),info=node('div');
+   const initials=name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('');
+   info.append(node('b','',name),node('small','',request.email));
+   row.append(node('span','avatar',initials),info);
+   for(const accepted of [true,false]){
+    const button=node('button',accepted?'accept':'deny');
+    button.append(icon(accepted?'check':'x'),accepted?'Accepter':'Refuser');
+    button.onclick=async()=>{
+     if(affiliationsBusy||pending||!confirm((accepted?'Accepter':'Refuser')+' la demande de '+name+' ('+request.email+') ?'))return;
+     affiliationsBusy=true;pending=true;$('refresh').disabled=true;
+     list.querySelectorAll('button').forEach(b=>b.disabled=true);
+     try{
+      if(demo){
+       demoQueue.splice(demoQueue.indexOf(request),1);
+       demoHistory.unshift({name,status:accepted?'approved':'refused',decided_at:new Date().toISOString(),id:request.id});
+      }else await rpc('cruza_decide_affiliation',{p_user:request.id,p_accept:accepted});
+      affiliationsBusy=false;pending=false;await load();
+     }catch(error){info.append(node('small','',error.message));}
+     finally{affiliationsBusy=false;pending=false;$('refresh').disabled=false;list.querySelectorAll('button').forEach(b=>b.disabled=false);}
+    };
+    row.append(button);
+   }
+   list.append(row);
+  }
+ }
  async function loadAffiliations(){
-  const panel=$('affiliations'),list=$('affiliations-list');
-  if(!panel||affiliationsBusy||demo||data?.access?.role!=='director')return;
+  if(affiliationsBusy||data?.access?.role!=='director')return;
   const generation=affiliationsGeneration;
   affiliationsBusy=true;
   try{
-   const requests=await rpc('cruza_pending_affiliations');
-   if(generation!==affiliationsGeneration||!Array.isArray(requests))return;
-   $('affiliations-title').textContent='Demandes de rattachement ('+requests.length+')';
-   list.replaceChildren();
-   panel.hidden=false;
-   if(!requests.length)list.append(node('p','hint','Aucune demande en attente.'));
-   for(const request of requests){
-    const row=node('p',''),identity=node('strong','',request.name||'Éducateur');
-    const accept=node('button','button primary','Accepter'),refuse=node('button','button','Refuser');
-    const decide=async acceptRequest=>{
-     if(affiliationsBusy)return;
-     affiliationsBusy=true;accept.disabled=refuse.disabled=true;
-     try{
-      await rpc('cruza_decide_affiliation',{p_user:request.id,p_accept:acceptRequest});
-      affiliationsBusy=false;
-      await load();
-     }catch(error){
-      row.append(node('span','hint',error.message));accept.disabled=refuse.disabled=false;
-     }finally{affiliationsBusy=false;}
-    };
-    accept.type=refuse.type='button';
-    accept.onclick=()=>decide(true);refuse.onclick=()=>decide(false);
-    row.append(identity,document.createTextNode(' · '+request.email+' '),accept,document.createTextNode(' '),refuse);
-    list.append(row);
-   }
+   const requests=demo?demoQueue:await rpc('cruza_pending_affiliations');
+   if(generation!==affiliationsGeneration)return;
+   if(!Array.isArray(requests))throw Error();
+   displayRequests(requests);
   }catch{
    if(generation===affiliationsGeneration){
-    panel.hidden=false;list.replaceChildren(node('p','hint','Demandes indisponibles. Utilisez Actualiser pour réessayer.'));
+    $('pending').textContent='–';
+    $('affiliations-list').replaceChildren(node('p','hint','Demandes indisponibles. Utilisez Actualiser pour réessayer.'));
    }
-  }finally{affiliationsBusy=false;}
+  }finally{if(generation===affiliationsGeneration)affiliationsBusy=false;}
+ }
+ $('inbox').onclick=()=>{setTab('overview');$('affiliations').scrollIntoView({block:'center'});$('history').focus({preventScroll:true});};
+ $('playbook').onclick=()=>setTab('project');
+ function openReport(owner){
+  setTab('statistics');
+  document.dispatchEvent(new CustomEvent('manager-statistics-focus',{detail:{owner,period:$('period').value}}));
+  window.scrollTo(0,0);
+ }
+ $('club-report').onclick=()=>openReport('');
+ $('go-agenda').onclick=()=>setTab('coordination');
+ $('todayOverview').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ // Use the signed-in coach's club settings, including accounts migrated to the shared database.
+ function localClub(){
+  try{
+   const scope=new URL(config.url).origin+(config.clubId?'/'+config.clubId:'');
+   const user=JSON.parse(sessionStorage.getItem('vestiaire-private-session:'+scope))?.session?.user?.id;
+   if(!user)return null;
+   const binding=JSON.parse(sessionStorage.getItem('vestiaire-account-binding:'+scope));
+   const legacy=binding?.userId===user&&config.preserveLegacyDrafts===true&&
+    /^account-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(binding.coach?.id);
+   const id=legacy?binding.coach.id:(config.clubId?'mc-'+config.clubId+'-':'account-')+user;
+   const details=JSON.parse(localStorage.getItem('vestiaire-coach:'+id+':vestiaire-club-details'));
+   return details?.version===1?details:null;
+  }catch{return null;}
+ }
+ function renderClub(){
+  const badge=$('club-badge'),details=demo?null:localClub();
+  const saved=typeof details?.name==='string'?details.name.trim().slice(0,70):'';
+  const fallback=window.CLUB_MANAGEMENT_NAME||window.CRUZA_CLUB?.name||(config.trial?'Mon club':'Stade Mayennais');
+  const name=demo?'Club Horizon · Démo':saved&&saved!=='Mon club'?saved:fallback;
+  $('club-name').textContent=name;
+  badge.hidden=false;
+  const initials=name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toLocaleUpperCase('fr-FR');
+  badge.textContent=initials;
+  const logo=details?.logo;
+  const uploaded=typeof logo==='string'&&logo.length<=200000&&/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(logo);
+  const crest=/^(stade|st)\.?\s+mayennais\b/i.test(name)?'assets/club-logo.jpg':'';
+  function show(src){
+   const image=new Image();
+   image.alt='';
+   if(src===crest)image.className='round';
+   image.onerror=()=>{
+    if(!badge.contains(image))return;
+    if(crest&&src!==crest)show(crest);
+    else badge.textContent=initials;
+   };
+   badge.replaceChildren(image);
+   image.src=src;
+  }
+  if(uploaded||crest)show(uploaded?logo:crest);
  }
  async function load(){
-  if(pending)return;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
+  if(pending)return;affiliationsBusy=false;pending=true;$('refresh').disabled=true;requestGeneration++;if($('document-dialog').open)$('document-dialog').close();$('status').hidden=true;
   // Do not leave stale private data visible if authorization or connectivity changed.
-  affiliationsGeneration++;if($('affiliations'))$('affiliations').hidden=true;
-  data=null;portraits.clear();$('educators-list').replaceChildren();$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
+  affiliationsGeneration++;$('affiliations').hidden=$('inbox').hidden=$('overviewEvent').hidden=true;
+  $('report-actions').hidden=$('club-report').hidden=true;
+  $('manager-name').textContent='Responsable';$('affiliations-list').replaceChildren();$('pending').textContent='';
+  data=null;portraits.clear();
+  document.querySelectorAll('nav [data-tab]').forEach(button=>button.hidden=true);
+  $('inbox').classList.remove('has-requests');
+  $('club-name').textContent='Votre club';
+  $('club-badge').hidden=true;$('club-badge').replaceChildren();
+  for(const id of ['latest-list','documents-list','preview-content','metrics'])$(id).replaceChildren();
+  $('educators-list').replaceChildren();$('content').hidden=true;document.dispatchEvent(new CustomEvent('manager-reset'));
   try{
    const canPublish=demo||await rpc('cruza_agenda_can_publish').catch(()=>false);
    const access=demo?{allowed:true}:await rpc('club_management_access_info');
-   const agendaOnly=canPublish&&!access?.allowed;
-   const result=demo?fixtures():agendaOnly?{access:{role:'agenda',categories:[],display_name:'Coordination du club'},educators:[],documents:[],generated_at:new Date().toISOString()}:await rpc('club_management_overview');
-   if(!agendaOnly&&!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
-   document.querySelectorAll('[data-tab]').forEach(button=>{button.hidden=button.dataset.tab==='coordination'?!canPublish:agendaOnly;});
-   document.querySelector('.readonly').textContent=canPublish?'Coordination':'Lecture seule';
-   if((agendaOnly||(tab==='coordination'&&!canPublish))&&tab!==(agendaOnly?'coordination':'overview'))setTab(agendaOnly?'coordination':'overview');
-   data=result;$('manager-name').textContent=data.access.display_name;
-   $('club-name').textContent=demo?'Club Horizon · Démo':(window.CLUB_MANAGEMENT_NAME||'Stade Mayennais');
+   const reader=!access?.allowed&&new URLSearchParams(location.search).get('view')==='project';
+   const agendaOnly=canPublish&&!access?.allowed&&!reader;
+   const result=demo?fixtures():agendaOnly||reader?{access:{role:reader?'reader':'agenda',categories:[],display_name:reader?'Éducateur':'Coordination du club'},educators:[],documents:[],generated_at:new Date().toISOString()}:await rpc('club_management_overview');
+   if(!agendaOnly&&!reader&&!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
+   if(demo)for(const r of demoHistory)if(r.status==='approved')result.educators.push({id:r.id,name:r.name,active:true});
+   const director=result.access.role==='director';
+   data={...result,canPublish:canPublish===true&&!reader};
+   document.querySelectorAll('nav [data-tab]').forEach(button=>{
+    button.hidden=reader?button.dataset.tab!=='project':button.dataset.tab==='coordination'?!data.canPublish:agendaOnly;
+   });
+   $('schedule').hidden=!data.canPublish;
+   $('affiliations').hidden=$('inbox').hidden=!director;
+   $('manager-name').textContent=data.access.display_name;
+   document.querySelector('.readonly').textContent=reader?'Lecture seule':'Espace responsable';
+   if(reader)tab='project';else if(agendaOnly)tab='coordination';else if(!data.canPublish&&tab==='coordination')tab='overview';
+   renderClub();
    $('data-date').textContent=(demo?'Exemple fictif actualisé le ':'Actualisé le ')+new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(data.generated_at));
-   if(!demo){$('scope').replaceChildren(new Option(data.access.role==='agenda'?'Agenda du club':data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
+   if(!demo){$('scope').replaceChildren(new Option(reader?'Projet du club':data.access.role==='agenda'?'Agenda du club':data.access.role==='director'?'Tout le club':data.access.categories.join(' · '),'assigned'));$('scope').disabled=true;}
    if(data.truncated){setStatus('La vue présente les 500 derniers documents autorisés sur '+data.total_documents+'. Les indicateurs concernent ces documents chargés, pas tout l’historique du club.');}
-   render();
-   if(!demo)void loadPortraits(result);
+   setTab(tab);
+   if(!demo&&!reader&&!agendaOnly)void loadPortraits(data);
    await loadAffiliations();
   }catch(error){setStatus(error.message,error.code==='login');$('data-date').textContent='Données indisponibles';}
   finally{pending=false;$('refresh').disabled=false;}
  }
  if(demo){$('demo-banner').hidden=false;$('scope').disabled=false;$('back-app').href='index.html?mode=local';document.querySelector('.brand').href='index.html?mode=local';}
- document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>setTab(button.dataset.tab));
+ document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{setTab(button.dataset.tab);window.scrollTo(0,0);});
  $('refresh').onclick=load;
  $('scope').onchange=()=>{requestGeneration++;ownerFilter='';oldOnly=false;if($('document-dialog').open)$('document-dialog').close();render();};
  $('period').onchange=render;$('search').oninput=render;$('document-search').oninput=render;$('kind').onchange=render;
- $('show-documents').onclick=()=>{ownerFilter='';oldOnly=false;setTab('documents');};
- $('priority-action').onclick=()=>{ownerFilter='';oldOnly=visible().some(d=>age(d.updated_at)>=14);setTab('documents');};
+ $('show-documents').onclick=()=>{$('kind').value='all';$('document-search').value='';ownerFilter='';oldOnly=false;setTab('documents');};
+ $('priority-action').onclick=()=>{$('kind').value='all';$('document-search').value='';ownerFilter='';oldOnly=visible().some(d=>age(d.updated_at)>=14);setTab('documents');};
  $('clear-filter').onclick=()=>{ownerFilter='';oldOnly=false;render();};
  $('close-document').onclick=()=>{requestGeneration++;$('document-dialog').close();};
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
- document.addEventListener('visibilitychange',()=>{if(!demo&&document.visibilityState==='visible')load();});
- if(!demo)setInterval(()=>{if(!document.hidden)loadAffiliations();},30000);
- window.cruzaManager=Object.freeze({request:rpc,context:()=>data?{demo,access:data.access,educators:data.educators,scope:demo?$('scope').value:'assigned',key:data.generated_at,tab}:null});
- setTab(new URLSearchParams(location.search).get('view')==='statistics'?'statistics':'overview');load();
+ document.addEventListener('visibilitychange',()=>{if(!demo&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))load();});
+ if(!demo)setInterval(()=>{if(!document.hidden&&!pending)loadAffiliations();},30000);
+ window.cruzaManager=Object.freeze({request:rpc,history:()=>demo?Promise.resolve(demoHistory):rpc('cruza_manager_history'),context:()=>data?{demo,canPublish:data.canPublish,access:data.access,educators:data.educators,scope:demo?$('scope').value:'assigned',key:data.generated_at,tab}:null});
+ const initial=new URLSearchParams(location.search).get('view');
+ setTab(['project','statistics','coordination'].includes(initial)?initial:'overview');load();
 })();

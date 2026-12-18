@@ -21,7 +21,7 @@ with sync_playwright() as p:
  page.locator('.sidebar [data-tab=educators]').click();page.fill('#search','Camille');assert page.locator('#educators-list .educator-row:not(.educator-head)').count()==1
  page.get_by_role('button',name='Voir les documents de Camille Laurent').click();assert page.locator('#documents-list .latest-item').count()>2
  page.get_by_role('button',name='Effacer le filtre').click();assert page.locator('#documents-list .latest-item').count()>8
- page.select_option('#scope','all');page.select_option('#period','all');page.locator('.sidebar [data-tab=overview]').click();page.fill('#search','')
+ page.select_option('#scope','all');page.select_option('#period','all');page.locator('.sidebar [data-tab=overview]').click();assert page.locator('#affiliations').is_visible()
  page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.screenshot(path=str(out/'CRUZA-responsable-mobile.png'),full_page=True)
  for width in [320,768,1440]:
