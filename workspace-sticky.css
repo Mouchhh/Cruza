@@ -178,9 +178,9 @@ html.club-private-request:not(.club-authenticated) body #workspace-navigation {
   }
 }
 
-/* Give calendars and multi-column views more room on panoramic desktops. */
-@media screen and (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+/* Give calendars and multi-column views more room as the browser window widens. */
+@media screen and (min-width: 1700px) {
   body.responsive-navigation {
-    --workspace-content-width: clamp(1680px, 85vw, 2440px);
+    --workspace-content-width: clamp(1600px, 85vw, 2440px);
   }
 }
