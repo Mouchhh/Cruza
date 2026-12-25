@@ -878,3 +878,12 @@ span.store { cursor: default; }
 [data-a-completer] { background: #FFF2A8; color: inherit; padding: 0 3px; border-radius: 3px; }
 .reading ul { padding-left: 1.2em; }
 .reading li { margin: 6px 0; }
+
+@media screen and (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+  :root {
+    --wrap: clamp(1360px, 70vw, 1680px);
+  }
+  .wrap.faq__grid, .offers.wrap {
+    max-width: 1360px;
+  }
+}

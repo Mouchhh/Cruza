@@ -294,3 +294,16 @@ button.primary,.button.secondary{min-height:40px;border-radius:7px;font-weight:5
  #stats-groups .text-button{font-size:10px}
  #report-actions button{font-size:11px}
 }
+
+@media screen and (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+  .shell main {
+    width: 100%;
+    max-width: clamp(1660px, 80vw, 2240px);
+    margin-inline: auto;
+    padding-inline: clamp(32px, 2vw, 64px);
+  }
+  #overviewCards, #project-panel {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+}

@@ -177,3 +177,10 @@ html.club-private-request:not(.club-authenticated) body #workspace-navigation {
     font-size: 9px !important;
   }
 }
+
+/* Give calendars and multi-column views more room on panoramic desktops. */
+@media screen and (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+  body.responsive-navigation {
+    --workspace-content-width: clamp(1680px, 85vw, 2440px);
+  }
+}
