@@ -229,8 +229,8 @@
       exerciseEnabled = true; exerciseEditorRefresh();
       notify('Schéma effacé. Touchez « Annuler » pour le retrouver.');
     };
-    // Fond et numéros : plus de choix (demande d'Hugo). Feuille vierge pour tout nouvel exercice, numéros toujours affichés.
     terrain.append(surface);
+    tools.prepend(terrain);
 
     layout.before(tools, helpRow);
     helpRow.append(finishPoly, selection);
@@ -606,8 +606,8 @@
       window.cruzaLabPendingArrow?.(null); window.cruzaLabPendingZone = null; window.cruzaLabZoneSelection = null;
       knownDrawings = (exerciseDraft?.drawings || []).length; knownObjects = exerciseDraft?.frames[0].objects.length || 0; exerciseFrame = 0;
       const editing = !!block?.custom?.title;
-      // Nouvel exercice : feuille vierge, numéros affichés.
-      if (!editing && exerciseDraft && !block?.custom?.board) { setLines(false); delete exerciseDraft.half; delete exerciseDraft.area; exerciseDraft.blank = true; delete exerciseDraft.showNumbers; exerciseEditorRefresh(); }
+      // Les nouveaux exercices commencent sur un terrain entier.
+      if (!editing && exerciseDraft && !block?.custom?.board) { setLines(true); delete exerciseDraft.half; delete exerciseDraft.area; delete exerciseDraft.blank; delete exerciseDraft.showNumbers; exerciseEditorRefresh(); }
       const title = form.querySelector('h2'); if (title) title.textContent = editing ? 'Modifier mon exercice' : 'Créer mon exercice';
       extra.open = false;
       pick('select'); paintThemes(); goStep(editing ? 3 : 2);

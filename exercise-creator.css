@@ -533,3 +533,19 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
  #custom-training-form.cruza-creator .creator-zone-cones,#custom-training-form.cruza-creator .creator-zone-dim{height:32px;padding:0 4px;gap:3px;font-size:12px}
  #custom-training-form.cruza-creator .creator-zone-dim input{width:38px}
 }
+
+#custom-training-form.cruza-creator .creator-tools > .creator-terrain {
+  flex: 0 0 auto;
+  padding: 4px 0;
+}
+#custom-training-form.cruza-creator .creator-tools .creator-surface {
+  gap: 4px;
+}
+#custom-training-form.cruza-creator .creator-tools .creator-seg {
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+#custom-training-form.cruza-creator .creator-tools .creator-seg-pic {
+  display: none;
+}
