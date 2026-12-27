@@ -18,6 +18,7 @@
     for (const [id, start] of entered) time.set(id, (time.get(id) || 0) + elapsed(match) - start);
     return {field, time};
   };
+  const actions = Object.entries({home:'But équipe',away:'But adverse',chance:'Occasion',danger:'Occasion adverse',yellow:'Carton jaune',red:'Carton rouge',sub:'Remplacement',note:'Note libre'});
   let dialog;
   function open(event, key) {
     if (dialog?.open || !workspaceNavigationCanLeave()) return;
@@ -65,23 +66,46 @@
     const feed = el('ol','match-direct-feed');
     function eventForm(kind, label) {
       if (match.events.length >= 100) {status.textContent = 'Le fil du match a atteint 100 actions.';return;}
+      const at = elapsed(match);
       const {field} = roster(match);
-      form.replaceChildren(el('strong','',label));
-      const choice = (caption, players) => {
+      const onField = match.players.filter(p=>field.has(p.id));
+      form.replaceChildren(el('strong','',clock(at)+' · '+label));
+      const choice = (caption, players, optional=false) => {
         const wrap = el('label','',caption), select = el('select');
-        select.append(...players.map(player => new Option(player.name,player.id)));
+        select.append(new Option(optional?'Non précisé':'Choisir un joueur',''),
+          ...players.map(p=>new Option([p.number,p.name].filter(Boolean).join(' · '),p.id)));
+        select.required = !optional;
         wrap.append(select); form.append(wrap); return select;
       };
-      const player = kind === 'away' ? null : choice(kind === 'sub' ? 'Joueur sortant' : 'Joueur',match.players.filter(p=>field.has(p.id)));
-      const entrant = kind === 'sub' ? choice('Joueur entrant',match.players.filter(p=>!field.has(p.id))) : null;
-      form.append(button('Annuler',()=>form.hidden=true),button('Confirmer',()=>{
-        if (player && !player.value || entrant && !entrant.value) return;
-        change({...match,events:[...match.events,{kind,player:player?.value,entrant:entrant?.value,at:elapsed(match)}]});
-        form.hidden = true;
-      },'primary'));
-      form.hidden = false;
+      const player = ['away','danger','note'].includes(kind) ? null :
+        choice(kind==='sub'?'Sortant':kind==='home'?'Buteur':'Joueur',onField,kind==='chance');
+      const entrant = kind==='sub' ? choice('Entrant',match.players.filter(p=>!field.has(p.id))) : null;
+      const assist = kind==='home' ? choice('Passe décisive (facultatif)',onField,true) : null;
+      if (assist) player.onchange = () => {
+        if (assist.value===player.value) assist.value='';
+        for (const opt of assist.options) opt.disabled=!!opt.value && opt.value===player.value;
+      };
+      const detail = el('input');
+      detail.maxLength=180;
+      detail.placeholder='Ex. Pressing efficace côté droit';
+      detail.required=kind==='note';
+      const wrap=el('label','',detail.required?'Observation':'Détail (facultatif)');
+      wrap.append(detail);
+      const closeForm=()=>{form.hidden=true;controls.hidden=false;};
+      const submit=button('Confirmer',null,'primary');
+      submit.type='submit';
+      form.append(wrap,submit,button('Annuler',closeForm));
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (detail.required && !detail.value.trim()) return detail.focus();
+        const action={kind,at,player:player?.value,entrant:entrant?.value,assist:assist?.value,detail:detail.value.trim()};
+        change({...match,events:[...match.events,action]});
+        if (match.events.at(-1)===action) closeForm();
+      };
+      controls.hidden=true;
+      form.hidden=false;
+      dialog.scrollTop=0;
     }
-    const actions = Object.entries({home:'But équipe',away:'But adverse',yellow:'Carton jaune',red:'Carton rouge',sub:'Remplacement'});
     const name = id => match.players.find(player=>player.id===id)?.name || '';
     function paint() {
       const done = match.phase === 3, breakTime = match.phase === 0;
@@ -102,19 +126,26 @@
           for (const [kind,label] of actions) {
             const b = button(label,()=>eventForm(kind,label));
             if (kind==='sub') b.disabled = roster(match).field.size === match.players.length;
-            controls.append(b);
+            b.dataset.action=kind;controls.append(b);
           }
-          if (match.phase===1) controls.append(button('Mi-temps',()=>{form.hidden=true;change({...match,phase:0,halfFor:score(match,'home'),halfAgainst:score(match,'away'),elapsed:elapsed(match),started:null});}));
+          if (match.phase===1) controls.append(button('Mi-temps',()=>{form.hidden=true;change({...match,phase:0,halfCount:match.events.length,halfFor:score(match,'home'),halfAgainst:score(match,'away'),elapsed:elapsed(match),started:null});}));
         }
         if (started) controls.append(button('Terminer',()=>{
           if (confirm('Terminer ce match ?')) {form.hidden=true;change({...match,phase:3,elapsed:elapsed(match),started:null});}
         }));
-        if (match.events.length) controls.append(button('Annuler la dernière action',()=>{
-          form.hidden=true;change({...match,events:match.events.slice(0,-1)});
+        if (!breakTime && match.events.length) controls.append(button('Annuler la dernière action',()=>{
+          const events=match.events.slice(0,-1);
+          const next={...match,events};
+          if (match.phase===2 && match.halfCount>events.length) {
+            next.halfCount=events.length;
+            next.halfFor=score(next,'home');
+            next.halfAgainst=score(next,'away');
+          }
+          change(next);
         }));
       }
       feed.replaceChildren(...match.events.slice().reverse().map(e=>el('li','',
-        [clock(e.at),actions.find(([kind])=>kind===e.kind)?.[1],name(e.player),e.entrant?'→ '+name(e.entrant):''].filter(Boolean).join(' · ')
+        [clock(e.at),actions.find(([kind])=>kind===e.kind)?.[1],name(e.player),e.entrant?'→ '+name(e.entrant):'',e.assist?'Passe de '+name(e.assist):'',e.detail].filter(Boolean).join(' · ')
       )));
     }
     form.hidden = true;
@@ -146,9 +177,12 @@
       }));
     }
     if(!next.events.length){
-      const types = {home:'But pour',away:'But contre',yellow:'Carton',red:'Carton',sub:'Changement'};
+      const linked = id => match.players.find(p=>p.id===id)?.squadPlayerId;
+      const types = {chance:'Occasion',danger:'Occasion',note:'Autre',home:'But pour',away:'But contre',yellow:'Carton',red:'Carton',sub:'Changement'};
       next.events=match.events.slice(0,100).map(e=>({
-        minute:String(Math.min(180,Math.floor(e.at / 60000))),type:types[e.kind],detail:'',
+        minute:String(Math.min(180,Math.floor(e.at / 60000))),type:types[e.kind],detail:[e.kind==='danger'?'Occasion adverse':'',e.detail].filter(Boolean).join(' · '),
+        playerId:linked(e.player),secondPlayerId:linked(e.entrant),assisterId:linked(e.assist),
+        assisterName:match.players.find(p=>p.id===e.assist)?.name,
         playerName:match.players.find(p=>p.id===e.player)?.name,
         secondPlayerName:match.players.find(p=>p.id===e.entrant)?.name,
         ...(e.kind==='red'||e.kind==='yellow'?{card:e.kind}:{}),
@@ -160,6 +194,7 @@
           ? match.players.find(p=>p.name===player.name):null);
       if (!live) continue;
       fill(player,'minutes',minutes(time.get(live.id)||0));
+      fill(player,'assists',String(match.events.filter(e=>e.kind==='home'&&e.assist===live.id).length));
       for (const [field,kind] of [['goals','home'],['yellowCards','yellow'],['redCards','red']])
         fill(player,field,String(match.events.filter(e=>e.kind===kind&&e.player===live.id).length));
     }
