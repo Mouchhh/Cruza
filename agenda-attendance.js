@@ -4,8 +4,34 @@ function trainingStoreAttendance(rows,source,validate=false){
  const record={version:1,source,date:currentTraining.date,time:currentTraining.time,validatedAt:validate?new Date().toISOString():'',rows:structuredClone(rows)};if(!trainingAttendanceValid(record)){notify('Vérifiez les réponses et les noms des participants.');return false;}
  const count=trainingAttendanceCounts(rows),present=rows.filter(r=>r.included&&r.status==='present'),normal=s=>s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
  if(validate&&(count.players<2||count.players>80||count.keepers>Math.min(12,count.players-2)||present.some(r=>normal(r.name).length<2)||new Set(present.map(r=>normal(r.name))).size!==present.length)){notify('Vérifiez les présents : noms distincts, au moins deux joueurs de champ, 80 joueurs et 12 gardiens maximum.');return false;}
- const before=currentTraining,next=structuredClone(currentTraining);next.attendance=record;if(validate){next.players=count.players;next.keepers=count.keepers;}currentTraining=next;
- if(!saveTrainingDraft()){currentTraining=before;notify('Présences non enregistrées : l’effectif précédent est conservé.');return false;}
+ const before=currentTraining;
+ let next=structuredClone(before);
+ next.attendance=record;
+ if(validate){
+  next.players=count.players;
+  next.keepers=count.keepers;
+  next.coach=activeCoach.name;
+  try { if(typeof trainingAgendaPrepareSave==='function')next=trainingAgendaPrepareSave(next); }
+  catch(error){notify(error.message);return false;}
+ }
+ currentTraining=next;
+ if(!saveTrainingDraft()){currentTraining=before;notify('Les présences n’ont pas pu être enregistrées.');return false;}
+ if(validate){
+  const library=[structuredClone(next),...trainingLibrary.filter(session=>session.id!==next.id)];
+  try { coachStorageSet('vestiaire-training-library',JSON.stringify(library)); }
+  catch(error){
+   currentTraining=before;
+   saveTrainingDraft();
+   notify('Le pointage n’a pas pu être enregistré dans les séances. Réessayez.');
+   return false;
+  }
+  trainingLibrary=library;
+  renderTrainingLibrary();
+  renderCoachAgenda();
+  if(typeof playerStatsRefresh==='function')playerStatsRefresh();
+  document.dispatchEvent(new Event('training-library-updated'));
+  document.dispatchEvent(new CustomEvent('attendance-saved',{detail:{latest:{date:next.date,time:next.time}}}));
+ }
  syncTrainingForm();renderTrainingBlocks();renderTrainingCatalogue();return true;
 }
 function trainingApplyAttendance(rows,source='manual'){return trainingStoreAttendance(rows,source,true);}
@@ -23,7 +49,7 @@ function trainingOpenAttendance(){
  function render(){list.replaceChildren();for(const row of rows){const line=el('div','report-panel'),who=el('strong','',row.name),response=el('select'),keeper=el('input'),included=el('input');response.setAttribute('aria-label','Réponse de '+row.name);for(const [value,label]of [['uncertain','Sans réponse / à confirmer'],['present','Présent'],['absent','Absent'],['injured','Blessé'],['other','Autre motif']])response.append(new Option(label,value));response.value=row.status;response.onchange=()=>edit(row,'status',response.value);keeper.type=included.type='checkbox';keeper.checked=row.keeper;included.checked=row.included;const k=el('label'),i=el('label');keeper.setAttribute('aria-label','Gardien · '+row.name);included.setAttribute('aria-label','Retenir comme joueur · '+row.name);k.append(keeper,document.createTextNode('Gardien'));i.append(included,document.createTextNode('Inclure'));keeper.onchange=()=>edit(row,'keeper',keeper.checked);included.onchange=()=>edit(row,'included',included.checked);line.classList.add('attendance-row');line.append(who,response,k,i);list.append(line);}counts();}
  add.onclick=()=>{if(!name.value.trim()||rows.length>=100)return;rows.push({id:crypto.randomUUID(),name:name.value.trim(),status:'uncertain',keeper:false,included:true});name.value='';confirmed.checked=false;render();};confirmed.onchange=counts;
  save.onclick=()=>{if(!unchanged()){status.textContent='Le rendez-vous a changé : fermez et rouvrez les présences.';return;}if(trainingStoreAttendance(rows,'manual',false)){savedRows=JSON.stringify(rows);status.textContent='Réponses enregistrées. L’effectif reste inchangé tant qu’il n’est pas validé.';}};
- apply.onclick=()=>{if(!unchanged()){status.textContent='Le rendez-vous a changé : fermez et rouvrez les présences.';return;}if(!confirmed.checked)return;if(trainingApplyAttendance(rows)){dialog.close();notify('Effectif validé. Vérifiez les adaptations et enregistrez la séance pour la partager.');}else status.textContent='Validation non enregistrée : vérifiez les noms, les gardiens et le stockage.';};
+ apply.onclick=()=>{if(!unchanged()){status.textContent='Le rendez-vous a changé : fermez et rouvrez les présences.';return;}if(!confirmed.checked)return;if(trainingApplyAttendance(rows)){dialog.close();notify('Pointage enregistré. Les présences remontent dans l’effectif et le bilan.');}else status.textContent='Validation non enregistrée : vérifiez les noms, les gardiens et le stockage.';};
  document.body.append(dialog);dialog.addEventListener('cancel',event=>{if(!mayClose())event.preventDefault();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});render();dialog.showModal();
 }
 document.addEventListener('DOMContentLoaded',()=>{
