@@ -33,3 +33,18 @@ dialog.match-direct{background:#f5f7fb;font:15px/1.35 system-ui,sans-serif;overf
 .match-direct button:active{background:#dae6fa;color:#102655}
 .match-direct .match-direct-feed{list-style:none;padding:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .match-direct .match-direct-feed li{padding:12px;background:white;border-color:#e1e6ef}
+body .live-nudge{position:fixed;z-index:9999;bottom:max(16px,env(safe-area-inset-bottom));right:12px;width:min(380px,100% - 24px);box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:8px;padding:20px;border-radius:20px;background:#10234d;color:white;box-shadow:0 12px 45px #06183d44;font:15px system-ui}
+.live-nudge :is(small,strong,p){grid-column:1/-1;color:white;margin:0;overflow-wrap:anywhere}
+.live-nudge small{color:#ff998d;font-weight:800;letter-spacing:2px}
+.live-nudge strong{font-size:21px}
+.live-nudge p{margin-bottom:8px;color:#d4def2}
+body .live-nudge button{font:700 15px system-ui;color:white;background:#233963;border:none;padding:12px;border-radius:12px;min-height:48px}
+body .live-nudge button.primary{background:#fff0d4;color:#10234d}
+dialog.invite-box{box-sizing:border-box;width:min(560px,96vw);max-height:92dvh;background:#f5f7fb;color:#112950;border:none;border-radius:20px;padding:18px;font:15px system-ui}
+.invite-box::backdrop{background:#08183d99}
+.invite-box :is(button,input,select){background:white;border:1px solid #d5deef;border-radius:10px;padding:10px;color:#112950;font:600 14px system-ui;min-height:44px}
+.invite-box :is(input,select){display:block;width:100%;box-sizing:border-box;margin:6px 0}
+.invite-box button{background:#10234d;color:white}
+.invite-box section{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #d5deef;padding:12px 0}
+.invite-box section div{flex:1;min-width:120px}
+.invite-box small{display:block}

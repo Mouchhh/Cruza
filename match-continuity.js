@@ -155,6 +155,7 @@
       button('Voir dans l’agenda',()=>workspaceNavigation.run('view-coach-agenda',()=>{workspaceFlows.agenda.go(1);agendaCalendarGoToWeek(e.date);}));
       if(kind==='causerie'){
         button('Bilan de ce match',()=>openEvent('report',eventKey(e)));
+        button('Convocations',()=>window.openCruzaInvites(e));
         window.matchDirect?.addButton(controls,e,eventKey(e));
       }
       else if(sourceFor(e))button('Revoir la causerie',()=>openEvent('causerie',eventKey(e)));

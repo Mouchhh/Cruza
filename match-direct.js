@@ -215,29 +215,71 @@
     button.onclick = ()=>open(event,key);
     host.append(button);
   }
+  let afterTalk;
+  const dismissed = new Set();
   function reminder() {
-    const home = $('club-home');
-    const now = homeClubNow();
-    const events = matchContinuity.events();
-    const inProgress = events.find(event=>{
-      try {const saved=read(matchContinuity.eventKey(event));return saved && saved.phase!==3;} catch {return false;}
-    });
-    const upcoming = inProgress || events.map(event=>({event,start:Date.parse(event.date+'T'+event.time+':00Z')/60000}))
-      .filter(({start})=>start>=now.minutes-15&&start<=now.minutes+45)
-      .sort((a,b)=>Math.abs(a.start-now.minutes)-Math.abs(b.start-now.minutes))[0]?.event;
-    const existing = $('match-direct-reminder');
-    const key = upcoming&&matchContinuity.eventKey(upcoming);
-    const stamp = key&&JSON.stringify([activeCoach.id,activeCoachTeam.id,key,upcoming.date,upcoming.time,upcoming.location,upcoming.title,Boolean(inProgress)]);
-    if (existing?.dataset.match===stamp)return;
-    existing?.remove();
-    if (!key || !home)return;
-    const card = el('section','match-direct-reminder');
-    card.id = 'match-direct-reminder';
-    card.dataset.match = stamp;
-    card.append(el('strong','',inProgress?'Direct à reprendre':'Coup d’envoi · '+upcoming.time),el('p','',[upcoming.title,upcoming.location].filter(Boolean).join(' · ')));
-    addButton(card,upcoming,key);
-    home.prepend(card);
+    const home = $('club-home'), old = $('match-direct-alert');
+    if (!home || !clubNetworkBound()) {
+      old?.remove(); $('match-direct-reminder')?.remove(); afterTalk=null; return;
+    }
+    const now = homeClubNow().minutes;
+    const rows = matchContinuity.events().map(event=>{
+      const key=matchContinuity.eventKey(event);
+      const delta=Date.parse(event.date+'T'+event.time+':00Z')/60000-now;
+      try {return {event,key,delta,saved:read(key)};} catch {return null;}
+    }).filter(r=>r && r.key && r.saved?.phase!==3)
+      .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta));
+    const near=rows.find(r=>r.delta>=-15 && r.delta<=45);
+    const current=near || rows.find(r=>r.saved);
+    const existing=$('match-direct-reminder');
+    const stamp=current && JSON.stringify([activeCoach.id,activeCoachTeam.id,current.key,current.event.title,current.event.time,current.event.location,!!current.saved]);
+    if (existing?.dataset.match!==stamp) {
+      existing?.remove();
+      if(current){
+        const {event,key,saved}=current;
+        const card=el('section','match-direct-reminder');
+        card.id='match-direct-reminder'; card.dataset.match=stamp;
+        card.append(el('strong','',saved?'Direct à reprendre':'Coup d’envoi · '+event.time),el('p','',[event.title,event.location].filter(Boolean).join(' · ')));
+        addButton(card,event,key);home.prepend(card);
+      }
+    }
+    const talk=rows.find(r=>r.key===afterTalk && !r.saved && r.delta>=-15);
+    const target=talk || rows.find(r=>!r.saved && r.delta>=-15 && r.delta<=10);
+    if(!target || dialog?.open){old?.remove();return;}
+    const {event,key,delta}=target;
+    const token=JSON.stringify([activeCoach.id,activeCoachTeam.id,key,event.date,event.time,talk?'talk':delta>0?'soon':'now']);
+    if(dismissed.has(token)){old?.remove();return;}
+    const title=talk?'Causerie enregistrée':delta>0?'Coup d’envoi dans '+delta+' min':'Prêt pour le coup d’envoi ?';
+    if(old?.dataset.token===token){old.querySelector('strong').textContent=title;return;}
+    old?.remove();
+    const card=el('aside','live-nudge');
+    card.id='match-direct-alert';card.dataset.token=token;
+    card.setAttribute('aria-label','Rappel du direct');
+    const heading=el('strong','',title);
+    heading.setAttribute('role','status');
+    card.append(el('small','','●  LIVE MATCH'),heading,el('p','',[event.title,event.date!==homeClubNow().day?event.date.split('-').reverse().join('/'):'',event.time].filter(Boolean).join(' · ')));
+    addButton(card,event,key);
+    const launch=card.querySelector('button');
+    launch.onclick=()=>{
+      if(!clubNetworkBound() || card!==$('match-direct-alert'))return;
+      reminder();
+      if(!card.isConnected)return;
+      open(event,key);
+      if(dialog?.open){afterTalk=null;dismissed.add(token);card.remove();}
+    };
+    const later=el('button','','Plus tard');
+    later.onclick=()=>{dismissed.add(token);afterTalk=null;card.remove();};
+    card.append(later);document.body.append(card);
   }
+  document.addEventListener('document-completed',({detail:d})=>{
+    if(d?.kind!=='causerie'||!d.id||d.coachId!==activeCoach.id||d.teamId!==activeCoachTeam.id)return;
+    const board=saves.find(s=>s.state.documentId===d.id)?.state;
+    const event=board && matchContinuity.findEvent('causerie',board);
+    if(event){afterTalk=matchContinuity.eventKey(event);reminder();}
+  });
+  document.addEventListener('club-binding-changed',()=>{
+    afterTalk=null;dismissed.clear();$('match-direct-alert')?.remove();$('match-direct-reminder')?.remove();
+  });
   window.matchDirect = { addButton, reminder };
   document.addEventListener('DOMContentLoaded',()=>{
     document.addEventListener('club-session-ready',reminder);

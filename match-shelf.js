@@ -109,7 +109,10 @@ document.addEventListener("DOMContentLoaded", () => {
   loose.onclick = () => {
     if (startBlankMatch() !== false) showEditor();
   };
-  panel.append(banner, title, chips, count, list, loose);
+  const invites=el("button","primary","Convocations");
+  invites.type="button";
+  invites.onclick=()=>window.openCruzaInvites();
+  panel.append(banner,invites,title,chips,count,list,loose);
   flow.before(panel);
 
   function paintBanner() {

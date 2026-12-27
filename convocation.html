@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Ma convocation · Cruza</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4fa;color:#10234d;font:16px system-ui}header{background:#10234d;color:white;padding:22px;font-size:30px;font-weight:900;letter-spacing:-2px}span{color:#ff594e}main{max-width:480px;margin:auto;padding:20px}form{background:white;border-radius:20px;padding:20px}h1{font-size:24px;margin-top:0}strong{display:block;background:#fff0d4;padding:15px;border-radius:14px;overflow-wrap:anywhere}select,input,button{display:block;width:100%;margin:7px 0 16px;border:1px solid #d5deef;border-radius:12px;padding:13px;font:inherit;color:inherit;background:white}button{background:#10234d;color:white;font-weight:700}small{color:#546583}
+</style>
+<header>cruza<span>.</span></header><main><p id="status" role="status">Ouverture…</p>
+<form hidden><h1></h1><p id="date"></p><strong></strong><p>Je réponds en tant que</p>
+<select aria-label="Profil" id="actor"><option value="parent">Parent</option><option value="player">Joueur</option></select>
+<label>Présence<select id="reply" required><option value="">Choisir</option><option value="yes">Présent</option><option value="no">Absent</option><option value="maybe">À confirmer</option></select></label>
+<label hidden>Transport<select id="travel"><option value="own">Autonome</option><option value="drive">Je propose des places</option><option value="ride">Besoin d’une place</option></select></label>
+<label hidden>Places supplémentaires<input id="seats" type="number" inputmode="numeric" min="1" max="20" required value="1"></label>
+<button>Transmettre au coach</button><small>Lien personnel. Toute personne disposant de ce lien peut modifier cette réponse.</small></form></main>
+<script src="club-cloud-config.js"></script><script>
+const get=id=>document.getElementById(id),form=document.querySelector('form'),statusLine=get('status'),token=location.hash.slice(1);
+let row;
+function update(){
+ const show=get('reply').value==='yes'&&row.kind==='match';
+ get('travel').parentElement.hidden=!show;
+ get('seats').disabled=get('seats').parentElement.hidden=!show||get('travel').value!=='drive';
+}
+form.onchange=update;
+const fmt=t=>new Date(t).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'medium',timeStyle:'short'});
+async function send(save){
+ const button=form.querySelector('button');button.disabled=true;
+ try{
+  const args={token};
+  if(save)Object.assign(args,{reply:get('reply').value,actor:get('actor').value,transport:get('travel').value,capacity:get('seats').disabled?0:Number(get('seats').value),expected:row.meeting,expected_start:row.starts,expected_place:row.place});
+  const res=await fetch(CLUB_CLOUD_CONFIG.url+'/rest/v1/rpc/cruza_invite',{method:'POST',headers:{apikey:CLUB_CLOUD_CONFIG.publishableKey,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(args)});
+  if(!res.ok)throw Error();
+  row=await res.json();
+  if(!row){form.hidden=true;statusLine.textContent='Ce lien est invalide ou expiré. Contactez votre coach.';return;}
+  form.hidden=false;
+  form.querySelector('h1').textContent=row.title;
+  get('date').textContent=(row.kind==='match'?'Coup d’envoi':'Séance')+' · '+fmt(row.starts);
+  form.querySelector('strong').textContent='Rendez-vous · '+fmt(row.meeting)+' · '+row.place;
+  get('actor').value=row.respondent||'parent';get('reply').value=row.answer||'';get('travel').value=row.travel||'own';get('seats').value=row.seats||1;
+  update();statusLine.textContent=save?'Réponse transmise au coach.':row.answer?'Réponse modifiable':'Votre réponse est attendue';
+ }catch{statusLine.textContent='Connexion ou informations modifiées. Rechargez la page pour vérifier votre réponse.';}
+ finally{button.disabled=false;if(save)statusLine.scrollIntoView();}
+}
+form.onsubmit=e=>{e.preventDefault();send(true);};send(false);
+</script></html>
