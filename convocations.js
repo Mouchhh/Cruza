@@ -16,7 +16,7 @@
    const title=el('h2','','Convocations');
    const pick=el('select');pick.setAttribute('aria-label','Match ou séance');
    const matches=event?[event]:matchContinuity.events().filter(e=>e.date>=homeClubNow().day);
-   const options=[...matches.map(e=>({...e,kind:'match',key:matchContinuity.eventKey(e)})),...trainingLibrary.filter(s=>trainingValid(s)&&s.date>=homeClubNow().day).map(s=>({...s,kind:'training',key:'training:'+s.id,title:s.title||'Entraînement'}))];
+   const options=[...matches.map(e=>({...e,kind:'match',key:matchContinuity.eventKey(e)})),...trainingLibrary.filter(s=>trainingValid(s)&&!s.libraryOnly&&playerStatsOwns(s)&&s.date>=homeClubNow().day).map(s=>({...s,kind:'training',key:'training:'+s.id,title:s.title||'Entraînement'}))];
    if(!options.length)return notify('Ajoutez un match ou une séance dans votre agenda.');
    options.forEach((s,i)=>pick.add(new Option(s.date.split('-').reverse().join('/')+' · '+s.time+' · '+s.title,i)));
    const time=el('input'),place=el('input');

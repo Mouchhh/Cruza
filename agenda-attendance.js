@@ -45,12 +45,30 @@ function trainingOpenAttendance(){
  const totals=el('p','completion-status'),list=el('div'),actions=el('div','report-actions'),name=el('input'),add=el('button','export','Ajouter un joueur'),confirmLabel=el('label','report-field'),confirmed=el('input'),save=el('button','export','Enregistrer les réponses'),apply=el('button','primary','Valider l’effectif'),status=el('p','hint');totals.setAttribute('role','status');name.placeholder='Prénom et nom';name.maxLength=100;name.setAttribute('aria-label','Nom du joueur à ajouter');add.type=save.type=apply.type='button';confirmed.type='checkbox';confirmed.id='training-attendance-confirm';confirmLabel.append(confirmed,document.createTextNode('J’ai vérifié les noms, les réponses et les gardiens.'));actions.append(name,add);dialog.append(totals,list,actions,confirmLabel,save,apply,status);
  const unchanged=()=>identity===JSON.stringify([activeCoach.id,currentTraining.id,currentTraining.date,currentTraining.time]);
  function counts(){const c=trainingAttendanceCounts(rows);totals.textContent=c.players+' présents dont '+c.keepers+' G · '+c.absent+' absents · '+c.unknown+' sans réponse / à confirmer';apply.disabled=!confirmed.checked||c.players<2||c.players>80||c.keepers>Math.min(12,c.players-2);}
- function edit(row,key,value){row[key]=value;confirmed.checked=false;counts();}
+ const touched=new Set();
+ function edit(row,key,value){touched.add(row);row[key]=value;confirmed.checked=false;counts();}
  function render(){list.replaceChildren();for(const row of rows){const line=el('div','report-panel'),who=el('strong','',row.name),response=el('select'),keeper=el('input'),included=el('input');response.setAttribute('aria-label','Réponse de '+row.name);for(const [value,label]of [['uncertain','Sans réponse / à confirmer'],['present','Présent'],['absent','Absent'],['injured','Blessé'],['other','Autre motif']])response.append(new Option(label,value));response.value=row.status;response.onchange=()=>edit(row,'status',response.value);keeper.type=included.type='checkbox';keeper.checked=row.keeper;included.checked=row.included;const k=el('label'),i=el('label');keeper.setAttribute('aria-label','Gardien · '+row.name);included.setAttribute('aria-label','Retenir comme joueur · '+row.name);k.append(keeper,document.createTextNode('Gardien'));i.append(included,document.createTextNode('Inclure'));keeper.onchange=()=>edit(row,'keeper',keeper.checked);included.onchange=()=>edit(row,'included',included.checked);line.classList.add('attendance-row');line.append(who,response,k,i);list.append(line);}counts();}
  add.onclick=()=>{if(!name.value.trim()||rows.length>=100)return;rows.push({id:crypto.randomUUID(),name:name.value.trim(),status:'uncertain',keeper:false,included:true});name.value='';confirmed.checked=false;render();};confirmed.onchange=counts;
  save.onclick=()=>{if(!unchanged()){status.textContent='Le rendez-vous a changé : fermez et rouvrez les présences.';return;}if(trainingStoreAttendance(rows,'manual',false)){savedRows=JSON.stringify(rows);status.textContent='Réponses enregistrées. L’effectif reste inchangé tant qu’il n’est pas validé.';}};
  apply.onclick=()=>{if(!unchanged()){status.textContent='Le rendez-vous a changé : fermez et rouvrez les présences.';return;}if(!confirmed.checked)return;if(trainingApplyAttendance(rows)){dialog.close();notify('Pointage enregistré. Les présences remontent dans l’effectif et le bilan.');}else status.textContent='Validation non enregistrée : vérifiez les noms, les gardiens et le stockage.';};
  document.body.append(dialog);dialog.addEventListener('cancel',event=>{if(!mayClose())event.preventDefault();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});render();dialog.showModal();
+ if(!old?.validatedAt && window.cruzaInviteStats){
+   const initial=savedRows;
+   cruzaInviteStats.proposed(currentTraining).then(answers=>{
+     if(!dialog.open || !unchanged() || confirmed.checked || savedRows!==initial || currentTraining.attendance!==old)return;
+     let count=0;
+     for(const row of rows){
+       const answer=answers.get(row.squadPlayerId||row.id);
+       if(!answer || touched.has(row) || !row.included || row.status!=='uncertain' || row.pointedAt)continue;
+       row.status=answer;count++;
+     }
+     if(count){
+       render();
+       status.textContent=count+' réponses des familles préremplies. Vérifiez les présences réelles avant de valider.';
+     }
+   }).catch(()=>{if(dialog.open)status.textContent='Réponses des familles indisponibles. Pointage manuel possible.';});
+ }
+
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const filters=document.querySelector('.coach-agenda-filters');for(const [id,label,type]of [['week','Un jour de la semaine','date'],['category','Catégorie','select'],['author','Éducateur de la fiche','select']]){const wrap=el('label','',label),input=el(type==='select'?'select':'input');input.id='coach-agenda-'+id;input.setAttribute('aria-label',label);if(type!=='select')input.type=type;wrap.append(input);filters.append(wrap);input.onchange=()=>{if(id==='week'&&input.value)$('coach-agenda-month').value='';renderCoachAgenda();};}

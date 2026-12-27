@@ -70,6 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
     recapRows.append(label);
   }
   step0.append(recap);
+  const pointage = el('button','export','Présences de la séance');
+  pointage.id='attendance-quick';
+  pointage.type='button';
+  pointage.onclick=()=>trainingOpenAttendance();
+  recap.prepend(pointage);
 
   // Le reste de l'ancien écran (âge, niveau, contexte, intensité, notes, outils) reste dans la page pour le moteur,
   // mais n'est plus montré : ces réglages ont des valeurs par défaut et n'aidaient pas l'éduc (retour de Hugo).

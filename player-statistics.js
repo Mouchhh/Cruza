@@ -525,6 +525,7 @@ function playerStatsPaintDetail() {
   const label = el("label", "report-field", "Saison");
   label.append(season);
   dialog.append(label);
+  window.cruzaInviteStats?.profile(dialog,player.id,snapshot.year);
   if (stats.discipline?.alert) {
     const alert = el(
       "p",

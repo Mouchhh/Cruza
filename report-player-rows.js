@@ -158,6 +158,52 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         };
         bar.append(button);
+        const source = playerAttendanceSessions.sessionFor(event);
+        if (!source || !window.cruzaInviteStats || source.attendance?.validatedAt) continue;
+        const baseline = JSON.stringify(source), owner = activeCoach.id + ':' + activeCoachTeam.id;
+        const report = currentReport.id;
+        const current = () => bar.isConnected && report === currentReport.id && owner === activeCoach.id + ':' + activeCoachTeam.id;
+        cruzaInviteStats.proposed(source).then(answers => {
+          if (!current() || !answers.size) return;
+          const players = squadPlayers().filter(p => {
+            const row = source.attendance?.rows.find(r => (r.squadPlayerId || r.id) === p.id);
+            return answers.has(p.id) && (!row || (row.included && !row.pointedAt && row.status === 'uncertain'));
+          });
+          if (!players.length) return;
+          const review = el('button','primary','Vérifier les réponses · '+day+' '+event.time+' ('+players.length+')');
+          review.type = 'button';
+          review.onclick = () => {
+            const dialog = el('dialog','completion-dialog');
+            dialog.append(el('h3','','Présences réelles · '+day+' '+event.time),
+              el('p','hint','Réponses annoncées par les familles. Corrigez les écarts avant de valider.'));
+            const fields = players.map(p => {
+              const label = el('label','report-field',p.name), field = el('select');
+              for(const [v,t] of [['present','Présent'],['absent','Absent'],['injured','Blessé'],['other','Autre'],['uncertain','Ne pas pointer']])
+                field.add(new Option(t,v));
+              field.value = answers.get(p.id);
+              label.append(field);dialog.append(label);
+              return {id:p.id,field};
+            });
+            const save = el('button','primary','Valider le pointage'), cancel = el('button','export','Annuler'), feedback=el('p','hint');
+            cancel.onclick = () => dialog.close();
+            save.onclick = () => {
+              if(!current())return dialog.close();
+              const responses=fields.filter(x=>x.field.value!=='uncertain').map(x=>({playerId:x.id,status:x.field.value}));
+              if(!responses.length)return dialog.close();
+              try{
+                playerAttendanceSessions.commit({options,expectedOwner:owner,batches:[{key,baseline,responses}]});
+                for(const row of currentReport.players)if(responses.some(x=>x.playerId===playerStatsResolve(row)?.id))row.attendanceMode='auto';
+                dialog.close();reportAutosave();renderReportContent();
+              }catch(error){feedback.textContent=error.message;}
+            };
+            dialog.append(feedback,save,cancel);
+            const close=()=>dialog.close();
+            document.addEventListener('club-binding-changed',close);
+            dialog.onclose=()=>{document.removeEventListener('club-binding-changed',close);dialog.remove();};
+            document.body.append(dialog);dialog.showModal();
+          };
+          button.after(review);
+        }).catch(()=>{if(current())status.textContent='Réponses des familles indisponibles. Pointage manuel possible.';});
       }
       panel.querySelector('.report-row-period').after(bar);
     }
