@@ -1,0 +1,6 @@
+/* Animations : rond « suite du ballon » au bout de sa passe, et ballon plus facile à attraper au doigt. */
+#simple-pitch .cruza-ball-next{position:absolute;z-index:4;width:22px;height:22px;margin:0;padding:0;transform:translate(-50%,-50%);border:2px dashed #8fb6ff;border-radius:50%;background:#ffffffd9;box-shadow:0 0 0 3px #0f2f6b40;cursor:grab;touch-action:none;pointer-events:auto}
+#simple-pitch .cruza-ball-next::before{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border-radius:50%;background:#2855a2}
+#simple-pitch .cruza-ball-next::after{content:'';position:absolute;inset:-11px;border-radius:50%}
+#simple-pitch .cruza-ball-next:hover,#simple-pitch .cruza-ball-next:focus-visible{border-style:solid;outline:none;box-shadow:0 0 0 4px #8fb6ff80}
+#simple-pitch .simple-token.ball::after{content:'';position:absolute;inset:-6px;border-radius:50%}
