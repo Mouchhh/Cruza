@@ -554,3 +554,11 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
 #custom-training-form.cruza-creator .creator-player-size .creator-seg{min-width:56px;justify-content:center}
 /* Téléphone : la barre de la sélection tient sur une ligne qui défile au doigt (elle était coupée en deux lignes). */
 @media (max-width:700px){#custom-training-form.cruza-creator .creator-help-row .creator-selection{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%}#custom-training-form.cruza-creator .creator-help-row .creator-selection>*{flex:0 0 auto}#custom-training-form.cruza-creator .creator-help-row .creator-zone-tools{flex-wrap:nowrap}}
+/* Outil « Couleur » (retour du coach Julien) : 8 couleurs de joueurs, en ligne sous la tuile, au doigt. */
+.creator-tool-group:has(>.creator-shirts){position:relative}
+.creator-shirts{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:min(340px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;background:#fff;border:1px solid #c9d8ef;border-radius:12px;box-shadow:0 14px 34px #142d5033}
+.creator-shirts[hidden]{display:none}
+.creator-shirt{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 8px;border:1px solid #d4e0f0;border-radius:8px;background:#fff;color:#142d50;font:600 13px/1.1 inherit;cursor:pointer;text-align:left}
+.creator-shirt:hover{border-color:#9fb6da}
+.creator-shirt[aria-pressed=true]{border-color:#2855a2;box-shadow:0 0 0 2px #2855a2}
+.creator-shirt-dot{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1.5px #2f6b45,0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}

@@ -70,6 +70,8 @@
     return { x: r.x / 12, y: r.y / 7.5, xx: (r.x + r.w) / 12, yy: (r.y + r.h) / 7.5 };
   };
 
+  // Maillot clair (jaune, blanc, vert clair, turquoise) : numéro et contour bleu nuit pour rester lisible.
+  const lightShirt = (hex) => { const n = parseInt(String(hex).slice(1), 16); if (!Number.isFinite(n)) return false; const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 165; };
   const tokenColor = (o) => {
     const c = String(o.color || '').toLowerCase();
     return (DEFAULTS[o.type] || []).includes(c) || !/^#[0-9a-f]{6}$/.test(c) ? TEAM[o.type] : c;
@@ -93,8 +95,14 @@
       c.beginPath(); c.moveTo(x, y); c.lineTo(xx, yy); c.stroke(); c.restore(); return;
     }
     const head = 24 * Math.max(.6, k), ex = xx - (xx - x) / len * head * .6, ey = yy - (yy - y) / len * head * .6;
-    c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.setLineDash(s.dash);
-    c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+    c.save(); c.strokeStyle = s.color; c.lineWidth = s.width; c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash(s.dash);
+    c.beginPath(); c.moveTo(x, y);
+    if (kind === 'dribble') {
+      // Conduite de balle : trait ondulé, comme dans les animations (passe = droite, course = pointillés).
+      const run = Math.hypot(ex - x, ey - y), ux = (ex - x) / run, uy = (ey - y) / run, wave = 42 * Math.max(.6, k), amp = 8 * Math.max(.6, k);
+      for (let t = 4; t < run; t += 4) { const w = Math.sin((t / wave) * Math.PI * 2) * amp * Math.min(1, t / 12, (run - t) / 12); c.lineTo(x + ux * t - uy * w, y + uy * t + ux * w); }
+    }
+    c.lineTo(ex, ey); c.stroke();
     arrowHead(c, x, y, xx, yy, s.color, head); c.restore();
   }
   // Couleur choisie dans la palette du créateur ; sinon la couleur habituelle de l'objet.
@@ -105,7 +113,7 @@
   function drawLabToken(c, o, portrait = false) {
     const scale = o.scale || 1;
     if (['blue', 'red', 'keeper'].includes(o.type)) {
-      const color = tokenColor(o), dark = o.type === 'keeper' || color === '#ffffff', r = 25 * scale;
+      const color = tokenColor(o), dark = o.type === 'keeper' || lightShirt(color), r = 25 * scale;
       // Coach : carré arrondi (on le distingue d'un joueur d'un coup d'œil), même couleur au choix.
       if (o.role === 'coach') {
         c.save(); c.fillStyle = color; c.globalAlpha = .16; c.beginPath(); c.roundRect(-r - 11 * scale, -r - 11 * scale, (r + 11 * scale) * 2, (r + 11 * scale) * 2, 14 * scale); c.fill();
@@ -148,7 +156,7 @@
     const short = player && label.length <= 2, x = o.x * 12, y = o.y * 7.5, scale = o.scale || 1;
     upright(c, portrait, x, y, () => {
       if (short) {
-        const dark = o.type === 'keeper' || tokenColor(o) === '#ffffff';
+        const dark = o.type === 'keeper' || lightShirt(tokenColor(o));
         c.font = '700 ' + Math.round(25 * scale) + 'px system-ui, Arial, sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dark ? NAVY : '#fff'; c.fillText(label, 0, 1.5);
         return;

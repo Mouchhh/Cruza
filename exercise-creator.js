@@ -7,9 +7,9 @@
   const MOMENT = Object.fromEntries(AXES.map(([axis, moment]) => [axis, moment]));
   const PLACE = new Set(['blue', 'red', 'keeper', 'ball', 'cone', 'disc', 'goal', 'mini', 'pole', 'dummy', 'hurdle', 'ladder', 'hoop', 'bib']);
   const TOOLS = [
-    ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['neutral', 'Neutre'], ['green', 'Équipe 3'], ['keeper', 'Gardien'], ['coach', 'Coach'], ['ball', 'Ballon']]],
-    // Deux flèches seulement : la couleur se choisit ensuite (chaque coach garde son code).
-    ['Flèches', [['pass', 'Flèche'], ['run', 'Pointillé']]],
+    ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['color', 'Couleur'], ['keeper', 'Gardien'], ['coach', 'Coach'], ['ball', 'Ballon']]],
+    // Trois flèches : passe (pleine), course (pointillé), conduite (ondulée) ; la couleur se choisit ensuite.
+    ['Flèches', [['pass', 'Flèche'], ['run', 'Pointillé'], ['dribble', 'Conduite']]],
     ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zonePoly', 'Forme libre'], ['limit', 'Ligne']]],
     ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['coneLine', 'Rangée'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble'], ['text', 'Texte']]],
   ];
@@ -17,18 +17,22 @@
   const GROUP_COLORS = { Bouger: '#0d1b36', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
   // Couleurs proposées pour tout élément choisi (joueur, plot, coupelle, flèche, ligne, zone, texte).
   const PALETTE = [['Rouge', '#e5383b'], ['Orange', '#ff8a1f'], ['Jaune', '#ffd23f'], ['Bleu', '#1f5fe0'], ['Noir', '#111111']];
-  // Joueurs en plus (retour du coach Julien) : neutre, troisième équipe et coach. Ce sont des joueurs « bleus »
-  // d'une autre couleur (le coach porte en plus role: 'coach') : les schémas restent lisibles par les anciennes versions.
+  // Joueurs en plus (retour du coach Julien) : un seul outil « Couleur » ouvre 8 couleurs bien visibles sur le vert
+  // (neutres, 3e équipe, chasubles…), chacune numérotée à part ; plus le coach. Ce sont des joueurs « bleus » d'une
+  // autre couleur (le coach porte en plus role: 'coach') : les schémas restent lisibles par les anciennes versions.
+  const SHIRTS = [['orange', 'Orange', '#ff8a1f'], ['yellow', 'Jaune', '#ffd23f'], ['lime', 'Vert clair', '#8fd14f'], ['cyan', 'Turquoise', '#22c3e6'],
+    ['violet', 'Violet', '#8e44ec'], ['pink', 'Rose', '#ff4fa3'], ['white', 'Blanc', '#ffffff'], ['grey', 'Gris', '#7d8796']];
   const PLAYER_KINDS = {
-    neutral: { color: '#ff8a1f', name: 'un joueur neutre', title: 'Joueur neutre' },
-    green: { color: '#22a35a', name: 'un joueur de la 3e équipe', title: 'Joueur vert' },
+    ...Object.fromEntries(SHIRTS.map(([key, name, color]) => [key, { color, shirt: true, name: 'un joueur ' + name.toLowerCase(), title: 'Joueur ' + name.toLowerCase() }])),
+    // Déjà en ligne : « Neutre » (orange, ci-dessus) et « Équipe 3 » (vert foncé), gardés pour les schémas existants.
+    green: { color: '#22a35a', name: 'un joueur vert', title: 'Joueur vert' },
     coach: { color: '#142d50', role: 'coach', label: 'C', name: 'le coach', title: 'Coach' },
   };
   const kindOf = (o) => (o?.role === 'coach' ? 'coach' : o?.type !== 'blue' ? o?.type : Object.keys(PLAYER_KINDS).find((k) => k !== 'coach' && PLAYER_KINDS[k].color === String(o.color || '').toLowerCase()) || 'blue');
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
-  const DRAWING_NAMES = { pass: 'Flèche', run: 'Flèche pointillée', dribble: 'Flèche', shot: 'Flèche', limit: 'Ligne', text: 'Texte' };
-  const ARROW_NAMES = { pass: 'pleine', run: 'en pointillé', dribble: 'pleine', shot: 'pleine' };
+  const DRAWING_NAMES = { pass: 'Flèche', run: 'Flèche pointillée', dribble: 'Conduite', shot: 'Flèche', limit: 'Ligne', text: 'Texte' };
+  const ARROW_NAMES = { pass: 'pleine', run: 'en pointillé', dribble: 'ondulée (conduite de balle)', shot: 'pleine' };
 
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = $('custom-training-dialog'), form = $('custom-training-form');
@@ -42,7 +46,7 @@
 
     dialog.classList.add('cruza-creator-dialog');
 
-    let playerKind = null, pendingKind = null;
+    let playerKind = null, pendingKind = null, shirt = 'orange';
     let step = 2, subs = [], created = false, picked = null, drag = null, arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
     const undo = [];
 
@@ -51,7 +55,7 @@
     tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Outils du schéma');
     const toolButtons = new Map();
     function toolIcon(key) {
-      const kind = PLAYER_KINDS[key];
+      const kind = PLAYER_KINDS[key === 'color' ? shirt : key];
       if ((PLACE.has(key) || kind) && typeof cruzaDrawLabToken === 'function') {
         const icon = document.createElement('canvas'); icon.width = 96; icon.height = 72; icon.setAttribute('aria-hidden', 'true');
         const c = icon.getContext('2d'); c.translate(48, 36);
@@ -68,7 +72,7 @@
         select: '<path d="M7 4v16l4.5-4.5 3 6 2.2-1-3-6H20Z" fill="#0d1b36"/>',
         pass: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
         run: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
-        dribble: '<line x1="4" y1="20" x2="16" y2="8" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
+        dribble: '<path d="M4 20c1.6-3.4 4.6-1.2 6-4.4s4.4-1 6-4.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#111"/>',
         shot: '<line x1="4" y1="20" x2="16" y2="8" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4l-1.4 7.2-5.8-5.8Z" fill="#e5383b"/>',
         limit: '<line x1="4" y1="19" x2="20" y2="5" stroke="#1f6bff" stroke-width="2.4" stroke-dasharray="3.4 2.6"/><circle cx="4" cy="19" r="2" fill="#1f6bff"/><circle cx="20" cy="5" r="2" fill="#1f6bff"/><rect x="0" y="0" width="0" height="0" fill="none" stroke="#9fb3d1" stroke-width="1.2"/>',
         zone: '<rect x="3.5" y="5.5" width="17" height="13" fill="rgba(31,107,255,.1)" stroke="#1f6bff" stroke-width="1.8" stroke-dasharray="3 2.2"/>',
@@ -87,8 +91,30 @@
       b.append(toolIcon(key), el('span', 'creator-tool-label', label));
       // Retoucher l'outil en main le repose : on revient au déplacement (plus besoin d'un bouton « Déplacer »).
       b.onclick = () => pick(b.getAttribute('aria-pressed') === 'true' ? 'select' : key);
+      if (key === 'color') { b.onclick = () => openShirts(b); b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); }
       toolButtons.set(key, b); return b;
     }
+    // Palette « Couleur » : 8 couleurs ; la tuile prend la couleur choisie, qui reste pour les joueurs suivants.
+    const shirts = el('div', 'creator-shirts'); shirts.setAttribute('role', 'group'); shirts.setAttribute('aria-label', 'Couleur du joueur'); shirts.hidden = true;
+    for (const [key, name, color] of SHIRTS) {
+      const b = el('button', 'creator-shirt'); b.type = 'button'; b.dataset.shirt = key; b.style.setProperty('--c', color);
+      b.append(el('span', 'creator-shirt-dot'), el('span', '', name)); b.setAttribute('aria-label', 'Joueur ' + name.toLowerCase());
+      b.onclick = () => { shirt = key; closeShirts(); paintShirtTool(); pick(key); };
+      shirts.append(b);
+    }
+    function paintShirtTool() {
+      const b = toolButtons.get('color'); if (!b) return;
+      b.firstChild.replaceWith(toolIcon('color')); b.style.setProperty('--shirt', PLAYER_KINDS[shirt].color);
+      for (const x of shirts.children) x.setAttribute('aria-pressed', String(x.dataset.shirt === shirt));
+    }
+    function openShirts(button) {
+      if (!shirts.hidden) return closeShirts();
+      button.closest('.creator-tool-group').append(shirts); shirts.hidden = false; button.setAttribute('aria-expanded', 'true'); paintShirtTool();
+      shirts.querySelector('[aria-pressed="true"]')?.focus();
+    }
+    function closeShirts() { shirts.hidden = true; toolButtons.get('color')?.setAttribute('aria-expanded', 'false'); }
+    document.addEventListener('pointerdown', (event) => { if (!shirts.hidden && !shirts.contains(event.target) && !event.target.closest?.('[data-tool="color"]')) closeShirts(); }, true);
+    shirts.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); closeShirts(); toolButtons.get('color')?.focus(); } });
     for (const [name, list] of TOOLS) {
       const group = el('div', 'creator-tool-group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', name);
       group.style.setProperty('--g', GROUP_COLORS[name]); group.dataset.group = name;
@@ -116,11 +142,23 @@
       const b = el('button', 'creator-swatch'); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.dataset.color = hex; b.style.setProperty('--c', hex);
       b.onclick = () => paint(hex); swatches.append(b);
     }
+    // Pour un joueur : les couleurs de maillot en plus (bleu de l'équipe, puis les 8 de l'outil « Couleur »).
+    for (const [name, hex] of [['Bleu équipe', '#2855a2'], ...SHIRTS.map(([, n, c]) => [n, c])]) {
+      if (PALETTE.some(([, c]) => c === hex)) continue;
+      const b = el('button', 'creator-swatch creator-swatch-shirt'); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.dataset.color = hex; b.style.setProperty('--c', hex);
+      b.onclick = () => paint(hex); swatches.append(b);
+    }
     function paint(hex) {
       if (!exerciseDraft) return;
       const o = selected(), zone = picked ? null : window.cruzaLabZoneSelection;
       remember(); exercisePlayback++;
-      if (o) for (const f of exerciseDraft.frames) { const x = f.objects.find((y) => y.id === o.id); if (x) x.color = hex; }
+      // Un joueur qui change de maillot prend le numéro suivant de sa nouvelle couleur.
+      let label = null;
+      if (o && o.type === 'blue' && !o.role && /^[0-9]+$/.test(o.label || '') && String(o.color || '').toLowerCase() !== hex) {
+        const target = kindOf({ ...o, color: hex });
+        label = String(exerciseDraft.frames[0].objects.filter((x) => x.id !== o.id && x.type === 'blue' && kindOf(x) === target).length + 1);
+      }
+      if (o) for (const f of exerciseDraft.frames) { const x = f.objects.find((y) => y.id === o.id); if (x) { x.color = hex; if (label) x.label = label; } }
       else if (picked) { picked.color = hex; if (picked.type !== 'text') penColor[picked.type] = hex; }
       else if (zone) zone.color = hex;
       exerciseEnabled = true; exerciseEditorRefresh();
@@ -321,7 +359,7 @@
       if (t !== 'select' && polyMode) { polyMode = false; closePoly(); }
       if (polyMode) return 'zonePoly';
       if (zoneShape && t === 'zone') return Object.keys(ZONE_SHAPES).find((k) => ZONE_SHAPES[k] === zoneShape);
-      if (playerKind && t === 'blue') return playerKind;
+      if (playerKind && t === 'blue') return PLAYER_KINDS[playerKind]?.shirt ? 'color' : playerKind;
       return arrowKind && t === 'pass' ? arrowKind : t;
     };
     const selected = () => exerciseDraft?.frames[exerciseFrame]?.objects.find((o) => o.id === exerciseSelected);
@@ -329,6 +367,7 @@
       if (key !== 'zonePoly' && polyMode) { polyMode = false; closePoly(); }
       arrowKind = ['dribble', 'shot', 'limit'].includes(key) ? key : null;
       zoneShape = ZONE_SHAPES[key] || null;
+      if (key === 'color') key = shirt;
       playerKind = PLAYER_KINDS[key] ? key : null;
       polyMode = key === 'zonePoly';
       window.cruzaLabPendingArrow?.(arrowKind);
@@ -544,6 +583,8 @@
       colour.hidden = true;
       const now = String(currentColor() || '').toLowerCase();
       for (const b of swatches.children) b.setAttribute('aria-pressed', String(b.dataset.color === now));
+      const shirtable = !!o && o.type === 'blue' && o.role !== 'coach';
+      for (const b of swatches.querySelectorAll('.creator-swatch-shirt')) b.hidden = !shirtable;
       if ((o?.id || null) !== lastSelected) { lastSelected = o?.id || null; dialog.classList.remove('creator-colors'); }
       if (step === 3) schedulePreview();
     };

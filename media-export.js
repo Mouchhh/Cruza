@@ -37,7 +37,7 @@ function renderMedia(canvas,snapshot,landscape,category=state.category,{pitchOnl
   const a=Math.atan2(by-ay,bx-ax);ctx.beginPath();ctx.moveTo(bx-13*Math.cos(a-.45),by-13*Math.sin(a-.45));ctx.lineTo(bx,by);ctx.lineTo(bx-13*Math.cos(a+.45),by-13*Math.sin(a+.45));ctx.stroke();ctx.restore();
  });
  snapshot.tokens.filter(p=>p.side!=='away'||snapshot.showOpponents!==false).forEach(p=>{
-  const [cx,cy]=xy(p.x,p.y);ctx.beginPath();ctx.arc(cx,cy,23,0,Math.PI*2);ctx.fillStyle=p.side==='own'?exportClubColor():'#c83f4f';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 17px Arial';ctx.fillText(p.label.length<=4?p.label:p.label.slice(0,4),cx,cy);
+  const [cx,cy]=xy(p.x,p.y);ctx.beginPath();if(p.role==='coach')ctx.roundRect(cx-22,cy-22,44,44,9);else ctx.arc(cx,cy,23,0,Math.PI*2);ctx.fillStyle=p.role==='coach'?'#142d50':p.side==='own'?exportClubColor():'#c83f4f';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 17px Arial';ctx.fillText(p.label.length<=4?p.label:p.label.slice(0,4),cx,cy);
   if(p.label.length>4){ctx.font='15px Arial';ctx.fillStyle='#102819';const tw=ctx.measureText(p.label).width;ctx.fillRect(cx-tw/2-5,cy+27,tw+10,23);ctx.fillStyle='#fff';ctx.fillText(p.label,cx,cy+38);}
  });
  const [ballX,ballY]=xy(snapshot.ball.x,snapshot.ball.y);ctx.beginPath();ctx.arc(ballX,ballY,12,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#142c22';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(ballX,ballY,4,0,Math.PI*2);ctx.fillStyle='#142c22';ctx.fill();
