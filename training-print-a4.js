@@ -16,6 +16,7 @@
   function sessionFor(block, session) { return safe(() => trainingSessionForBlock(block, session), session); }
 
   // Schéma : une image entière (svg cloné ou canvas converti), jamais un écran interactif.
+  let printCopies = 0;
   function diagramOf(block, exercise, session) {
     const custom = block.exerciseId === 'custom' ? block.custom : null;
     if (custom?.board && custom.board.viewer !== 'bible' && typeof drawExerciseBoard === 'function') {
@@ -33,7 +34,18 @@
     const svg = host.querySelector?.('.training-diagram-print svg') || host.querySelector?.('svg.training-diagram-svg') || host.querySelector?.('svg');
     if (!svg) return null;
     const copy = svg.cloneNode(true); copy.removeAttribute('width'); copy.removeAttribute('height'); copy.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    for (const t of copy.querySelectorAll('[id]')) t.removeAttribute('id'); copy.removeAttribute('aria-labelledby');
+    // Les identifiants internes (dégradés des maillots, motifs) sont renommés, pas retirés : sinon les joueurs perdent leur couleur.
+    const suffix = '-a4-' + (++printCopies), ids = new Map();
+    for (const t of copy.querySelectorAll('[id]')) { const next = t.id + suffix; ids.set(t.id, next); t.id = next; }
+    if (ids.size) for (const n of [copy, ...copy.querySelectorAll('*')]) for (const attr of [...n.attributes]) {
+      let v = attr.value, changed = false;
+      if (v.includes('url(#')) { v = v.replace(/url\(#([^)\s]+)\)/g, (m, id) => (ids.has(id) ? (changed = true, 'url(#' + ids.get(id) + ')') : m)); }
+      if ((attr.name === 'href' || attr.name === 'xlink:href') && v.startsWith('#') && ids.has(v.slice(1))) { v = '#' + ids.get(v.slice(1)); changed = true; }
+      if (attr.name === 'aria-labelledby' || attr.name === 'aria-describedby') { v = v.split(/\s+/).map((id) => ids.get(id) || id).join(' '); changed = true; }
+      if (changed) n.setAttribute(attr.name, v);
+    }
+    // Numéros lisibles même en noir et blanc : blanc cerné de bleu nuit sur le maillot.
+    for (const t of copy.querySelectorAll('[data-feature="shirt-number"]')) { t.setAttribute('fill', '#ffffff'); t.setAttribute('stroke', '#142d50'); t.setAttribute('stroke-width', '3.2'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round'); }
     return copy;
   }
 
@@ -96,7 +108,7 @@
     const total0 = stagesOf(session).at(-1)?.end || 0;
     fact('Date', session.libraryOnly ? 'Non planifiée' : new Date(session.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + session.time.replace(':', '\u00a0h\u00a0'));
     fact('Équipe', [session.team, session.category].filter(Boolean).join(' · '));
-    fact('Éducateur', session.coach || safe(() => activeCoach.name));
+    fact('Éducateur', String(session.coach || safe(() => activeCoach.name) || '').replace(/\s*·\s*données existantes\s*$/i, ''));
     fact('Joueurs', session.players + ' joueurs' + (session.keepers ? ' dont ' + session.keepers + ' gardien' + (session.keepers > 1 ? 's' : '') : ''));
     fact('Durée', minutes(session.duration) + (total0 && total0 !== session.duration ? ' prévues · déroulé de ' + minutes(total0) : ''));
     const work = [safe(() => session.bmfCategory ? bmfCategoryLabel(session.bmfCategory) : ''), safe(() => session.bmfObjective ? bmfObjectiveLabel(session.bmfObjective) : '')].filter(Boolean).join(' · ') || (session.themes || []).join(', ');
