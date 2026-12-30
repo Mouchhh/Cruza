@@ -18,9 +18,9 @@ body.invites-mode #club-home>:not(#invite-page),body.invites-mode #task-section-
 #invite-page .iv-metrics>div{display:grid;padding:14px;gap:4px;align-content:start}
 #invite-page .iv-metrics strong{font-size:28px;font-variant-numeric:tabular-nums}
 #invite-page .iv-metrics span{font-size:13px;color:#526383}
-#invite-page .iv-metrics>div:nth-child(2) strong{color:#078060}
-#invite-page .iv-metrics>div:nth-child(3) strong{color:#ba384e}
-#invite-page .iv-metrics>div:nth-child(4) strong{color:#a65500}
+#invite-page .iv-metrics>div:nth-child(1) strong{color:#078060}
+#invite-page .iv-metrics>div:nth-child(2) strong{color:#ba384e}
+#invite-page .iv-metrics>div:nth-child(3) strong{color:#a65500}
 #invite-page :is(section,.iv-tools){display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
 #invite-page section{padding:14px 0;border-top:1px solid #e6ebf4}
 #invite-page section div{flex:1;min-width:128px;overflow-wrap:anywhere}
