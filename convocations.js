@@ -243,8 +243,20 @@
      placeField.hidden=kind==='training';
      setup.classList.toggle('iv-training',kind==='training');
      for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
+     const weeks=new Map();
+     const dayLabel=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
      options.forEach((s,i)=>{
-       if(s.kind===kind)pick.add(new Option(s.date.split('-').reverse().join('/')+' · '+s.time+' · '+s.title,i));
+       if(s.kind!==kind)return;
+       const date=new Date(s.date+'T12:00:00Z');
+       const monday=new Date(date);
+       monday.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+       const key=monday.toISOString().slice(0,10);
+       if(!weeks.has(key)){
+         const group=el('optgroup');
+         group.label='Semaine du '+dayLabel.format(monday);
+         pick.append(group);weeks.set(key,group);
+       }
+       weeks.get(key).append(new Option(dayLabel.format(date)+' à '+s.time+' · '+s.title,i));
      });
      detail.hidden=!pick.length;empty.hidden=!!pick.length;
      if(!pick.length){
