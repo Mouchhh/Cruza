@@ -96,13 +96,14 @@
       row.append(info);
       const create=async()=>{
        if(!valid())return;
-       if(!time.value||!place.value.trim()||time.value>s.time){status.textContent='Précisez le lieu et une heure au plus tard au début du match ou de la séance.';return;}
+       if(!time.value||time.value>s.time){status.textContent='Choisissez une heure de rendez-vous au plus tard au début de l’événement.';return;}
+       if(s.kind==='match'&&!place.value.trim()){status.textContent='Précisez le lieu de rendez-vous du match.';return;}
        if(r&&!confirm('Remplacer le lien privé ? Le précédent sera désactivé. Un changement de rendez-vous efface la réponse.'))return;
        const starts=paris(s.date,s.time),meeting=paris(s.date,time.value);
        const token=hex(crypto.getRandomValues(new Uint8Array(32)));
        const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
        if(!valid())return;
-       const data={digest,starts,meeting,place:place.value.trim(),title:s.title};
+       const data={digest,starts,meeting,place:s.kind==='match'?place.value.trim():(r?.place||s.location?.trim()||'Terrain habituel').slice(0,180),title:s.title};
        await clubNetworkRequest(r?query+'&player='+eq(p.id)+(s.kind==='training'?'&fixture='+eq(r.fixture):''):path,{method:r?'PATCH':'POST',body:r?data:{...data,club,team,category:activeCoachTeam.category||'Sans catégorie',team_label:activeCoachTeam.label||activeCoachTeam.category||team,player_label:p.name||squadDisplayName(p),fixture,kind:s.kind,player:p.id}});
        links.set(id,new URL('convocation.html#'+token,location.href).href);
       };
@@ -129,7 +130,8 @@
     }catch{if(valid())status.textContent='Convocations indisponibles. Vérifiez la connexion au club.';}
    }
    const setup=el('div','iv-setup'),players=el('div','iv-players'),tools=el('div','iv-tools');
-   setup.append(label('Événement',pick),label('Heure du RDV',time),label('Lieu du RDV',place));
+   const placeField=label('Lieu du RDV',place);
+   setup.append(label('Événement',pick),label('Heure du RDV',time),placeField);
    tools.append(el('h2','','Réponses des familles'),action('Actualiser',()=>load()));
    players.append(tools,el('p','','Partagez chaque lien privé avant de quitter la page. Les changements de rendez-vous s’appliquent aux liens créés ou renouvelés.'),status,list);
    detail.append(fixtureName,setup,summary,players);
@@ -137,6 +139,8 @@
    clean=()=>{request++;links.clear();};
    function filter(kind){
      request++;pick.replaceChildren();
+     placeField.hidden=kind==='training';
+     setup.classList.toggle('iv-training',kind==='training');
      for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
      options.forEach((s,i)=>{
        if(s.kind===kind)pick.add(new Option(s.date.split('-').reverse().join('/')+' · '+s.time+' · '+s.title,i));

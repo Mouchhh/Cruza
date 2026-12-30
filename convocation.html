@@ -31,7 +31,7 @@ async function send(save){
   form.hidden=false;
   form.querySelector('h1').textContent=row.title;
   get('date').textContent=(row.kind==='match'?'Coup d’envoi':'Séance')+' · '+fmt(row.starts);
-  form.querySelector('strong').textContent='Rendez-vous · '+fmt(row.meeting)+' · '+row.place;
+  form.querySelector('strong').textContent='Rendez-vous · '+fmt(row.meeting)+(row.kind==='match'?' · '+row.place:'');
   get('actor').value=row.respondent||'parent';get('reply').value=row.answer||'';get('travel').value=row.travel||'own';get('seats').value=row.seats||1;
   update();statusLine.textContent=save?'Réponse transmise au coach.':row.answer?'Réponse modifiable':'Votre réponse est attendue';
  }catch{statusLine.textContent='Connexion ou informations modifiées. Rechargez la page pour vérifier votre réponse.';}

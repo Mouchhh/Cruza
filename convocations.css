@@ -63,3 +63,7 @@ html body.task-navigation.responsive-navigation #workspace-navigation[data-dock=
 body #workspace-navigation #view-invites .navigation-label{font-size:0!important}
 body #workspace-navigation #view-invites .navigation-label:after{content:"Convoc.";font-size:11px}
 }
+#invite-page .iv-setup.iv-training{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media(max-width:700px){
+#invite-page .iv-setup.iv-training{grid-template-columns:minmax(0,1fr)}
+}
