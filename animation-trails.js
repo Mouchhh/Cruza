@@ -42,6 +42,16 @@
     }
     simpleLines.append(g);
   }
+  // Raccourcit (x2, y2) du rayon d'un pion, mesuré en pixels (le repère 0–100 est étiré sur le terrain).
+  function edge(x1, y1, x2, y2) {
+    const w = simpleSvg.clientWidth || simpleSvg.getBoundingClientRect().width, h = simpleSvg.clientHeight || simpleSvg.getBoundingClientRect().height;
+    const token = document.querySelector('#simple-pitch .simple-token'), r = ((token?.offsetWidth || 30) / 2) + 2;
+    if (!w || !h) return [x2, y2];
+    const dx = (x2 - x1) * w / 100, dy = (y2 - y1) * h / 100, len = Math.hypot(dx, dy);
+    if (len <= r * 2) return [x2, y2];
+    const k = (len - r) / len;
+    return [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k];
+  }
   const custom = () => simpleState?.scenario === 'custom' && Array.isArray(simpleState.customSteps) && simpleState.customBase;
   const playing = () => typeof animationRun !== 'undefined' && animationRun?.playing === true;
   // Conduite : la passe du ballon porte « carry » (son porteur) et le porteur bouge dans la même étape.
@@ -54,7 +64,10 @@
     visible.forEach(({ id, x, y, type }) => {
       if (id === 'ball' && carrier) return;
       const p = id === 'ball' ? simpleState.ball : simpleState.tokens.find((t) => t.id === id);
-      if (p) trail(p.x, p.y, x, y, type === 'pass', false, id === carrier);
+      if (!p) return;
+      // Un joueur s'arrête au bord de son point d'arrivée (son double en pointillé) : la flèche ne le recouvre plus.
+      const [ex, ey] = type === 'pass' ? [x, y] : edge(p.x, p.y, x, y);
+      trail(p.x, p.y, ex, ey, type === 'pass', false, id === carrier);
     });
   };
 
