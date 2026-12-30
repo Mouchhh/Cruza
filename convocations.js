@@ -39,7 +39,7 @@
  },true);
  document.addEventListener('club-binding-changed',exit);
  new MutationObserver(()=>{if(home.hidden)exit();}).observe(home,{attributes:true,attributeFilter:['hidden']});
- function display(event){
+ function display(event,initialKind){
    const team=activeCoachTeam.id, club=clubNetworkClubId, generation=clubNetworkGeneration;
    const action=(text,fn)=>{const b=el('button','',text);b.type='button';b.onclick=fn;return b;};
    const title=el('h1','','Présences & Convocations');
@@ -63,6 +63,18 @@
    const filters=el('div','iv-filters'),detail=el('div','iv-detail'),empty=el('div','iv-empty');
    box.append(filters,empty,detail);
    const time=el('input'),place=el('input'),fixtureName=el('h2','iv-fixture');
+   const scheduleActions=el('div','iv-tools');
+   scheduleActions.hidden=true;
+   const openAgenda=date=>workspaceNavigation.run('view-coach-agenda',()=>agendaCalendarGoToWeek(date));
+   const addTraining=()=>{
+     const date=el('input'), dialog=el('dialog','invite-box');
+     date.type='date';date.value=options[pick.value]?.date||today;
+     dialog.append(el('h2','','Ajouter une séance ponctuelle'),label('Jour de la séance',date),
+       action('Préparer la séance',()=>{if(trainingDateValid(date.value)){dialog.close();agendaCalendarPrepare(date.value);}}),
+       action('Annuler',()=>dialog.close()));
+     dialog.onclose=()=>dialog.remove();
+     document.body.append(dialog);dialog.showModal();
+   };
    time.type='time';place.maxLength=180;place.placeholder='Ex. Parking du club';
    const label=(txt,field)=>{const l=el('label','',txt);l.append(field);return l;};
    const list=el('div'),status=el('p'),summary=el('div','iv-metrics');
@@ -72,6 +84,14 @@
    async function load(reset=false){
     const seq=++request,s=options[pick.value],fixture=s.key;
     fixtureName.textContent=s.title;
+    scheduleActions.replaceChildren();
+    if(s.kind==='training'){
+      scheduleActions.append(action('+ Ajouter une séance',addTraining));
+      if(s.recurring){
+        scheduleActions.append(action('Modifier le jour ou l’heure',()=>agendaRecurringEdit(s.id)),
+          action('Supprimer une séance',()=>agendaRecurringEdit(s.id,true)));
+      }else scheduleActions.append(action('Modifier la séance',()=>s.open?s.open():openAgenda(s.date)));
+    }
     const valid=()=>seq===request && !box.hidden && generation===clubNetworkGeneration && team===activeCoachTeam.id;
     const path='/rest/v1/cruza_invites';
     const eq=x=>'eq.'+encodeURIComponent(x);
@@ -208,11 +228,18 @@
    setup.append(label('Événement',pick),label('Heure du RDV',time),placeField);
    tools.append(el('h2','','Réponses des familles'),action('Actualiser',()=>load()));
    players.append(tools,el('p','','Cochez les joueurs ou une catégorie entière, puis préparez leurs liens privés. Partagez les liens individuellement avant de quitter la page.'),status,list);
+   filters.after(scheduleActions);
    detail.append(fixtureName,setup,summary,players);
    pick.onchange=()=>load(true);
-   clean=()=>{request++;links.clear();};
+   const afterChange=()=>setTimeout(()=>{
+     if(box.hidden||generation!==clubNetworkGeneration)return;
+     clean();box.replaceChildren();display(null,'training');
+   },0);
+   document.addEventListener('agenda-recurrence-updated',afterChange);
+   clean=()=>{request++;links.clear();document.removeEventListener('agenda-recurrence-updated',afterChange);};
    function filter(kind){
      request++;pick.replaceChildren();
+     scheduleActions.hidden=kind!=='training';
      placeField.hidden=kind==='training';
      setup.classList.toggle('iv-training',kind==='training');
      for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
@@ -223,6 +250,8 @@
      if(!pick.length){
        empty.replaceChildren(el('h2','',kind==='match'?'Aucun match à venir':'Aucune séance à venir'),
          action(kind==='match'?'Ouvrir l’agenda':'Préparer une séance',()=>workspaceNavigation.run(kind==='match'?'view-coach-agenda':'view-training')));
+       scheduleActions.replaceChildren();
+       if(kind==='training')scheduleActions.append(action('+ Ajouter une séance',addTraining));
        return;
      }
      if(event && kind==='match')pick.value=String(options.findIndex(o=>o.key===matchContinuity.eventKey(event)));
@@ -232,7 +261,7 @@
    for(const [kind,text] of [['match','Matchs'],['training','Entraînements']]){
      const b=action(text,()=>filter(kind));b.dataset.kind=kind;filters.append(b);
    }
-   filter(event || !options.length || options.some(o=>o.kind==='match') ? 'match' : 'training');
+   filter(initialKind || (event || !options.length || options.some(o=>o.kind==='match') ? 'match' : 'training'));
  }
  window.cruzaInviteParisTime=paris;
  window.openCruzaInvites=openInvites;
