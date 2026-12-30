@@ -2,3 +2,4 @@
 #simple-pitch .simple-token.ball::after{content:'';position:absolute;inset:-6px;border-radius:50%}
 /* Ballon aimanté : collé au joueur, il porte un repère jaune (déplacer le joueur = conduite, tirer le ballon = passe). */
 #simple-pitch .simple-token.ball.is-carried{box-shadow:0 0 0 3px #ffd23f,0 0 0 5px #0f2f6b66,0 2px 8px #0005}
+#simple-pitch .simple-token.cruza-carry-ghost{opacity:.72;cursor:grab;touch-action:none;border-style:dashed;box-shadow:none;outline:0}
