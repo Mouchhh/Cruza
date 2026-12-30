@@ -106,6 +106,13 @@
     const scale = o.scale || 1;
     if (['blue', 'red', 'keeper'].includes(o.type)) {
       const color = tokenColor(o), dark = o.type === 'keeper' || color === '#ffffff', r = 25 * scale;
+      // Coach : carré arrondi (on le distingue d'un joueur d'un coup d'œil), même couleur au choix.
+      if (o.role === 'coach') {
+        c.save(); c.fillStyle = color; c.globalAlpha = .16; c.beginPath(); c.roundRect(-r - 11 * scale, -r - 11 * scale, (r + 11 * scale) * 2, (r + 11 * scale) * 2, 14 * scale); c.fill();
+        c.globalAlpha = 1; c.beginPath(); c.roundRect(-r, -r, r * 2, r * 2, 9 * scale); c.fill();
+        c.lineWidth = dark ? 3 : 4; c.strokeStyle = dark ? NAVY : '#ffffff'; c.stroke(); c.restore();
+        return;
+      }
       c.save(); c.fillStyle = color; c.globalAlpha = .16; c.beginPath(); c.arc(0, 0, r + 12 * scale, 0, Math.PI * 2); c.fill();
       c.globalAlpha = 1; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
       c.lineWidth = dark ? 3 : 4; c.strokeStyle = dark ? NAVY : '#ffffff'; c.stroke(); c.restore();

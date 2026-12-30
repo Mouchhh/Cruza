@@ -4,3 +4,5 @@
 #simple-pitch .cruza-ball-next::after{content:'';position:absolute;inset:-11px;border-radius:50%}
 #simple-pitch .cruza-ball-next:hover,#simple-pitch .cruza-ball-next:focus-visible{border-style:solid;outline:none;box-shadow:0 0 0 4px #ffd23f99}
 #simple-pitch .simple-token.ball::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+/* Ballon aimanté : collé au joueur, il porte un repère jaune (déplacer le joueur = conduite, tirer le ballon = passe). */
+#simple-pitch .simple-token.ball.is-carried{box-shadow:0 0 0 3px #ffd23f,0 0 0 5px #0f2f6b66,0 2px 8px #0005}

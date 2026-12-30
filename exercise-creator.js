@@ -7,7 +7,7 @@
   const MOMENT = Object.fromEntries(AXES.map(([axis, moment]) => [axis, moment]));
   const PLACE = new Set(['blue', 'red', 'keeper', 'ball', 'cone', 'disc', 'goal', 'mini', 'pole', 'dummy', 'hurdle', 'ladder', 'hoop', 'bib']);
   const TOOLS = [
-    ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['keeper', 'Gardien'], ['ball', 'Ballon']]],
+    ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['neutral', 'Neutre'], ['green', 'Équipe 3'], ['keeper', 'Gardien'], ['coach', 'Coach'], ['ball', 'Ballon']]],
     // Deux flèches seulement : la couleur se choisit ensuite (chaque coach garde son code).
     ['Flèches', [['pass', 'Flèche'], ['run', 'Pointillé']]],
     ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zonePoly', 'Forme libre'], ['limit', 'Ligne']]],
@@ -17,6 +17,14 @@
   const GROUP_COLORS = { Bouger: '#0d1b36', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
   // Couleurs proposées pour tout élément choisi (joueur, plot, coupelle, flèche, ligne, zone, texte).
   const PALETTE = [['Rouge', '#e5383b'], ['Orange', '#ff8a1f'], ['Jaune', '#ffd23f'], ['Bleu', '#1f5fe0'], ['Noir', '#111111']];
+  // Joueurs en plus (retour du coach Julien) : neutre, troisième équipe et coach. Ce sont des joueurs « bleus »
+  // d'une autre couleur (le coach porte en plus role: 'coach') : les schémas restent lisibles par les anciennes versions.
+  const PLAYER_KINDS = {
+    neutral: { color: '#ff8a1f', name: 'un joueur neutre', title: 'Joueur neutre' },
+    green: { color: '#22a35a', name: 'un joueur de la 3e équipe', title: 'Joueur vert' },
+    coach: { color: '#142d50', role: 'coach', label: 'C', name: 'le coach', title: 'Coach' },
+  };
+  const kindOf = (o) => (o?.role === 'coach' ? 'coach' : o?.type !== 'blue' ? o?.type : Object.keys(PLAYER_KINDS).find((k) => k !== 'coach' && PLAYER_KINDS[k].color === String(o.color || '').toLowerCase()) || 'blue');
   const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
   const DRAWING_NAMES = { pass: 'Flèche', run: 'Flèche pointillée', dribble: 'Flèche', shot: 'Flèche', limit: 'Ligne', text: 'Texte' };
@@ -34,6 +42,7 @@
 
     dialog.classList.add('cruza-creator-dialog');
 
+    let playerKind = null, pendingKind = null;
     let step = 2, subs = [], created = false, picked = null, drag = null, arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
     const undo = [];
 
@@ -42,15 +51,16 @@
     tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Outils du schéma');
     const toolButtons = new Map();
     function toolIcon(key) {
-      if (PLACE.has(key) && typeof cruzaDrawLabToken === 'function') {
+      const kind = PLAYER_KINDS[key];
+      if ((PLACE.has(key) || kind) && typeof cruzaDrawLabToken === 'function') {
         const icon = document.createElement('canvas'); icon.width = 96; icon.height = 72; icon.setAttribute('aria-hidden', 'true');
         const c = icon.getContext('2d'); c.translate(48, 36);
         const big = { goal: .62, mini: .9, ladder: .5, dummy: .6, hurdle: .7, hoop: .7, bib: .7, pole: .7 }[key] || 1;
         c.scale(big, big);
-        cruzaDrawLabToken(c, { type: key, x: 0, y: 0, rotation: 0, scale: 1, label: '', color: { blue: '#2855a2', red: '#e41f28', keeper: '#edc641' }[key] || '#ffb23e' });
-        if (['blue', 'red', 'keeper'].includes(key)) {
+        cruzaDrawLabToken(c, kind ? { type: 'blue', x: 0, y: 0, rotation: 0, scale: 1, label: '', color: kind.color, role: kind.role } : { type: key, x: 0, y: 0, rotation: 0, scale: 1, label: '', color: { blue: '#2855a2', red: '#e41f28', keeper: '#edc641' }[key] || '#ffb23e' });
+        if (['blue', 'red', 'keeper'].includes(key) || kind) {
           c.font = '700 24px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillStyle = key === 'keeper' ? '#0d1b36' : '#fff'; c.fillText(key === 'keeper' ? 'G' : '1', 0, 1.5);
+          c.fillStyle = key === 'keeper' ? '#0d1b36' : '#fff'; c.fillText(key === 'keeper' ? 'G' : kind?.label || '1', 0, 1.5);
         }
         return icon;
       }
@@ -306,10 +316,12 @@
     const shown = () => {
       const t = current();
       if (t !== 'pass') arrowKind = null;
+      if (t !== 'blue') playerKind = null;
       if (t !== 'zone') zoneShape = null;
       if (t !== 'select' && polyMode) { polyMode = false; closePoly(); }
       if (polyMode) return 'zonePoly';
       if (zoneShape && t === 'zone') return Object.keys(ZONE_SHAPES).find((k) => ZONE_SHAPES[k] === zoneShape);
+      if (playerKind && t === 'blue') return playerKind;
       return arrowKind && t === 'pass' ? arrowKind : t;
     };
     const selected = () => exerciseDraft?.frames[exerciseFrame]?.objects.find((o) => o.id === exerciseSelected);
@@ -317,10 +329,11 @@
       if (key !== 'zonePoly' && polyMode) { polyMode = false; closePoly(); }
       arrowKind = ['dribble', 'shot', 'limit'].includes(key) ? key : null;
       zoneShape = ZONE_SHAPES[key] || null;
+      playerKind = PLAYER_KINDS[key] ? key : null;
       polyMode = key === 'zonePoly';
       window.cruzaLabPendingArrow?.(arrowKind);
       window.cruzaLabPendingZone = zoneShape;
-      const base = arrowKind ? 'pass' : zoneShape ? 'zone' : polyMode ? 'select' : key;
+      const base = arrowKind ? 'pass' : zoneShape ? 'zone' : polyMode ? 'select' : playerKind ? 'blue' : key;
       left.querySelector('button[data-tool="' + base + '"]')?.click();
       syncTools();
     }
@@ -339,7 +352,7 @@
         mode.style.setProperty('--g', getComputedStyle(active).getPropertyValue('--g') || '#2855a2');
       }
       hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un élément, faites-le glisser ; touchez-le pour changer sa couleur.'
-        : PLACE.has(key) ? 'Touchez le terrain pour poser ' + NAMES[key] + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
+        : PLACE.has(key) || PLAYER_KINDS[key] ? 'Touchez le terrain pour poser ' + (PLAYER_KINDS[key]?.name || NAMES[key]) + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
         : ARROW_NAMES[key] ? 'Glissez du départ vers l’arrivée pour tracer une flèche ' + ARROW_NAMES[key] + '. Touchez-la ensuite pour changer sa couleur ou la déplacer.'
         : key === 'limit' ? 'Glissez pour tracer une ligne : couper une zone en deux, marquer un hors-jeu… Touchez-la ensuite pour changer sa couleur.'
         : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour ses dimensions, ses coupelles et sa couleur.'
@@ -436,7 +449,7 @@
       if (before === null) return;
       setTimeout(() => {
         if (before !== null && exerciseDraft && JSON.stringify(exerciseDraft) !== before) { undo.push(before); if (undo.length > 40) undo.shift(); paintUndo(); }
-        before = null;
+        before = null; pendingKind = null;
         // Une fois l'élément posé ou tracé, l'outil repasse sur « Déplacer » : un nouveau clic le bouge au lieu d'en recréer un.
         if (created) { created = false; if (current() !== 'select' || arrowKind || zoneShape) pick('select'); }
       }, 0);
@@ -472,6 +485,19 @@
         // Un but posé près d'un côté se tourne face au jeu.
         const objects = d.frames[0].objects, latest = objects.at(-1);
         if (objects.length > knownObjects) { created = true; picked = null; }
+        // Joueur neutre, 3e équipe ou coach : couleur et numéro propres à sa sorte (le coach porte « C »).
+        // (l'éditeur de base repose la couleur bleue juste après : on la remet jusqu'au lâcher du doigt)
+        if (objects.length > knownObjects && latest?.type === 'blue' && /^[0-9]+$/.test(latest.label || '')) {
+          const kind = playerKind && !latest.role ? playerKind : null;
+          if (kind) pendingKind = { id: latest.id, kind };
+          const target = kind || kindOf(latest);
+          const label = PLAYER_KINDS[kind]?.label || String(objects.filter((x) => x !== latest && x.type === 'blue' && kindOf(x) === target).length + 1);
+          for (const frame of d.frames) { const o = frame.objects.find((x) => x.id === latest.id); if (o) o.label = label; }
+        }
+        if (pendingKind) {
+          const kind = PLAYER_KINDS[pendingKind.kind];
+          for (const frame of d.frames) { const o = frame.objects.find((x) => x.id === pendingKind.id); if (o) { o.color = kind.color; if (kind.role) o.role = kind.role; } }
+        }
         if (objects.length > knownObjects && latest && ['goal', 'mini'].includes(latest.type) && !latest.rotation && (latest.x < 25 || latest.x > 75))
           for (const frame of d.frames) { const o = frame.objects.find((x) => x.id === latest.id); if (o) o.rotation = latest.x < 25 ? 90 : 270; }
         knownObjects = objects.length;
@@ -512,7 +538,7 @@
       selection.hidden = !o && !zone && !picked;
       if (zoneProps) zoneProps.classList.add('creator-off');
       paintZoneTools(!o && zone ? zone : null);
-      selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
+      selName.textContent = o ? (o.role === 'coach' ? 'Coach' : (PLAYER_KINDS[kindOf(o)]?.title || exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '')) : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
       turn.hidden = !o || ['blue', 'red', 'keeper', 'ball', 'disc'].includes(o.type);
       copy.hidden = !o && !zone; if (sizeLabel) sizeLabel.hidden = true; // tailles fixes : on zoome le schéma à la place
       colour.hidden = true;
