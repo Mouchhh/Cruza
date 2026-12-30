@@ -1,4 +1,14 @@
-/* Votre effectif : recherche, Poste, Saison et « + Nouveau joueur » sur une seule ligne. */
+/* Votre effectif : recherche, Poste et « + Nouveau joueur » sur une seule ligne. La saison ne s'affiche que dans « Suivi ».
+   Le mois du bilan se choisit au clic sur « Bilan Mensuel (PDF) » ; le filtre Catégorie principale est retiré (les groupes font ce travail). */
+.squad-page.squad-toolbar-ready:not(.squad-followup-mode) .squad-tools>.squad-toolbar-season{display:none!important}
+.squad-page.squad-toolbar-ready .player-monthly-controls,.squad-page.squad-toolbar-ready .squad-category-filter{display:none!important}
+.squad-month-dialog{width:min(92vw,380px);padding:20px;border:0;border-radius:14px;box-shadow:0 18px 50px #142d5040}
+.squad-month-dialog::backdrop{background:#142d5066}
+.squad-month-dialog h2{margin:0 0 14px;font-size:19px;color:#142d50}
+.squad-month-dialog label{display:grid;gap:6px;font-weight:650;color:#23456d}
+.squad-month-dialog input{min-height:44px;padding:8px 10px;border:1px solid #d9e4f2;border-radius:10px;font:inherit}
+.squad-month-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.squad-month-actions button{min-height:44px}
 .squad-page.squad-toolbar-ready .squad-position-filters{display:none!important}
 html body .squad-page.squad-toolbar-ready .squad-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 22px}
 html body .squad-page.squad-toolbar-ready .squad-tools>input[type=search]{flex:1 1 240px;max-width:420px;min-height:44px}

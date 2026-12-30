@@ -1,5 +1,6 @@
 // Groupes dans un même effectif (ex. seniors « Région » et « District », puis catégories jeunes).
-// - La liste des groupes est rangée dans le document de l'effectif (squadGroups), l'étiquette sur le joueur (player.group).
+// - La liste des groupes est rangée dans le document de l'effectif (squadGroups), les groupes du joueur sur sa fiche (player.groups).
+// - Un joueur peut être dans plusieurs groupes. L'ancien champ player.group (un seul groupe) reste lu, et passe à groups à la première modification.
 // - « Mon groupe » est un choix d'affichage mémorisé par éducateur, par équipe et par appareil : ce n'est pas un droit d'accès.
 // - Une séance peut être marquée d'un groupe : la feuille de présence n'inclut alors d'office que ses joueurs.
 // - Les présences restent liées à l'identifiant du joueur : changer de groupe ne fait rien perdre.
@@ -12,7 +13,8 @@
 
   // Validation : les nouveaux champs sont facultatifs et bornés.
   const directoryValid = squadDirectoryValid;
-  squadDirectoryValid = function (value) { return directoryValid(value) && value.players.every((p) => p.group === undefined || text(p.group, 40)); };
+  const groupList = (v) => v === undefined || (Array.isArray(v) && v.length <= MAX_GROUPS && v.every((x) => text(x, 40)) && new Set(v).size === v.length);
+  squadDirectoryValid = function (value) { return directoryValid(value) && value.players.every((p) => (p.group === undefined || text(p.group, 40)) && groupList(p.groups)); };
   const boardValid = valid;
   valid = function (value) { return boardValid(value) && groupsShapeValid(value?.squadGroups); };
   if (typeof trainingValid === 'function') {
@@ -22,7 +24,10 @@
 
   const groups = () => { const g = squadDocument()?.squadGroups; return g && groupsShapeValid(g) ? g.groups : []; };
   const groupName = (id) => groups().find((g) => g.id === id)?.name || '';
-  const groupOf = (p) => (p?.group && groups().some((g) => g.id === p.group) ? p.group : '');
+  // Groupes du joueur (seulement ceux qui existent encore) ; groupOf garde le premier pour les anciens appels.
+  const groupsOf = (p) => { const ids = Array.isArray(p?.groups) ? p.groups : p?.group ? [p.group] : []; const known = groups(); return ids.filter((id) => known.some((g) => g.id === id)); };
+  const inGroup = (p, gid) => groupsOf(p).includes(gid);
+  const groupOf = (p) => groupsOf(p)[0] || '';
   const mineKey = () => (typeof coachTeamBaseKey === 'function' ? coachTeamBaseKey('vestiaire-my-group') : 'vestiaire-my-group') + ':' + (activeCoachTeam?.id || '');
   const mine = () => { try { const id = localStorage.getItem(mineKey()) || ''; return groups().some((g) => g.id === id) ? id : ''; } catch { return ''; } };
   let view = null, showAllSessions = false; // view : null = suivre « Mon groupe » ; NONE = joueurs sans groupe
@@ -31,7 +36,7 @@
     view = null; showAllSessions = false; refresh(); redrawLists();
   }
   const currentView = () => view || mine();
-  window.cruzaSquadGroups = { groups, groupOf, mine, groupName };
+  window.cruzaSquadGroups = { groups, groupOf, groupsOf, inGroup, mine, groupName };
 
   // Écriture : on passe par squadSave, qui garde les autres champs du document de l'effectif.
   function writeGroups(list, players) {
@@ -43,11 +48,14 @@
     if (!ok) { if (before === undefined) delete d.squadGroups; else d.squadGroups = before; }
     return ok;
   }
-  function setPlayerGroup(id, gid) {
-    const players = structuredClone(squadPlayers()), p = players.find((x) => x.id === id);
+  // Range la liste des groupes du joueur (et retire l'ancien champ à un seul groupe).
+  function applyGroups(p, list) { delete p.group; if (list.length) p.groups = list; else delete p.groups; return p; }
+  function togglePlayerGroup(id, gid) {
+    const players = structuredClone(allPlayers()), p = players.find((x) => x.id === id);
     if (!p) return;
-    if (gid) p.group = gid; else delete p.group;
-    if (squadSave(players)) { notify(p.name + (gid ? ' → ' + groupName(gid) : ' : sans groupe')); refresh(); }
+    const had = inGroup(p, gid), list = had ? groupsOf(p).filter((x) => x !== gid) : [...groupsOf(p), gid];
+    applyGroups(p, list);
+    if (squadSave(players)) { notify(p.name + (had ? ' retiré du groupe ' : ' ajouté au groupe ') + groupName(gid)); refresh(); }
   }
 
   // Liste des joueurs filtrée pendant l'affichage de l'effectif seulement.
@@ -56,7 +64,7 @@
   squadPlayers = function () {
     const all = allPlayers();
     if (!filtering) return all;
-    const list = all.filter((p) => (filtering === NONE ? !groupOf(p) : groupOf(p) === filtering));
+    const list = all.filter((p) => (filtering === NONE ? !groupsOf(p).length : inGroup(p, filtering)));
     return list.length ? list : all; // groupe vide : la page affiche un message à la place
   };
 
@@ -82,8 +90,8 @@
     }
     bar.append(el('span', 'squad-groups-label', 'Mon groupe'));
     bar.append(chip('Tout l’effectif · ' + all.length, !sel, () => setMine('')));
-    for (const g of list) bar.append(chip(g.name + ' · ' + all.filter((p) => groupOf(p) === g.id).length, sel === g.id, () => setMine(g.id)));
-    const none = all.filter((p) => !groupOf(p)).length;
+    for (const g of list) bar.append(chip(g.name + ' · ' + all.filter((p) => inGroup(p, g.id)).length, sel === g.id, () => setMine(g.id)));
+    const none = all.filter((p) => !groupsOf(p).length).length;
     if (none || sel === NONE) bar.append(chip('Sans groupe · ' + none, sel === NONE, () => { view = view === NONE ? null : NONE; refresh(); }, ' is-none'));
     const manage = el('button', 'squad-group-manage', panel.hidden ? 'Gérer les groupes' : 'Fermer');
     manage.type = 'button'; manage.setAttribute('aria-expanded', String(!panel.hidden));
@@ -94,7 +102,7 @@
     panel.replaceChildren();
     if (panel.hidden) return;
     const list = groups();
-    panel.append(el('p', 'hint', 'Un groupe découpe l’effectif (ex. Région, District, U14). Choisissez le groupe de chaque joueur sur sa carte. Changer de groupe ne fait perdre aucune présence.'));
+    panel.append(el('p', 'hint', 'Un groupe découpe l’effectif (ex. Région, District, U14). Cochez les groupes de chaque joueur sur sa carte : un joueur peut être dans plusieurs groupes. Changer de groupe ne fait perdre aucune présence.'));
     for (const g of list) {
       const row = el('div', 'squad-group-row'), name = el('input'), remove = el('button', 'squad-group-remove', pendingRemove === g.id ? 'Confirmer le retrait' : 'Retirer');
       name.value = g.name; name.maxLength = 30; name.setAttribute('aria-label', 'Nom du groupe ' + g.name);
@@ -107,10 +115,10 @@
       remove.onclick = () => {
         if (pendingRemove !== g.id) { pendingRemove = g.id; clearTimeout(pendingTimer); pendingTimer = setTimeout(() => { pendingRemove = null; paintPanel(); }, 4000); paintPanel(); return; }
         pendingRemove = null;
-        const players = structuredClone(allPlayers()).map((p) => { if (p.group === g.id) delete p.group; return p; });
+        const players = structuredClone(allPlayers()).map((p) => (inGroup(p, g.id) || p.group === g.id ? applyGroups(p, groupsOf(p).filter((x) => x !== g.id)) : p));
         if (writeGroups(list.filter((x) => x.id !== g.id), players)) { notify('Groupe « ' + g.name + ' » retiré : ses joueurs restent dans l’effectif, sans groupe.'); refresh(); }
       };
-      const count = allPlayers().filter((p) => groupOf(p) === g.id).length;
+      const count = allPlayers().filter((p) => inGroup(p, g.id)).length;
       row.append(name, el('small', '', count + ' joueur' + (count > 1 ? 's' : '')), remove);
       panel.append(row);
     }
@@ -128,7 +136,7 @@
       form.append(input, add); panel.append(form);
     }
   }
-  // Sur chaque carte : le groupe du joueur, modifiable directement.
+  // Sur chaque carte : les groupes du joueur, en pastilles à activer (plusieurs possibles).
   function paintCards(emptyGroup) {
     const list = groups();
     for (const card of squadList.querySelectorAll('.squad-card[data-player-id]')) {
@@ -137,22 +145,26 @@
       if (!p) continue;
       if (emptyGroup) { card.hidden = true; continue; }
       if (!list.length) continue;
-      const label = el('label', 'squad-group-pick'), select = el('select');
-      select.append(new Option('Sans groupe', ''), ...list.map((g) => new Option(g.name, g.id)));
-      select.value = groupOf(p);
-      select.setAttribute('aria-label', 'Groupe de ' + p.name);
-      select.onchange = () => setPlayerGroup(p.id, select.value);
-      label.append(el('span', '', 'Groupe'), select);
-      (card.querySelector('.squad-player-info') || card).append(label);
+      const box = el('div', 'squad-group-pick');
+      box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Groupes de ' + p.name);
+      box.append(el('span', '', 'Groupes'));
+      for (const g of list) {
+        const on = inGroup(p, g.id), b = el('button', 'squad-group-toggle', (on ? '✓ ' : '+ ') + g.name);
+        b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', g.name + ' · ' + p.name + (on ? ' (dans ce groupe)' : ''));
+        b.onclick = () => togglePlayerGroup(p.id, g.id);
+        box.append(b);
+      }
+      (card.querySelector('.squad-player-info') || card).append(box);
     }
     squadList.querySelector('.squad-group-empty')?.remove();
-    if (emptyGroup) squadList.prepend(el('p', 'hint squad-group-empty', 'Aucun joueur dans ce groupe pour l’instant. Choisissez « Tout l’effectif », puis le groupe de chaque joueur sur sa carte.'));
+    if (emptyGroup) squadList.prepend(el('p', 'hint squad-group-empty', 'Aucun joueur dans ce groupe pour l’instant. Choisissez « Tout l’effectif », puis cochez ce groupe sur la carte de chaque joueur.'));
   }
 
   const renderSquadAll = squadRender;
   squadRender = function (...args) {
     const sel = currentView();
-    const emptyGroup = !!sel && !allPlayers().some((p) => (sel === NONE ? !groupOf(p) : groupOf(p) === sel)) && allPlayers().length > 0;
+    const emptyGroup = !!sel && !allPlayers().some((p) => (sel === NONE ? !groupsOf(p).length : inGroup(p, sel))) && allPlayers().length > 0;
     filtering = sel && !emptyGroup ? sel : null;
     try { return renderSquadAll.apply(this, args); }
     finally { filtering = null; paintBar(); paintPanel(); paintCards(emptyGroup); }
@@ -174,7 +186,7 @@
   }
   // « Joueurs présents » et « Dont gardiens » suivent l'effectif du groupe (au moins 2 joueurs, sinon on ne touche à rien).
   function alignCount(gid) {
-    const list = gid ? allPlayers().filter((p) => groupOf(p) === gid) : allPlayers();
+    const list = gid ? allPlayers().filter((p) => inGroup(p, gid)) : allPlayers();
     if (list.length < 2 || list.length > 80) return;
     const keepers = Math.min(12, list.length - 2, list.filter((p) => squadPlayerPositions(p).some((x) => /gardien|keeper/i.test(x))).length);
     for (const [id, value] of [['training-players', list.length], ['training-keepers', keepers]]) {
@@ -212,9 +224,9 @@
     const openAttendance = trainingOpenAttendance;
     trainingOpenAttendance = function (...args) {
       const gid = currentTraining?.group;
-      if (!gid || currentTraining.attendance || !groups().some((g) => g.id === gid) || !allPlayers().some((p) => groupOf(p) === gid)) return openAttendance.apply(this, args);
+      if (!gid || currentTraining.attendance || !groups().some((g) => g.id === gid) || !allPlayers().some((p) => inGroup(p, gid))) return openAttendance.apply(this, args);
       const keeper = (p) => squadPlayerPositions(p).some((x) => /gardien|keeper/i.test(x));
-      const rows = allPlayers().map((p) => ({ id: p.id, name: p.name, status: 'uncertain', keeper: keeper(p), included: groupOf(p) === gid }))
+      const rows = allPlayers().map((p) => ({ id: p.id, name: p.name, status: 'uncertain', keeper: keeper(p), included: inGroup(p, gid) }))
         .sort((a, b) => Number(b.included) - Number(a.included));
       currentTraining.attendance = { version: 1, source: 'manual', date: currentTraining.date, time: currentTraining.time, validatedAt: '', rows };
       try { return openAttendance.apply(this, args); }
@@ -294,6 +306,41 @@
   });
   watch.observe(document.body, { childList: true, subtree: true });
   function paintSafe() { try { paintSessions(); } catch {} watch.takeRecords(); }
+
+  // Fiche « Modifier » / « Nouveau joueur » : cases à cocher des groupes (cachées s'il n'y a pas de groupe).
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof squadSubmit === 'undefined') return;
+    const field = el('fieldset', 'report-field squad-editor-groups');
+    field.hidden = true;
+    squadSubmit.before(field);
+    let shown = false;
+    const fields = window.squadProfileFields;
+    window.squadProfileFields = {
+      fill(player) {
+        fields?.fill(player);
+        const list = groups();
+        shown = list.length > 0;
+        field.hidden = !shown;
+        field.replaceChildren(el('legend', '', 'Groupes'));
+        if (!shown) return;
+        // Nouveau joueur : coché d'office dans le groupe affiché.
+        const current = player ? groupsOf(player) : (currentView() && currentView() !== NONE ? [currentView()] : []);
+        for (const g of list) {
+          const label = el('label', 'squad-editor-group'), box = el('input');
+          box.type = 'checkbox'; box.value = g.id; box.checked = current.includes(g.id);
+          label.append(box, document.createTextNode(' ' + g.name));
+          field.append(label);
+        }
+        field.append(el('small', 'hint', 'Un joueur peut être dans plusieurs groupes.'));
+      },
+      value() {
+        const base = fields?.value() || {};
+        if (!shown) return base;
+        const list = [...field.querySelectorAll('input[type=checkbox]:checked')].map((x) => x.value);
+        return { ...base, group: undefined, groups: list.length ? list : undefined };
+      },
+    };
+  });
 
   function refresh() {
     if (!squadDialog.hidden) squadRender(); else { paintBar(); paintPanel(); }
