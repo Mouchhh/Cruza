@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function paintMine() {
       simplifyCards();
-      const n = cards ? cards.querySelectorAll('.training-saved-card').length : 0;
+      const n = cards ? cards.querySelectorAll('.training-saved-card:not(.is-other-group)').length : 0; // « Mon groupe » masque les séances des autres groupes
       myCount.textContent = n ? String(n) : '';
       showAll.hidden = true; // les séances sont déjà rangées par thème
       showAll.textContent = box.classList.contains('p1-all') ? 'Voir moins' : 'Voir toutes mes séances (' + n + ')';

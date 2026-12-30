@@ -1,29 +1,29 @@
 // Animations (séquences du coach) :
-// - les trajets se voient en bleu Cruza, sans noir : joueurs en trait plein, ballon en pointillé ;
+// - les trajets se voient en jaune vif liseré de bleu nuit, sans noir : joueurs en trait plein, ballon en pointillé ;
 //   les mouvements précédents restent affichés en léger, pour suivre toute l'action ;
 // - le ballon enchaîne : un rond bleu marque le bout de sa passe ; on le fait glisser pour la passe suivante
 //   (un nouveau mouvement est ajouté juste après, le ballon repart de là).
 (() => {
   if (typeof renderSimpleArrows !== 'function' || typeof simpleSvg === 'undefined' || typeof simpleLines === 'undefined') return;
   const NS = simpleSvg.namespaceURI;
-  const BLUE = '#8fb6ff', DEEP = '#0f2f6b';
+  const BLUE = '#ffd23f', DEEP = '#0f2f6b'; // trajets en jaune vif (bien distinct de l'équipe bleue), liseré bleu nuit Cruza
 
   // Pointe de flèche bleue (l'ancienne, blanche, reste pour les autres tableaux).
   const defs = simpleSvg.querySelector('defs') || simpleSvg.insertBefore(document.createElementNS(NS, 'defs'), simpleSvg.firstChild);
   const marker = document.createElementNS(NS, 'marker');
   for (const [k, v] of Object.entries({ id: 'cruza-trail-head', markerWidth: 4, markerHeight: 4, refX: 3, refY: 2, orient: 'auto' })) marker.setAttribute(k, v);
   const tip = document.createElementNS(NS, 'path');
-  for (const [k, v] of Object.entries({ d: 'M0 0L4 2L0 4', fill: 'none', stroke: BLUE, 'stroke-width': '.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) tip.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ d: 'M0 0L4 2L0 4', fill: 'none', stroke: BLUE, 'stroke-width': '.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) tip.setAttribute(k, v);
   marker.append(tip); defs.append(marker);
 
   function trail(x1, y1, x2, y2, pass, faded) {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'cruza-trail' + (pass ? ' is-pass' : '') + (faded ? ' is-past' : ''));
-    if (faded) g.setAttribute('opacity', '.5');
-    for (const [stroke, width, opacity, head] of [[DEEP, '1', '.45', false], [BLUE, '.55', '1', true]]) {
+    if (faded) g.setAttribute('opacity', '.55');
+    for (const [stroke, width, opacity, head] of [[DEEP, '1.5', '.55', false], [BLUE, '.85', '1', true]]) {
       const line = document.createElementNS(NS, 'line');
       for (const [k, v] of Object.entries({ x1, y1, x2, y2, stroke, 'stroke-width': width, 'stroke-opacity': opacity, 'stroke-linecap': 'round' })) line.setAttribute(k, v);
-      if (pass) line.setAttribute('stroke-dasharray', '1.4 1.2');
+      if (pass) line.setAttribute('stroke-dasharray', '1.6 1.1');
       if (head && !faded) line.setAttribute('marker-end', 'url(#cruza-trail-head)');
       g.append(line);
     }
@@ -83,7 +83,7 @@
     customTool = 'arrow';
     customSelectStep(at);
     const p = simpleState.ball, line = document.createElementNS(NS, 'line');
-    for (const [k, v] of Object.entries({ x1: p.x, y1: p.y, x2: p.x, y2: p.y, stroke: BLUE, 'stroke-width': .6, 'stroke-dasharray': '1.4 1.2', 'marker-end': 'url(#cruza-trail-head)' })) line.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x1: p.x, y1: p.y, x2: p.x, y2: p.y, stroke: BLUE, 'stroke-width': .85, 'stroke-dasharray': '1.4 1.2', 'marker-end': 'url(#cruza-trail-head)' })) line.setAttribute(k, v);
     simpleLines.append(line);
     customArrowDrag = { pointer: event.pointerId, id: 'ball', line };
     chained = { step: at, pointer: event.pointerId, x: event.clientX, y: event.clientY };

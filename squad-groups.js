@@ -28,7 +28,7 @@
   let view = null, showAllSessions = false; // view : null = suivre « Mon groupe » ; NONE = joueurs sans groupe
   function setMine(id) {
     try { id ? localStorage.setItem(mineKey(), id) : localStorage.removeItem(mineKey()); } catch {}
-    view = null; showAllSessions = false; refresh();
+    view = null; showAllSessions = false; refresh(); redrawLists();
   }
   const currentView = () => view || mine();
   window.cruzaSquadGroups = { groups, groupOf, mine, groupName };
@@ -168,8 +168,20 @@
     sessionSelect.onchange = () => {
       const id = sessionSelect.value;
       if (id) { currentTraining.group = id; currentTraining.groupName = groupName(id); } else { delete currentTraining.group; delete currentTraining.groupName; }
+      alignCount(id);
       if (typeof saveTrainingDraft === 'function') saveTrainingDraft();
     };
+  }
+  // « Joueurs présents » et « Dont gardiens » suivent l'effectif du groupe (au moins 2 joueurs, sinon on ne touche à rien).
+  function alignCount(gid) {
+    const list = gid ? allPlayers().filter((p) => groupOf(p) === gid) : allPlayers();
+    if (list.length < 2 || list.length > 80) return;
+    const keepers = Math.min(12, list.length - 2, list.filter((p) => squadPlayerPositions(p).some((x) => /gardien|keeper/i.test(x))).length);
+    for (const [id, value] of [['training-players', list.length], ['training-keepers', keepers]]) {
+      const input = $(id);
+      if (input) { input.value = String(value); input.setCustomValidity?.(''); }
+    }
+    currentTraining.players = list.length; currentTraining.keepers = keepers;
   }
   function paintSessionField() {
     if (!sessionField || typeof currentTraining === 'undefined' || !currentTraining) return;
@@ -181,7 +193,10 @@
     sessionField.hidden = !list.length && !currentTraining.group;
     // Nouvelle séance (pas encore enregistrée) : elle part sur « Mon groupe ».
     const saved = typeof trainingLibrary !== 'undefined' && trainingLibrary.some((s) => s.id === currentTraining.id);
-    if (currentTraining.group === undefined && !saved && !currentTraining.attendance && mine()) { currentTraining.group = mine(); currentTraining.groupName = groupName(mine()); }
+    if (currentTraining.group === undefined && !saved && !currentTraining.attendance && mine()) {
+      currentTraining.group = mine(); currentTraining.groupName = groupName(mine()); alignCount(mine());
+      if (typeof saveTrainingDraft === 'function') saveTrainingDraft();
+    }
     const options = [new Option('Tout l’effectif', ''), ...list.map((g) => new Option(g.name, g.id))];
     if (currentTraining.group && !list.some((g) => g.id === currentTraining.group)) options.push(new Option((currentTraining.groupName || 'Groupe retiré') + ' (retiré)', currentTraining.group));
     sessionSelect.replaceChildren(...options);
@@ -233,20 +248,44 @@
       card.classList.toggle('is-other-group', hide);
       if (hide) hiddenBy.set(card.parentElement, (hiddenBy.get(card.parentElement) || 0) + 1);
     }
+    // Compteurs : chaque rubrique compte ses séances visibles et disparaît si elle est vide (« Mes séances » compte aussi les visibles).
+    for (const sector of document.querySelectorAll('.training-session-sector')) {
+      const span = sector.querySelector(':scope > h3 > span');
+      const all = sector.querySelectorAll('.training-saved-card[data-session-id]').length, shown = sector.querySelectorAll('.training-saved-card[data-session-id]:not(.is-other-group)').length;
+      if (span) { span.dataset.total ??= span.textContent; span.textContent = sel && !showAllSessions ? String(shown) : span.dataset.total; }
+      sector.classList.toggle('is-other-group', !!all && !shown);
+    }
     document.querySelectorAll('.session-group-note').forEach((n) => n.remove());
     const parents = new Set(cards.map((c) => c.parentElement));
+    // Agenda : les séances des autres groupes sont déjà retirées à la source, on le dit au-dessus du calendrier.
+    const others = (typeof trainingLibrary !== 'undefined' ? trainingLibrary : []).filter((x) => x.group && x.group !== sel).length;
+    for (const calendar of document.querySelectorAll('.agenda-calendar')) { parents.add(calendar.parentElement); hiddenBy.set(calendar.parentElement, others); }
     for (const parent of parents) {
       const count = hiddenBy.get(parent) || 0;
       if (!sel || (!count && !showAllSessions)) continue;
       const note = el('p', 'session-group-note'), toggle = el('button', 'session-group-toggle', showAllSessions ? 'Seulement mon groupe' : 'Tout voir');
       toggle.type = 'button';
-      toggle.onclick = () => { showAllSessions = !showAllSessions; paintSafe(); };
+      toggle.onclick = () => { showAllSessions = !showAllSessions; redrawLists(); paintSafe(); };
       note.append(document.createTextNode(showAllSessions ? 'Toutes les séances sont affichées.' : 'Mon groupe : ' + groupName(sel) + ' · ' + count + ' séance' + (count > 1 ? 's' : '') + ' d’autres groupes masquée' + (count > 1 ? 's' : '') + '.'), toggle);
-      parent.prepend(note);
+      const calendar = parent.querySelector(':scope > .agenda-calendar');
+      if (calendar) calendar.before(note); else parent.prepend(note);
     }
   }
+  // Agenda, bandeau « Prochaine séance » et accueil lisent tous agendaCalendarEvents : avec « Mon groupe »,
+  // les séances enregistrées pour un autre groupe n'y apparaissent plus (les créneaux sans séance restent).
+  if (typeof agendaCalendarEvents === 'function') {
+    const events = agendaCalendarEvents;
+    agendaCalendarEvents = function (...args) {
+      const list = events.apply(this, args), sel = mine();
+      if (!sel || showAllSessions || !Array.isArray(list)) return list;
+      return list.filter((e) => !(e?.kind === 'training' && e.session?.group && e.session.group !== sel));
+    };
+  }
+  function redrawLists() {
+    for (const name of ['renderTrainingLibrary', 'renderCoachAgenda']) try { if (typeof window[name] === 'function') window[name](); } catch {}
+  }
   // Les listes de séances sont redessinées par plusieurs fichiers : on repasse dès que des cartes apparaissent.
-  const CARDS = '.training-saved-card,.coach-agenda-card';
+  const CARDS = '.training-saved-card,.coach-agenda-card,.agenda-calendar';
   let paintTimer = 0;
   const watch = new MutationObserver((records) => {
     if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches(CARDS) || n.querySelector(CARDS))))) {
