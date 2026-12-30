@@ -392,3 +392,4 @@ body .coach-account-open.coach-settings-dock {
 .team-space-remove{justify-self:start;border:0;background:none;color:#b01f1f;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;text-decoration:underline}
 .coach-team-delete .danger,.coach-team-remove{background:#b01f1f;color:#fff;border:0;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}
 .coach-team-remove{margin-top:10px;background:none;color:#b01f1f;border:1px solid #b01f1f}
+.team-space-card .team-space-hint{display:block;margin-top:2px;font-size:12px;font-weight:500;color:#5b6b82}

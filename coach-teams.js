@@ -228,6 +228,19 @@ function coachTeamEncodeLibrary(key, value) {
   );
 }
 // Team libraries use separate keys. Historical aggregate records remain untouched backups.
+// « À classer » (documents sans équipe) doit rester accessible tant qu'il contient quelque chose :
+// sinon, dès qu'une équipe est créée, ses joueurs et séances semblent avoir disparu alors qu'ils sont sur l'appareil.
+// Même lecture que coachTeamReadLibrary : la clé de l'équipe, sinon l'ancienne clé commune ; lecture seule.
+function coachTeamHasContent(id) {
+  for (const key of coachLibraryKeys) {
+    try {
+      const base = coachTeamBaseKey(key), scoped = localStorage.getItem(base + ":team:" + id);
+      const rows = JSON.parse(scoped === null ? localStorage.getItem(base) || "[]" : scoped);
+      if (Array.isArray(rows) && rows.some((row) => coachTeamDescriptor(key === "vestiaire-saves" ? row?.state : row).id === id)) return true;
+    } catch {}
+  }
+  return false;
+}
 function coachTeamReadLibrary(key) {
   const scoped = localStorage.getItem(coachStorageKey(key)),
     raw =

@@ -149,9 +149,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 160);
   });
   function refreshTeams() {
+    // « À classer » reste dans la liste tant qu'il contient des joueurs ou des documents (rien n'est déplacé).
+    const keepUnassigned = typeof coachTeamHasContent === "function" && coachTeamHasContent("unassigned");
     const activeLabel =
       activeCoachTeam.id === "unassigned"
-        ? "Choisir une équipe"
+        ? (keepUnassigned && coachTeams.some((t) => t.id !== "unassigned") ? "À classer" : "Choisir une équipe")
         : activeCoachTeam.label;
     name.textContent = activeLabel + (activeCoachTeam.id === "unassigned" ? "" : " · Football à 11");
     trigger.title = name.textContent;
@@ -161,7 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     teams.replaceChildren(
       ...coachTeams
-        .filter((team) => team.id !== "unassigned")
+        .filter((team) => team.id !== "unassigned" || keepUnassigned)
         .map((team) => {
           const button = el("button", "team-space-card");
           button.type = "button";
@@ -171,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
             String(team.id === activeCoachTeam.id),
           );
           button.append(el("strong", "", team.label));
+          if (team.id === "unassigned") button.append(el("small", "team-space-hint", "Joueurs et documents sans équipe"));
           button.onclick = () => {
             closeMenus();
             coachTeamSwitch(team.id);
@@ -184,7 +187,8 @@ document.addEventListener("DOMContentLoaded", () => {
             closeMenus();
             coachTeamDelete(team.id);
           };
-          row.append(button, remove);
+          if (team.id === "unassigned") row.append(button); // rien à supprimer : c'est le classement par défaut
+          else row.append(button, remove);
           return row;
         }),
     );
