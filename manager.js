@@ -3,7 +3,7 @@
  'use strict';
  const $=id=>document.getElementById(id),demo=new URLSearchParams(location.search).get('demo')==='1';
  const config=window.CLUB_CLOUD_CONFIG||{},labels={training:'Séance',composition:'Composition',report:'Bilan'};
- let data=null,tab='overview',ownerFilter='',oldOnly=false,pending=false,requestGeneration=0;
+ let data=null,tab='overview',ownerFilter='',oldOnly=false,pending=false,requestGeneration=0,loadedAt=0;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const age=d=>Math.max(0,(Date.now()-new Date(d).getTime())/86400000);
  const stamp=days=>new Date(Date.now()-days*86400000).toISOString();
@@ -28,11 +28,29 @@
  }
  const coachName=id=>data.educators.find(c=>c.id===id)?.name||'Éducateur';
  function setStatus(message,login=false){$('status').replaceChildren(node('p','',message));if(login){const a=node('a','','Ouvrir la connexion éducateur →');a.href='index.html?auth=login';$('status').append(a);}$('status').hidden=false;}
+ const sessionKey=base=>'vestiaire-private-session:'+base+(config.clubId?'/'+config.clubId:'');
+ let refreshing=null;
+ function refreshSession(base,session){
+  if(typeof session.refresh_token!=='string'||!session.refresh_token)return Promise.reject(Object.assign(Error('Votre session est terminée. Connectez-vous à nouveau.'),{code:'login'}));
+  refreshing??=(async()=>{
+   let response;
+   try{response=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{throw Error('Le service du club ne répond pas. Vérifiez la connexion internet.');}
+   if(!response.ok){if([400,401,403].includes(response.status))sessionStorage.removeItem(sessionKey(base));throw Object.assign(Error('Votre session est terminée. Connectez-vous à nouveau.'),{code:'login'});}
+   const next=await response.json();
+   if(typeof next?.access_token!=='string'||typeof next?.refresh_token!=='string'||!next.user?.id||next.user.id!==session.user.id)throw Object.assign(Error('Votre session est terminée. Connectez-vous à nouveau.'),{code:'login'});
+   const stored={access_token:next.access_token,refresh_token:next.refresh_token,expires_at:Number(next.expires_at)||Math.floor(Date.now()/1000)+Number(next.expires_in||3600),user:{id:next.user.id,email:next.user.email||''}};
+   sessionStorage.setItem(sessionKey(base),JSON.stringify({session:stored}));
+   return stored;
+  })().finally(()=>{refreshing=null;});
+  return refreshing;
+ }
  async function rpc(name,body={}){
   let base,session;
   try{const url=new URL(config.url);if(url.protocol!=='https:'||!/^[-a-z0-9]+\.supabase\.co$/.test(url.hostname)||url.pathname!=='/'||url.search||url.hash||url.username||url.password||url.port)throw Error();base=url.origin;session=JSON.parse(sessionStorage.getItem('vestiaire-private-session:'+base+(config.clubId?'/'+config.clubId:''))||'null')?.session;}catch{throw Object.assign(Error('Cet espace nécessite la configuration du projet Supabase dédié à votre club.'),{code:'configuration'});}
   if(typeof config.publishableKey!=='string'||!config.publishableKey)throw Object.assign(Error('La clé publique du club manque.'),{code:'configuration'});
-  if(!session?.access_token||!session?.user?.id||!Number.isFinite(session.expires_at)||session.expires_at*1000<Date.now()+15000)throw Object.assign(Error('Connectez-vous dans l’espace éducateur, puis revenez ici. Votre session doit être valide.'),{code:'login'});
+  if(!session?.access_token||!session?.user?.id||!Number.isFinite(session.expires_at))throw Object.assign(Error('Connectez-vous dans l’espace éducateur, puis revenez ici. Votre session doit être valide.'),{code:'login'});
+  // Jeton bientôt expiré : on le renouvelle (comme l'espace éducateur) au lieu de redemander la connexion.
+  if(session.expires_at*1000<Date.now()+15000)session=await refreshSession(base,session);
   let response;
   try{response=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',...(config.clubId?{'x-cruza-club':config.clubId}:{})},body:JSON.stringify(body),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{throw Error('Le service du club ne répond pas. Réessayez dans un instant.');}
   if(!response.ok){let reason={};try{reason=await response.json();}catch{}
@@ -290,7 +308,7 @@
    if(!agendaOnly&&!reader&&!validOverview(result))throw Error('La réponse du service est incomplète. Réessayez.');
    if(demo)for(const r of demoHistory)if(r.status==='approved')result.educators.push({id:r.id,name:r.name,active:true});
    const director=result.access.role==='director';
-   data={...result,canPublish:canPublish===true&&!reader};
+   data={...result,canPublish:canPublish===true&&!reader};loadedAt=Date.now();
    document.querySelectorAll('nav [data-tab]').forEach(button=>{
     button.hidden=reader?button.dataset.tab!=='project':button.dataset.tab==='coordination'?!data.canPublish:agendaOnly;
    });
@@ -319,7 +337,7 @@
  $('clear-filter').onclick=()=>{ownerFilter='';oldOnly=false;render();};
  $('close-document').onclick=()=>{requestGeneration++;$('document-dialog').close();};
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
- document.addEventListener('visibilitychange',()=>{if(!demo&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))load();});
+ document.addEventListener('visibilitychange',()=>{if(!demo&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]')&&Date.now()-loadedAt>300000)load();});
  if(!demo)setInterval(()=>{if(!document.hidden&&!pending)loadAffiliations();},30000);
  window.cruzaManager=Object.freeze({request:rpc,history:()=>demo?Promise.resolve(demoHistory):rpc('cruza_manager_history'),context:()=>data?{demo,canPublish:data.canPublish,access:data.access,educators:data.educators,scope:demo?$('scope').value:'assigned',key:data.generated_at,tab}:null});
  const initial=new URLSearchParams(location.search).get('view');

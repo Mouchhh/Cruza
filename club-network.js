@@ -678,9 +678,11 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#educateurs'&&!clu
 for(const profile of coachProfiles){const option=el('option','',profile.name);option.value=profile.id;$('club-network-legacy-profile').append(option);}
 clubNetworkRenderState();
 if(new URLSearchParams(location.search).get('auth')==='signup')clubAuthChoose('signup');
+// Vérification de la session enregistrée : l'écran de connexion reste masqué tant qu'elle dure (classe posée dans l'en-tête de index.html).
+const clubSessionChecked=()=>document.documentElement.classList.remove('club-session-checking');
 if(clubNetworkReady&&!clubNetworkLocalMode){
- try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session));else if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Confirmez votre adresse e-mail pour ouvrir votre espace d’essai personnel.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}catch{clubNetworkClear();}
-}
+ try{const handled=typeof clubAccountHandleReturn==='function'&&clubAccountHandleReturn();const saved=JSON.parse(sessionStorage.getItem(clubNetworkSessionKey)||'null');if(handled){clubSessionChecked();}else if(saved?.session?.user?.id)clubNetworkRun(()=>clubNetworkAfterLogin(saved.session)).finally(clubSessionChecked);else{clubSessionChecked();if(!new URLSearchParams(location.search).has('auth')&&/^https?:$/.test(location.protocol))location.replace('accueil.html');else if(!$('club-network-signup').hidden)clubNetworkStatus('Confirmez votre adresse e-mail pour ouvrir votre espace d’essai personnel.');else clubNetworkStatus('Connectez-vous pour entrer dans l’espace privé du club.');}}catch{clubNetworkClear();clubSessionChecked();}
+}else clubSessionChecked();
 
 function clubNetworkCoachActivity(person){
  const details=clubNetworkActivityState==='ready'?clubNetworkActivity.find(p=>p.user_id===person.user_id):null,known=typeof details?.is_online==='boolean'||clubNetworkPresenceState==='ready';

@@ -1,0 +1,16 @@
+/* Espace Responsable : exactement le bleu Cruza de l'espace éducateur (barre #142d50, actif #29466f, boutons et accents #2855a2). Jamais de noir. */
+:root{--nav:#142d50;--blue:#2855a2;--ink:#173151;--navy:#173151}
+.sidebar{background:#142d50}
+.sidebar nav button{color:#b9c9e0}
+.sidebar nav button:hover{background:#1d3a63}
+.sidebar nav .selected,.sidebar nav .selected:hover{background:#29466f;box-shadow:inset 3px 0 #8fb3ea;color:#fff}
+.nav-caption{color:#9fb3d1}
+button.primary,.button.primary{background:#2855a2;color:#fff}
+button.primary:hover,.button.primary:hover,.primary:hover{background:#1f4687}
+#club-badge{background:#eaf0fa;color:#2855a2}
+#pending{color:#2855a2}
+#dates button[aria-pressed=true]{background:#2855a2}
+button.link,a.link{color:#2855a2}
+button.text-button,.text-button{color:#2855a2}
+#week-days .current{border-color:#2855a2}
+#playbook{background:linear-gradient(110deg,#142d50,#1f4687 75%,#2855a2)}
