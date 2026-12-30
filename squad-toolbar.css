@@ -1,0 +1,21 @@
+/* Votre effectif : recherche, Poste, Saison et « + Nouveau joueur » sur une seule ligne. */
+.squad-page.squad-toolbar-ready .squad-position-filters{display:none!important}
+html body .squad-page.squad-toolbar-ready .squad-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 22px}
+html body .squad-page.squad-toolbar-ready .squad-tools>input[type=search]{flex:1 1 240px;max-width:420px;min-height:44px}
+html body .squad-page.squad-toolbar-ready .squad-tools>select.squad-position-select{flex:0 0 auto;width:auto;min-width:170px;min-height:44px}
+html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season{display:flex;align-items:center;gap:8px;margin:0;flex:0 0 auto}
+html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season span{font-size:13px;color:#5b6b82;white-space:nowrap}
+html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season select{width:auto;min-height:44px}
+html body .squad-page.squad-toolbar-ready .squad-tools>button{flex:0 0 auto;min-height:44px;white-space:nowrap}
+@media(max-width:700px){
+ html body .squad-page.squad-toolbar-ready .squad-tools>input[type=search]{flex:1 1 100%;max-width:none}
+ html body .squad-page.squad-toolbar-ready .squad-tools>select.squad-position-select{flex:1 1 180px;min-width:0}
+ html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season{flex:0 0 auto;flex-direction:row!important}
+ html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html body .squad-page.squad-toolbar-ready .squad-tools>.squad-toolbar-season select{width:auto;min-width:0}
+ html body .squad-page.squad-toolbar-ready .squad-tools>button{flex:1 1 100%}
+}
+/* Onglet « Suivi des joueurs » : la ligne est cachée, mais la saison reste visible comme avant. */
+html body .squad-page.squad-toolbar-ready.squad-followup-mode .squad-tools{display:flex!important}
+html body .squad-page.squad-toolbar-ready.squad-followup-mode .squad-tools>:not(.squad-toolbar-season){display:none!important}
+html body .squad-page.squad-toolbar-ready.monthly-review-mode .squad-tools>.squad-toolbar-season{display:none!important}
