@@ -33,7 +33,13 @@
   // Zoom du schéma : tous les éléments (joueurs, matériel, flèches) plus petits ou plus gros d'un coup.
   const zoomValid = (z) => z === undefined || (typeof z === 'number' && Number.isFinite(z) && z >= .4 && z <= 1.6);
   const zoomOf = (b) => (typeof b?.zoom === 'number' && zoomValid(b.zoom) ? b.zoom : 1);
-  validExerciseBoard = (b) => areaValid(b?.area) && zoomValid(b?.zoom) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
+  // Taille des joueurs seuls (Petit / Normal / Grand), en plus du zoom. Sans valeur : taille habituelle.
+  const PLAYER_TYPES = ['blue', 'red', 'keeper'];
+  const playerSizeValid = (s) => s === undefined || (typeof s === 'number' && Number.isFinite(s) && s >= .6 && s <= 1.6);
+  const playerSizeOf = (b) => (typeof b?.playerSize === 'number' && playerSizeValid(b.playerSize) ? b.playerSize : 1);
+  window.cruzaPlayerSize = playerSizeOf;
+  window.cruzaTokenSize = (b, o) => zoomOf(b) * (PLAYER_TYPES.includes(o?.type) ? playerSizeOf(b) : 1);
+  validExerciseBoard = (b) => areaValid(b?.area) && zoomValid(b?.zoom) && playerSizeValid(b?.playerSize) && (!Array.isArray(b?.drawings) || b.drawings.every(colorValid)) && ['half', 'blank'].every((k) => b?.[k] === undefined || typeof b[k] === 'boolean')
     && (!Array.isArray(b?.drawings) || b.drawings.every(zoneShapeValid)) && tacticalValid(b && Array.isArray(b.drawings)
     ? { ...b, drawings: b.drawings.map((d) => (d && EXTRA.includes(d.type) ? { ...d, type: 'pass' } : d)) }
     : b);
@@ -176,7 +182,8 @@
     if (canvas.width !== cw) canvas.width = cw; if (canvas.height !== ch) canvas.height = ch;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
     if (portrait) c.setTransform(0, -2, 2, 0, 0, 2400); else c.setTransform(2, 0, 0, 2, 0, 0);
-    const S = zoomOf(board), sized = (o) => (S === 1 ? o : { ...o, scale: (o.scale || 1) * S });
+    const S = zoomOf(board), P = playerSizeOf(board);
+    const sized = (o) => { const k = S * (PLAYER_TYPES.includes(o.type) ? P : 1); return k === 1 ? o : { ...o, scale: (o.scale || 1) * k }; };
     // Fond : papier blanc, halo bleu léger et quadrillage fin (trait fort toutes les 5 cases).
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const glow = c.createRadialGradient(600, 375, 0, 600, 375, 720); glow.addColorStop(0, 'rgba(223,234,255,.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)');

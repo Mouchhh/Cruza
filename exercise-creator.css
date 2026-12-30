@@ -549,3 +549,8 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
 #custom-training-form.cruza-creator .creator-tools .creator-seg-pic {
   display: none;
 }
+/* Au doigt (tablette, téléphone) : « Dupliquer », « Supprimer » et les tailles de joueurs se touchent sur 44 px. */
+@media (pointer:coarse),(max-width:1099px){#custom-training-form.cruza-creator .creator-selection>button.creator-copy,#custom-training-form.cruza-creator .creator-selection>button.creator-danger{height:44px;min-height:44px!important}#custom-training-form.cruza-creator .creator-terrain .creator-player-size .creator-seg{min-height:44px}}
+#custom-training-form.cruza-creator .creator-player-size .creator-seg{min-width:56px;justify-content:center}
+/* Téléphone : la barre de la sélection tient sur une ligne qui défile au doigt (elle était coupée en deux lignes). */
+@media (max-width:700px){#custom-training-form.cruza-creator .creator-help-row .creator-selection{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%}#custom-training-form.cruza-creator .creator-help-row .creator-selection>*{flex:0 0 auto}#custom-training-form.cruza-creator .creator-help-row .creator-zone-tools{flex-wrap:nowrap}}

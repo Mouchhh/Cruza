@@ -98,6 +98,7 @@
     const selName = el('strong', 'creator-selection-name');
     const turn = el('button', 'export', '↻ Tourner'), colour = el('button', 'export', 'Couleur'), copy = el('button', 'export', 'Dupliquer'), remove = el('button', 'export creator-danger', 'Supprimer');
     for (const b of [turn, colour, copy, remove]) b.type = 'button';
+    copy.classList.add('creator-copy');
     // Le nuancier de couleur existant ne s'ouvre que sur demande (il cachait le terrain).
     const swatches = el('div', 'creator-swatches'); swatches.setAttribute('role', 'group'); swatches.setAttribute('aria-label', 'Couleur');
     const penColor = {}; // dernière couleur choisie par sorte de flèche / ligne : reprise pour la suivante
@@ -150,7 +151,51 @@
     }
     selection.append(selName, swatches, zoneTools, turn, colour, ...(sizeLabel ? [sizeLabel] : []), copy, remove);
     turn.onclick = () => { const o = selected(); if (!o) return; remember(); $('exercise-rotation').value = String((Math.round(o.rotation / 45) * 45 + 45) % 360); $('exercise-rotation').dispatchEvent(new Event('change')); };
-    copy.onclick = () => { remember(); $('exercise-duplicate').click(); };
+    // Dupliquer : un élément, ou une zone (mêmes dimensions, posée un peu à côté et sélectionnée).
+    function duplicateZone(source, nth = 1) {
+      if (!exerciseDraft || !source) return false;
+      exerciseDraft.drawings ||= [];
+      if (exerciseDraft.drawings.length >= 200) { notify('200 tracés maximum.'); return false; }
+      const copyZone = structuredClone(source), w = Math.abs(source.xx - source.x), h = Math.abs(source.yy - source.y);
+      const shift = (lo, size, d) => { let v = lo + d; if (v + size > 100) v = lo - d; return Math.max(0, Math.min(100 - size, v)); };
+      // Jamais pile sur une zone déjà là (sinon la copie se cache dessous) : on décale d'un cran de plus.
+      const taken = (x, y) => exerciseDraft.drawings.some((d) => d.type === 'zone' && Math.abs(Math.min(d.x, d.xx) - x) < .5 && Math.abs(Math.min(d.y, d.yy) - y) < .5);
+      let nx, ny;
+      for (let k = nth; k < nth + 12; k++) { nx = shift(Math.min(source.x, source.xx), w, 4 * k); ny = shift(Math.min(source.y, source.yy), h, 6 * k); if (!taken(nx, ny)) break; }
+      const dx = nx - Math.min(source.x, source.xx), dy = ny - Math.min(source.y, source.yy);
+      copyZone.x = +(source.x + dx).toFixed(3); copyZone.xx = +(source.xx + dx).toFixed(3); copyZone.y = +(source.y + dy).toFixed(3); copyZone.yy = +(source.yy + dy).toFixed(3);
+      remember(); exercisePlayback++;
+      exerciseDraft.drawings.push(copyZone);
+      exerciseSelected = null; picked = null; window.cruzaLabZoneSelection = copyZone; knownDrawings = exerciseDraft.drawings.length;
+      exerciseEnabled = true; exerciseEditorRefresh();
+      return true;
+    }
+    copy.onclick = () => {
+      const zone = picked ? null : window.cruzaLabZoneSelection;
+      if (!selected() && zone) { duplicateZone(zone); return; }
+      remember(); $('exercise-duplicate').click();
+    };
+    // Clavier (ordinateur) : Ctrl/Cmd+C puis Ctrl/Cmd+V duplique la zone ou l'élément choisi. Jamais pendant la saisie d'un texte.
+    let clip = null, pastes = 0;
+    const typing = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    document.addEventListener('keydown', (event) => {
+      if (!dialog.open || !exerciseDraft || step !== 2 || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (typing(event.target) || typing(document.activeElement)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'c') {
+        const o = selected(), zone = picked ? null : window.cruzaLabZoneSelection;
+        if (!o && !zone) return;
+        clip = o ? { id: o.id } : { zone: structuredClone(zone) }; pastes = 0;
+        event.preventDefault(); notify(o ? 'Élément copié : Ctrl+V pour le dupliquer.' : 'Zone copiée : Ctrl+V pour la dupliquer.');
+      } else if (key === 'v' && clip) {
+        event.preventDefault(); pastes++;
+        if (clip.zone) duplicateZone(clip.zone, pastes);
+        else if (exerciseDraft.frames[exerciseFrame].objects.some((x) => x.id === clip.id)) {
+          exerciseSelected = clip.id; picked = null; window.cruzaLabZoneSelection = null;
+          remember(); $('exercise-duplicate').click(); clip = { id: exerciseSelected };
+        }
+      }
+    });
     remove.onclick = () => {
       remember();
       if (exerciseSelected) $('exercise-delete').click();
@@ -203,6 +248,27 @@
     });
     surfaceGroup.append(...surfaceButtons);
     surface.append(el('span', 'creator-area-title', 'Fond'), surfaceGroup);
+    // Taille des joueurs : Petit / Normal / Grand (board.playerSize). Le matériel garde sa taille.
+    const SIZES = [[.8, 'Petit', 7], [1, 'Normal', 9], [1.25, 'Grand', 11.5]];
+    const playerBox = el('div', 'creator-surface creator-player-size'), playerGroup = el('div', 'creator-segs');
+    playerGroup.setAttribute('role', 'group'); playerGroup.setAttribute('aria-label', 'Taille des joueurs');
+    const playerButtons = SIZES.map(([k, t, r]) => {
+      const b = el('button', 'creator-seg'); b.type = 'button'; b.dataset.size = String(k); b.onclick = () => setPlayerSize(k);
+      const pic = el('span', 'creator-seg-pic'); pic.setAttribute('aria-hidden', 'true');
+      pic.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><circle cx="13" cy="13" r="' + r + '" fill="#2855a2" stroke="#fff" stroke-width="1.6"/></svg>';
+      b.append(pic, el('span', 'creator-seg-text', t)); b.setAttribute('aria-label', 'Joueurs : ' + t.toLowerCase()); return b;
+    });
+    playerGroup.append(...playerButtons);
+    playerBox.append(el('span', 'creator-area-title', 'Joueurs'), playerGroup);
+    const playerSizeNow = () => (typeof exerciseDraft?.playerSize === 'number' ? exerciseDraft.playerSize : 1);
+    function setPlayerSize(k) {
+      if (!exerciseDraft || playerSizeNow() === k) return;
+      remember(); exercisePlayback++;
+      if (k === 1) delete exerciseDraft.playerSize; else exerciseDraft.playerSize = k;
+      exerciseEnabled = true; exerciseEditorRefresh();
+    }
+    function paintPlayerSize() { const k = playerSizeNow(); for (const b of playerButtons) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === k)); }
+    const tokenSize = (o) => (window.cruzaTokenSize ? window.cruzaTokenSize(exerciseDraft, o) : zoomNow());
     const surfaceMode = () => (exerciseDraft?.half ? 'half' : exerciseDraft?.blank ? 'blank' : exerciseDraft?.lines ? 'full' : '');
     function setLines(v) { exerciseDraft.lines = v; const box = $('exercise-lines'); if (box) box.checked = v; }
     function setSurface(mode) {
@@ -229,7 +295,7 @@
       exerciseEnabled = true; exerciseEditorRefresh();
       notify('Schéma effacé. Touchez « Annuler » pour le retrouver.');
     };
-    terrain.append(surface);
+    terrain.append(surface, playerBox);
     tools.prepend(terrain);
 
     layout.before(tools, helpRow);
@@ -308,7 +374,7 @@
       return { x: Math.max(0, Math.min(100, start + u / 100 * (100 - start))), y: Math.max(0, Math.min(100, v)) };
     }
     // Touché franchement sur l'élément (pas à côté) : un ballon se pose au pied d'un joueur.
-    const hit = (p) => [...exerciseDraft.frames[exerciseFrame].objects].reverse().find((o) => o.type !== 'zone' && Math.hypot((o.x - p.x) * 12, (o.y - p.y) * 7.5) < (['blue', 'red', 'keeper'].includes(o.type) ? 24 : o.type === 'goal' ? 40 : 16) * o.scale);
+    const hit = (p) => [...exerciseDraft.frames[exerciseFrame].objects].reverse().find((o) => o.type !== 'zone' && Math.hypot((o.x - p.x) * 12, (o.y - p.y) * 7.5) < (['blue', 'red', 'keeper'].includes(o.type) ? 24 : o.type === 'goal' ? 40 : 16) * o.scale * tokenSize(o));
     function remember() {
       if (!exerciseDraft) return;
       const now = JSON.stringify(exerciseDraft);
@@ -418,7 +484,7 @@
       drawExerciseBoard(canvas, d, d.frames[exerciseFrame].objects, exerciseFrame ? d.frames[exerciseFrame - 1].objects : null);
       const o = selected();
       if (o) {
-        const c = canvas.getContext('2d'), r = (['blue', 'red', 'keeper'].includes(o.type) ? 44 : o.type === 'goal' ? 64 : 34) * o.scale * zoomNow();
+        const c = canvas.getContext('2d'), r = (['blue', 'red', 'keeper'].includes(o.type) ? 44 : o.type === 'goal' ? 64 : 34) * o.scale * tokenSize(o);
         c.save(); c.strokeStyle = '#1f6bff'; c.lineWidth = 4; c.setLineDash([9, 7]); c.beginPath();
         if (d.view && d.view !== 'full' && canvas.dataset.portrait !== 'true') {
           const start = d.view === 'half' ? .5 : .73;
@@ -441,14 +507,14 @@
         for (const [x, y] of picked.type === 'text' ? [a] : [a, b]) { c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill(); c.stroke(); }
         c.restore();
       }
-      paintSurface(); paintZoom();
+      paintSurface(); paintZoom(); paintPlayerSize();
       const zone = picked ? null : window.cruzaLabZoneSelection;
       selection.hidden = !o && !zone && !picked;
       if (zoneProps) zoneProps.classList.add('creator-off');
       paintZoneTools(!o && zone ? zone : null);
       selName.textContent = o ? (exerciseEquipment[o.type] || 'Élément') + (o.label && o.label.length < 4 ? ' ' + o.label : '') : zone ? 'Zone' : picked ? (DRAWING_NAMES[picked.type] || 'Tracé') : '';
       turn.hidden = !o || ['blue', 'red', 'keeper', 'ball', 'disc'].includes(o.type);
-      copy.hidden = !o; if (sizeLabel) sizeLabel.hidden = true; // tailles fixes : on zoome le schéma à la place
+      copy.hidden = !o && !zone; if (sizeLabel) sizeLabel.hidden = true; // tailles fixes : on zoome le schéma à la place
       colour.hidden = true;
       const now = String(currentColor() || '').toLowerCase();
       for (const b of swatches.children) b.setAttribute('aria-pressed', String(b.dataset.color === now));
