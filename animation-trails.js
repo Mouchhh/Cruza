@@ -72,4 +72,17 @@
   };
 
   renderSimpleArrows();
+
+  // Plein écran : en changeant d'étape (Placement ↔ mouvements ↔ lecture), la consigne au-dessus du terrain
+  // change de hauteur ; on redemande la mesure du terrain tout de suite (sinon le bas de la colonne restait
+  // coupé jusqu'à une seconde).
+  const board = document.getElementById('simple-board');
+  if (board) {
+    let last = board.className;
+    new MutationObserver(() => {
+      if (board.className === last) return; last = board.className;
+      if (!board.classList.contains('tactic-fs')) return;
+      for (const t of [0, 80, 250]) setTimeout(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))), t);
+    }).observe(board, { attributes: true, attributeFilter: ['class'] });
+  }
 })();

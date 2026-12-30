@@ -578,4 +578,14 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
 .creator-tool-group[data-group="Acteurs"]>.creator-shirts{left:0;right:0;width:auto;max-width:none;gap:5px;padding:8px}
 .creator-tool-group[data-group="Acteurs"]>.creator-shirts .creator-shirt{min-height:36px;padding:5px 7px;font-size:12.5px;min-width:0}
 .creator-tool-group[data-group="Acteurs"]>.creator-shirts .creator-shirt>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.creator-tool-group[data-group="Acteurs"]>.creator-shirts.creator-shirts-float{position:fixed;left:8px;right:8px;top:auto;z-index:1000;grid-template-columns:repeat(2,minmax(0,1fr));box-shadow:0 -8px 30px #142d5033}
+/* Palette du bouton Joueur : placée en position fixe par exercise-creator.js (placeShirts), toujours dans la fenêtre. */
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts{z-index:1000;overflow:auto;box-sizing:border-box}
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts.creator-shirts-above::before{top:auto;bottom:-10px}
+/* Tablette : un groupe d'outils trop long (Matériel) passe à la ligne au lieu de déborder du panneau. */
+@media (min-width: 701px) {
+  .cruza-creator .creator-tools > .creator-tool-group { min-width: 0; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .cruza-creator .creator-tools > .creator-tool-group > .creator-tool-row { min-width: 0; flex-wrap: wrap; }
+}
+/* Un libellé plus long que le bouton (Rectangle, Mannequin…) élargit le bouton au lieu de toucher ses bords. */
+#custom-training-form.cruza-creator .creator-tools .creator-tool{min-width:max-content;padding-inline:max(5px,var(--tool-pad-x,5px))}
+#custom-training-form.cruza-creator .creator-tools .creator-tool .creator-tool-label{white-space:nowrap}

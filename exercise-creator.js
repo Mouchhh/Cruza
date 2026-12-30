@@ -91,7 +91,8 @@
       return span;
     }
     function toolButton(key, label) {
-      const b = el('button', 'creator-tool'); b.type = 'button'; b.dataset.tool = key; b.title = label;
+      // Pas d'infobulle native (title) : le nom est écrit sous l'icône, et l'infobulle recouvrait la palette.
+      const b = el('button', 'creator-tool'); b.type = 'button'; b.dataset.tool = key; b.dataset.name = label; b.setAttribute('aria-label', label);
       b.append(toolIcon(key), el('span', 'creator-tool-label', label));
       // Retoucher l'outil en main le repose : on revient au déplacement (plus besoin d'un bouton « Déplacer »).
       b.onclick = () => pick(b.getAttribute('aria-pressed') === 'true' ? 'select' : key);
@@ -109,20 +110,45 @@
     function paintShirtTool() {
       const b = toolButtons.get('player'); if (!b) return;
       b.firstChild.replaceWith(toolIcon('player')); b.style.setProperty('--shirt', COLOURS.find(([k]) => k === shirt)[2]);
-      b.title = 'Joueur ' + COLOURS.find(([k]) => k === shirt)[1].toLowerCase();
+      b.dataset.name = 'Joueur ' + COLOURS.find(([k]) => k === shirt)[1].toLowerCase(); b.setAttribute('aria-label', b.dataset.name + ', choisir la couleur'); b.removeAttribute('title');
       for (const x of shirts.children) x.setAttribute('aria-pressed', String(x.dataset.shirt === shirt));
     }
     let shutTimer = 0;
     function openShirts(button, focus = false) {
       clearTimeout(shutTimer);
       if (shirts.parentElement !== button.closest('.creator-tool-group')) button.closest('.creator-tool-group').append(shirts);
-      shirts.classList.remove('creator-shirts-float'); shirts.style.bottom = '';
-      shirts.hidden = false; button.setAttribute('aria-expanded', 'true'); paintShirtTool();
-      // Barre d'outils en bas (téléphone) : la palette s'ouvre au-dessus d'elle, sur toute la largeur.
-      const r = shirts.getBoundingClientRect();
-      if (r.right > innerWidth - 4 || r.bottom > innerHeight - 4) { shirts.classList.add('creator-shirts-float'); shirts.style.bottom = Math.max(8, innerHeight - tools.getBoundingClientRect().top + 8) + 'px'; }
+      shirts.hidden = false; button.setAttribute('aria-expanded', 'true'); paintShirtTool(); placeShirts();
       if (focus) shirts.querySelector('[aria-pressed="true"]')?.focus();
     }
+    // Palette toujours entière dans la fenêtre : sous le bouton s'il y a la place, sinon au-dessus,
+    // décalée vers la gauche si elle déborde à droite ; défile seulement si la fenêtre est vraiment trop basse.
+    // Palette Joueur : toujours entière dans la fenêtre. Elle s'ouvre sous le bouton, ou au-dessus s'il y a plus
+    // de place ; si la hauteur manque (téléphone à l'horizontale), elle s'élargit (5, 4 ou 3 colonnes) au lieu de défiler.
+    function placeShirts() {
+      const button = toolButtons.get('player'); if (shirts.hidden || !button) return;
+      const m = 8, gap = 6, b = button.getBoundingClientRect(), g = button.closest('.creator-tool-group').getBoundingClientRect();
+      const below = innerHeight - b.bottom - gap - m, above = b.top - gap - m, room = Math.max(below, above);
+      let best = null;
+      // 2 × 5 d'abord, puis 5 × 2 (pas de couleur seule sur sa ligne), puis 4 ou 3 colonnes si la largeur manque.
+      for (const cols of [2, 5, 4, 3]) {
+        const w = Math.min(innerWidth - 2 * m, Math.max(g.width, 132 * cols));
+        if (cols > 2 && w < 112 * cols) continue;
+        Object.assign(shirts.style, { position: 'fixed', width: w + 'px', left: '0px', top: '0px', right: 'auto', bottom: 'auto', maxHeight: '', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` });
+        best = { cols, w, h: shirts.offsetHeight };
+        if (best.h <= room || w >= innerWidth - 2 * m) break;
+      }
+      const { w, h } = best;
+      const under = below >= h || below >= above;
+      const space = under ? below : above;
+      if (h > space) shirts.style.maxHeight = Math.max(120, space) + 'px';
+      shirts.style.overflow = h > space ? 'auto' : 'visible';
+      const shown = Math.min(h, Math.max(120, space));
+      const top = under ? b.bottom + gap : b.top - gap - shown;
+      const left = Math.min(Math.max(m, g.left), innerWidth - m - w);
+      shirts.style.left = left + 'px'; shirts.style.top = Math.max(m, top) + 'px';
+      shirts.classList.toggle('creator-shirts-above', !under);
+    }
+    addEventListener('resize', placeShirts); document.addEventListener('scroll', placeShirts, true);
     function closeShirts() { clearTimeout(shutTimer); shirts.hidden = true; toolButtons.get('player')?.setAttribute('aria-expanded', 'false'); }
     // Bouton Joueur : un clic pose la couleur affichée ; la palette s'ouvre au survol (souris) ou au toucher,
     // et reste ouverte tant que la souris passe du bouton à la palette (fermeture différée, annulée au retour).
@@ -427,7 +453,7 @@
       if (active) {
         const icon = active.firstChild, copy = icon.tagName === 'CANVAS' ? Object.assign(document.createElement('canvas'), { width: icon.width, height: icon.height }) : icon.cloneNode(true);
         if (icon.tagName === 'CANVAS') copy.getContext('2d').drawImage(icon, 0, 0);
-        mode.replaceChildren(copy, el('span', '', active.title));
+        mode.replaceChildren(copy, el('span', '', active.dataset.name || active.title));
         mode.style.setProperty('--g', getComputedStyle(active).getPropertyValue('--g') || '#2855a2');
       }
       hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un élément, faites-le glisser ; touchez-le pour changer sa couleur.'
