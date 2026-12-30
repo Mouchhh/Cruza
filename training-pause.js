@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (list.length > MAX) { notify(MAX + ' séances en cours au maximum : terminez-en une avant d’en mettre une autre de côté.'); return false; }
     try { write(list); return true; } catch { notify('Stockage plein : la séance n’a pas pu être mise de côté.'); return false; }
   }
+  // Étape où l'on en était sur ce brouillon : celle de l'assistant (même sur la page Mes séances), sinon celle déjà notée.
+  const lastStep = (draft) => { const known = read().find((e) => e.session.id === draft.id); const now = trainingWizard.step(); return Number.isInteger(now) ? now : known?.step || 0; };
   function freshDraft() {
     const next = newTraining(); next.title = ''; next.creationMode = 'manual';
     try { coachStorageSet('vestiaire-training-draft', JSON.stringify(next)); } catch {}
@@ -80,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function open(entry) {
     // Le brouillon ouvert n'est jamais perdu : s'il a du contenu non enregistré, il passe lui aussi « En cours ».
     const draft = collect();
-    if (draft.id !== entry.session.id && meaningful(draft) && !sameAsSaved(draft)) keep(draft, 0);
+    if (draft.id !== entry.session.id && meaningful(draft) && !sameAsSaved(draft)) keep(draft, lastStep(draft));
     const next = structuredClone(entry.session);
     try { coachStorageSet('vestiaire-training-draft', JSON.stringify(next)); } catch { return notify('Stockage plein : la séance n’a pas pu être rouverte.'); }
     currentTraining = next; syncTrainingForm(); renderTrainingBlocks(); renderTrainingCatalogue(); renderTrainingLibrary();
@@ -106,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const load = loadTraining;
   loadTraining = function (session) {
     const draft = collect();
-    if (draft.id !== session.id && meaningful(draft) && !sameAsSaved(draft)) keep(draft, 0);
+    if (draft.id !== session.id && meaningful(draft) && !sameAsSaved(draft)) keep(draft, lastStep(draft));
     const ask = window.confirm; window.confirm = () => true;
     try { return load.apply(this, arguments); } finally { window.confirm = ask; }
   };

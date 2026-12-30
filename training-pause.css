@@ -1,6 +1,6 @@
 /* « Finir plus tard » et séances « En cours » (training-pause.js). */
 #training-space .training-step-footer .training-later{margin-left:auto;min-height:48px;white-space:nowrap}
-.training-paused{margin:14px 0 18px;padding:14px;border:1px solid #c9d8ef;border-radius:14px;background:#f4f7fc}
+.training-paused{grid-column:1/-1;margin:14px 0 18px;padding:14px;border:1px solid #c9d8ef;border-radius:14px;background:#f4f7fc}
 .training-paused[hidden]{display:none}
 .training-paused-title{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#2855a2}
 .training-paused-title span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2855a2;color:#fff;font-size:12px;letter-spacing:0}
