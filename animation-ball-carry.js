@@ -1,7 +1,10 @@
 // Ballon aimanté (retour du coach Julien, idée d'Hugo), dans « Ma séquence » de l'onglet Animations :
 // - un ballon posé contre un joueur s'y colle : tracer le déplacement de ce joueur emmène le ballon (conduite) ;
-// - on le détache en le tirant lui-même (passe), comme avant ; le rond « passe suivante » enchaîne toujours ;
-// - une passe lâchée sur un joueur arrive dans ses pieds (côté passeur) : joueur et ballon restent attrapables ;
+// - on le détache en le tirant lui-même (passe) ; une passe lâchée sur un joueur arrive dans ses pieds ;
+// - après une passe, le ballon s'affiche dans les pieds du receveur (après une conduite, au bout de la course) :
+//   tirer ce joueur (sa course, avec le ballon) ou tirer le ballon (passe suivante) se range tout seul dans le
+//   mouvement d'après. Pas de rond en plus ;
+// - un simple toucher sur un pion ne trace rien (avant, il laissait une petite flèche) ;
 // - la conduite se dessine en trait ondulé (animation-trails.js).
 // Le format des animations ne change pas : la conduite est la passe du ballon de l'étape, avec en plus
 // carry: <id du porteur>. Une ancienne version la lit comme une passe qui part en même temps que le joueur.
@@ -31,15 +34,16 @@
     const at = carrierAt(simpleState.step);
     return at && at.token.id === id ? at : null;
   }
-  // Où arrive le ballon quand le porteur arrive en (x, y) : même écart qu'au départ, ou devant lui s'il était dessous.
+  // Où arrive le ballon quand le porteur arrive en (x, y) : devant lui, dans le sens de sa course (conduite).
   function ballEnd(at, x, y) {
     let ox = at.ball.x - at.token.x, oy = at.ball.y - at.token.y;
-    if (Math.hypot(ox * K, oy) < AHEAD * .6) {
-      const dx = (x - at.token.x) * K, dy = y - at.token.y, n = Math.hypot(dx, dy);
-      if (n > .5) { ox = (dx / n) * AHEAD / K; oy = (dy / n) * AHEAD; }
-    }
+    const dx = (x - at.token.x) * K, dy = y - at.token.y, n = Math.hypot(dx, dy);
+    if (n > 1.5) { ox = (dx / n) * AHEAD / K; oy = (dy / n) * AHEAD; }
     return { x: clampX(x + ox), y: clampY(y + oy) };
   }
+  // Trajet du ballon dans l'étape (passe ou conduite) et joueur qui l'a au bout (au contact à la fin de l'étape).
+  const ballMoveOf = (step) => simpleState.customSteps?.[step]?.find((a) => a.id === 'ball') || null;
+  const receiverOf = (step) => (ballMoveOf(step) ? carrierAt(step + 1)?.token.id || null : null);
 
   // Passe lâchée sur un joueur (là où il sera à la fin de l'étape) : le ballon s'arrête dans ses pieds.
   function receive() {
@@ -66,7 +70,9 @@
   }
 
   const setAction = customSetAction;
+  let tapping = false; // simple toucher : rien n'est tracé
   customSetAction = function (id, x, y) {
+    if (tapping) return;
     const at = carrierFor(id);
     setAction.call(this, id, x, y);
     if (id === 'ball' && custom()) receive();
@@ -77,6 +83,40 @@
     const index = actions.findIndex((a) => a.id === 'ball');
     if (index < 0) actions.push(carry); else actions[index] = carry;
   };
+
+  // Après une passe : tirer le receveur ou le ballon continue l'action au mouvement suivant (créé au besoin).
+  let press = null;
+  window.addEventListener('pointerdown', (event) => {
+    press = null;
+    if (event.button !== 0 || !custom() || playing() || typeof customTool === 'undefined' || customTool !== 'arrow') return;
+    const button = event.target.closest?.('#simple-pitch .simple-token'); if (!button) return;
+    press = { pointer: event.pointerId, x: event.clientX, y: event.clientY, follow: null };
+    const step = simpleState.step, id = button.dataset.id, actions = simpleState.customSteps[step];
+    if (!ballMoveOf(step) || !(id === 'ball' || (id === receiverOf(step) && !actions.some((a) => a.id === id)))) return;
+    const next = simpleState.customSteps[step + 1];
+    // Revenu sur un mouvement déjà suivi d'une passe : tirer le ballon corrige la passe de ce mouvement.
+    if (id === 'ball' && next?.some((a) => a.id === 'ball')) return;
+    const reuse = !!next && !next.some((a) => a.id === id);
+    if (!reuse) {
+      if (simpleState.customSteps.length >= 12) { event.preventDefault(); event.stopImmediatePropagation(); press = null; notify('12 mouvements maximum par animation.'); return; }
+      simpleState.customSteps.splice(step + 1, 0, []);
+    }
+    press.follow = { from: step, step: step + 1, created: !reuse };
+    customSelectStep(step + 1);
+  }, true);
+  for (const type of ['pointerup', 'pointercancel'])
+    window.addEventListener(type, (event) => {
+      if (!press || press.pointer !== event.pointerId) return;
+      const { follow, x, y } = press; press = null;
+      tapping = type === 'pointercancel' || Math.hypot(event.clientX - x, event.clientY - y) < 8;
+      // (le tableau pose l'action pendant ce même événement ; on regarde juste après)
+      setTimeout(() => {
+        const tap = tapping; tapping = false;
+        if (!follow || !tap) return;
+        if (follow.created && !simpleState.customSteps[follow.step]?.length) simpleState.customSteps.splice(follow.step, 1);
+        customSelectStep(follow.from);
+      }, 0);
+    }, true);
 
   // Pendant le tracé, le ballon suit déjà le doigt : on voit qu'il est collé.
   let live = null;
@@ -91,14 +131,15 @@
   }, true);
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (event) => { if (live?.pointer === event.pointerId) { live = null; setTimeout(paintBall, 0); } }, true);
 
-  // Ballon collé (repère jaune) quand on trace les déplacements ; il reprend sa place après un tracé.
+  // Ballon collé (repère jaune) quand on trace les déplacements. Après une passe, il s'affiche au bout de la passe.
   function paintBall() {
     const button = ballButton(); if (!button || !simpleState) return;
-    if (!live) { button.style.left = simpleState.ball.x + '%'; button.style.top = simpleState.ball.y + '%'; }
-    const stuck = custom() && !playing() && typeof customTool !== 'undefined' && customTool === 'arrow' && !!carrierAt(simpleState.step);
-    const free = !simpleState.customSteps?.[simpleState.step]?.some((a) => a.id === 'ball' && !a.carry);
-    button.classList.toggle('is-carried', !!live || (stuck && free));
-    button.title = stuck && free ? 'Ballon collé au joueur : déplacez le joueur pour une conduite, tirez le ballon pour une passe' : '';
+    const editing = custom() && !playing() && typeof customTool !== 'undefined' && customTool === 'arrow';
+    const moved = editing ? ballMoveOf(simpleState.step) : null, spot = moved || simpleState.ball;
+    if (!live) { button.style.left = spot.x + '%'; button.style.top = spot.y + '%'; }
+    const stuck = editing && (moved ? !!receiverOf(simpleState.step) : !!carrierAt(simpleState.step));
+    button.classList.toggle('is-carried', !!live || stuck);
+    button.title = stuck ? 'Ballon collé au joueur : déplacez le joueur pour une conduite, tirez le ballon pour une passe' : '';
   }
   const render = renderSimpleArrows;
   renderSimpleArrows = function () { render.apply(this, arguments); if (!playing()) paintBall(); };
