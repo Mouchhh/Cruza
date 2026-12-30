@@ -82,37 +82,111 @@
      if(!valid())return;
      if(reset){time.value=rows.length?localTime(new Date(rows[0].meeting)):s.time;place.value=rows[0]?.place||s.location||'';}
      status.textContent='';
-     const metrics=[['Convoqués',rows.length],['Présents',rows.filter(r=>r.answer==='yes').length],
+     const metrics=[['Présents',rows.filter(r=>r.answer==='yes').length],
        ['Absents',rows.filter(r=>r.answer==='no').length],['À confirmer',rows.filter(r=>!r.answer||r.answer==='maybe').length]];
      if(s.kind==='match')metrics.push(['Places proposées',rows.reduce((n,r)=>n+r.seats,0)],['Places demandées',rows.filter(r=>r.travel==='ride').length]);
      for(const [caption,value] of metrics){
        const tile=el('div');tile.append(el('strong','',String(value)),el('span','',caption));summary.append(tile);
      }
-     if(!squadPlayers().length)status.textContent='Ajoutez des joueurs dans Votre effectif.';
-     for(const p of squadPlayers()){
+     const roster = new Map(squadPlayers().map(player=>[player.id,{player,category:activeCoachTeam.category||'Sans catégorie',label:activeCoachTeam.label||team}]));
+     for(const other of coachTeams){
+       if(other.id===team || coachTeamIsRemoved(other.id))continue;
+       try{
+         const records=JSON.parse(localStorage.getItem(coachTeamBaseKey('vestiaire-saves')+':team:'+other.id)||'[]');
+         const directory=records.find(entry=>squadDirectoryValid(entry.state?.squadDirectory))?.state.squadDirectory;
+         for(const player of directory?.players||[]){
+           if(!roster.has(player.id))roster.set(player.id,{player,category:other.category||'Sans catégorie',label:other.label});
+         }
+       }catch{}
+     }
+     if(!roster.size)status.textContent='Ajoutez des joueurs dans Votre effectif.';
+     const selected=new Map(), selections=new Map(), controls=el('div','iv-tools');
+     const submit=action('Préparer les convocations',async()=>{
+       if(!valid()||!selected.size||!checkMeeting())return;
+       const targets=[...selected.values()];
+       if(!confirm('Créer '+targets.length+' convocations et préparer les liens privés à partager ?'))return;
+       submit.disabled=true;
+       controls.inert=true;list.inert=true;
+       try{
+         const prepared=await Promise.all(targets.map(entry=>prepare(entry,null)));
+         if(!valid())return;
+         await clubNetworkRequest(path,{method:'POST',body:prepared.map(item=>item.data)});
+         if(!valid())return;
+         for(const item of prepared)links.set(item.id,item.url);
+         await load();
+         status.textContent=prepared.length+' convocations créées. Partagez chaque lien avec la famille concernée.';
+       }catch{
+         if(valid())status.textContent='Création non confirmée. Actualisez les réponses avant de réessayer.';
+       }finally{controls.inert=false;list.inert=false;submit.disabled=!selected.size;}
+     });
+     const count=el('p','','0 joueur sélectionné');
+     const update=()=>{
+       count.textContent=selected.size+' joueur(s) sélectionné(s)';
+       submit.disabled=!selected.size;
+     };
+     function checkMeeting(){
+       if(!time.value||time.value>s.time){status.textContent='Choisissez une heure de rendez-vous au plus tard au début de l’événement.';return false;}
+       if(s.kind==='match'&&!place.value.trim()){status.textContent='Précisez le lieu de rendez-vous du match.';return false;}
+       return true;
+     }
+     async function prepare(entry,existing){
+       const {player,category,label}=entry, id=JSON.stringify([fixture,player.id]);
+       const starts=paris(s.date,s.time),meeting=paris(s.date,time.value);
+       const location=s.kind==='match'?place.value.trim():(existing?.place||s.location?.trim()||'Terrain habituel').slice(0,180);
+       const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+       const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
+       const details={digest,starts,meeting,place:location,title:s.title};
+       const data=existing?details:{...details,club,team,category,team_label:label,player_label:player.name||squadDisplayName(player),fixture,kind:s.kind,player:player.id};
+       return {id,data,url:new URL('convocation.html#'+token,window.location.href).href};
+     }
+     controls.append(count,submit);list.append(controls);update();
+     for(const entry of [...roster.values()].sort((a,b)=>a.category.localeCompare(b.category,'fr',{numeric:true}))){
+      const p=entry.player;
+      let group=selections.get(entry.category);
+      if(!group){
+        const section=el('details','iv-category'), heading=el('summary','iv-tools'), toggle=el('input');
+        section.open=entry.category===(activeCoachTeam.category||'Sans catégorie');
+        toggle.type='checkbox';toggle.setAttribute('aria-label','Sélectionner toute la catégorie '+entry.category);
+        group={section,toggle,choices:[]};selections.set(entry.category,group);
+        const all=el('label','iv-select-category','Sélectionner toute la catégorie');
+        all.append(toggle); all.onclick=event=>event.stopPropagation();
+        heading.append(el('h3','',entry.category));
+        section.append(heading,all);list.append(section);
+        toggle.onchange=()=>{
+          const checked=toggle.checked;
+          for(const choice of group.choices){choice.checked=checked;choice.onchange();}
+        };
+      }
       const r=rows.find(x=>x.player===p.id && x.fixture===fixture)||rows.find(x=>x.player===p.id),id=JSON.stringify([fixture,p.id]);
       const row=el('section'),info=el('div');
       info.append(el('b','',p.name||squadDisplayName(p)),el('small','',r?[({yes:'Présent',no:'Absent',maybe:'À confirmer'})[r.answer]||'En attente',r.respondent==='parent'?'Parent':r.respondent==='player'?'Joueur':'',r.seats?r.seats+' places':r.travel==='ride'?'Place demandée':''].filter(Boolean).join(' · '):'Non convoqué'));
       row.append(info);
       const create=async()=>{
        if(!valid())return;
-       if(!time.value||time.value>s.time){status.textContent='Choisissez une heure de rendez-vous au plus tard au début de l’événement.';return;}
-       if(s.kind==='match'&&!place.value.trim()){status.textContent='Précisez le lieu de rendez-vous du match.';return;}
+       if(!checkMeeting())return;
        if(r&&!confirm('Remplacer le lien privé ? Le précédent sera désactivé. Un changement de rendez-vous efface la réponse.'))return;
-       const starts=paris(s.date,s.time),meeting=paris(s.date,time.value);
-       const token=hex(crypto.getRandomValues(new Uint8Array(32)));
-       const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
+       const prepared=await prepare(entry,r);
        if(!valid())return;
-       const data={digest,starts,meeting,place:s.kind==='match'?place.value.trim():(r?.place||s.location?.trim()||'Terrain habituel').slice(0,180),title:s.title};
-       await clubNetworkRequest(r?query+'&player='+eq(p.id)+(s.kind==='training'?'&fixture='+eq(r.fixture):''):path,{method:r?'PATCH':'POST',body:r?data:{...data,club,team,category:activeCoachTeam.category||'Sans catégorie',team_label:activeCoachTeam.label||activeCoachTeam.category||team,player_label:p.name||squadDisplayName(p),fixture,kind:s.kind,player:p.id}});
-       links.set(id,new URL('convocation.html#'+token,location.href).href);
+       await clubNetworkRequest(r?query+'&player='+eq(p.id)+(s.kind==='training'?'&fixture='+eq(r.fixture):''):path,{method:r?'PATCH':'POST',body:prepared.data});
+       if(valid())links.set(id,prepared.url);
       };
       const run=fn=>async e=>{
        e.currentTarget.disabled=true;
        try{await fn();if(valid())await load();}
        catch{if(valid()){await load();status.textContent='Modification non confirmée. Vérifiez la liste.';}}
       };
-      row.append(action(r?'Renouveler':'Convoquer',run(create)));
+      if(r)row.append(action('Renouveler',run(create)));
+      else{
+       const choice=el('input');choice.type='checkbox';choice.setAttribute('aria-label','Convoquer '+(p.name||squadDisplayName(p)));
+       group.choices.push(choice);
+       choice.onchange=()=>{
+        if(choice.checked)selected.set(p.id,entry);else selected.delete(p.id);
+        group.toggle.checked=group.choices.every(item=>item.checked);
+        group.toggle.indeterminate=!group.toggle.checked && group.choices.some(item=>item.checked);
+        update();
+       };
+       row.prepend(choice);
+      }
       if(r){
        row.append(action('Retirer',run(async()=>{
         if(valid()&&confirm('Révoquer ce lien et retirer la réponse ?')){
@@ -125,7 +199,7 @@
         catch(e){if(e.name!=='AbortError')prompt('Lien privé à transmettre uniquement à cette famille',url);}
        }));
       }
-      list.append(row);
+      group.section.append(row);
      }
     }catch{if(valid())status.textContent='Convocations indisponibles. Vérifiez la connexion au club.';}
    }
@@ -133,7 +207,7 @@
    const placeField=label('Lieu du RDV',place);
    setup.append(label('Événement',pick),label('Heure du RDV',time),placeField);
    tools.append(el('h2','','Réponses des familles'),action('Actualiser',()=>load()));
-   players.append(tools,el('p','','Partagez chaque lien privé avant de quitter la page. Les changements de rendez-vous s’appliquent aux liens créés ou renouvelés.'),status,list);
+   players.append(tools,el('p','','Cochez les joueurs ou une catégorie entière, puis préparez leurs liens privés. Partagez les liens individuellement avant de quitter la page.'),status,list);
    detail.append(fixtureName,setup,summary,players);
    pick.onchange=()=>load(true);
    clean=()=>{request++;links.clear();};

@@ -67,3 +67,9 @@ body #workspace-navigation #view-invites .navigation-label:after{content:"Convoc
 @media(max-width:700px){
 #invite-page .iv-setup.iv-training{grid-template-columns:minmax(0,1fr)}
 }
+#invite-page input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:#122754;margin:8px}
+#invite-page .iv-category>.iv-tools{padding:10px 0}
+#invite-page .iv-category h3{margin:0;font-size:16px}
+#invite-page .iv-category>summary{cursor:pointer;min-height:44px;border-bottom:1px solid #e6ebf4}
+#invite-page .iv-category>summary h3{display:inline}
+#invite-page .iv-select-category{display:flex;align-items:center;justify-content:space-between;padding:5px 0}
