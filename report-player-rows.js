@@ -159,14 +159,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         bar.append(button);
         const source = playerAttendanceSessions.sessionFor(event);
-        if (!source || !window.cruzaInviteStats || source.attendance?.validatedAt) continue;
-        const baseline = JSON.stringify(source), owner = activeCoach.id + ':' + activeCoachTeam.id;
+        if (!window.cruzaInviteStats || source?.attendance?.validatedAt) continue;
+        const baseline = JSON.stringify(source || null), owner = activeCoach.id + ':' + activeCoachTeam.id;
         const report = currentReport.id;
         const current = () => bar.isConnected && report === currentReport.id && owner === activeCoach.id + ':' + activeCoachTeam.id;
-        cruzaInviteStats.proposed(source).then(answers => {
+        cruzaInviteStats.proposed(source || event).then(answers => {
           if (!current() || !answers.size) return;
           const players = squadPlayers().filter(p => {
-            const row = source.attendance?.rows.find(r => (r.squadPlayerId || r.id) === p.id);
+            const row = source?.attendance?.rows.find(r => (r.squadPlayerId || r.id) === p.id);
             return answers.has(p.id) && (!row || (row.included && !row.pointedAt && row.status === 'uncertain'));
           });
           if (!players.length) return;

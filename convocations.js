@@ -55,8 +55,9 @@
    const matches=matchContinuity.events().filter(e=>e.date>=today);
    if(event)matches.unshift(event);
    const options=[...matches.map(e=>({...e,kind:'match',key:matchContinuity.eventKey(e)})),
-     ...trainingLibrary.filter(s=>trainingValid(s)&&!s.libraryOnly&&playerStatsOwns(s)&&s.date>=today)
-       .map(s=>({...s,kind:'training',key:'training:'+s.id,title:s.title||'Entraînement'}))]
+     ...playerAttendanceSessions.events({from:today,to:agendaCalendarAdd(today,42),includeFuture:true})
+       .filter(event=>event.time && event.status!=='cancelled')
+       .map(event=>({...event,key:'training:agenda:'+playerAttendanceSessions.occurrenceKey(event)}))]
      .filter((e,i,a)=>a.findIndex(x=>x.key===e.key)===i)
      .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
    const filters=el('div','iv-filters'),detail=el('div','iv-detail'),empty=el('div','iv-empty');
@@ -74,10 +75,10 @@
     const valid=()=>seq===request && !box.hidden && generation===clubNetworkGeneration && team===activeCoachTeam.id;
     const path='/rest/v1/cruza_invites';
     const eq=x=>'eq.'+encodeURIComponent(x);
-    const query=path+'?club='+eq(club)+'&team='+eq(team)+'&fixture='+eq(fixture);
+    const query=path+'?club='+eq(club)+'&team='+eq(team)+(s.kind==='training'?'&kind=eq.training&starts='+eq(paris(s.date,s.time)):'&fixture='+eq(fixture));
     list.replaceChildren();summary.textContent='';status.textContent='Chargement…';
     try{
-     const rows=await clubNetworkRequest(query+'&select=player,meeting,place,answer,travel,seats,respondent');
+     const rows=await clubNetworkRequest(query+'&select=fixture,player,meeting,place,answer,travel,seats,respondent');
      if(!valid())return;
      if(reset){time.value=rows.length?localTime(new Date(rows[0].meeting)):s.time;place.value=rows[0]?.place||s.location||'';}
      status.textContent='';
@@ -89,7 +90,7 @@
      }
      if(!squadPlayers().length)status.textContent='Ajoutez des joueurs dans Votre effectif.';
      for(const p of squadPlayers()){
-      const r=rows.find(x=>x.player===p.id),id=JSON.stringify([fixture,p.id]);
+      const r=rows.find(x=>x.player===p.id && x.fixture===fixture)||rows.find(x=>x.player===p.id),id=JSON.stringify([fixture,p.id]);
       const row=el('section'),info=el('div');
       info.append(el('b','',p.name||squadDisplayName(p)),el('small','',r?[({yes:'Présent',no:'Absent',maybe:'À confirmer'})[r.answer]||'En attente',r.respondent==='parent'?'Parent':r.respondent==='player'?'Joueur':'',r.seats?r.seats+' places':r.travel==='ride'?'Place demandée':''].filter(Boolean).join(' · '):'Non convoqué'));
       row.append(info);
@@ -102,7 +103,7 @@
        const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
        if(!valid())return;
        const data={digest,starts,meeting,place:place.value.trim(),title:s.title};
-       await clubNetworkRequest(r?query+'&player='+eq(p.id):path,{method:r?'PATCH':'POST',body:r?data:{...data,club,team,category:activeCoachTeam.category||'Sans catégorie',team_label:activeCoachTeam.label||activeCoachTeam.category||team,player_label:p.name||squadDisplayName(p),fixture,kind:s.kind,player:p.id}});
+       await clubNetworkRequest(r?query+'&player='+eq(p.id)+(s.kind==='training'?'&fixture='+eq(r.fixture):''):path,{method:r?'PATCH':'POST',body:r?data:{...data,club,team,category:activeCoachTeam.category||'Sans catégorie',team_label:activeCoachTeam.label||activeCoachTeam.category||team,player_label:p.name||squadDisplayName(p),fixture,kind:s.kind,player:p.id}});
        links.set(id,new URL('convocation.html#'+token,location.href).href);
       };
       const run=fn=>async e=>{
@@ -114,7 +115,7 @@
       if(r){
        row.append(action('Retirer',run(async()=>{
         if(valid()&&confirm('Révoquer ce lien et retirer la réponse ?')){
-         await clubNetworkRequest(query+'&player='+eq(p.id),{method:'DELETE'});links.delete(id);
+         await clubNetworkRequest(query+'&player='+eq(p.id)+(s.kind==='training'?'&fixture='+eq(r.fixture):''),{method:'DELETE'});links.delete(id);
         }
        })));
        if(links.has(id))row.append(action('Partager le lien',async()=>{
@@ -155,5 +156,6 @@
    }
    filter(event || !options.length || options.some(o=>o.kind==='match') ? 'match' : 'training');
  }
+ window.cruzaInviteParisTime=paris;
  window.openCruzaInvites=openInvites;
 })();

@@ -8,8 +8,8 @@
     return key===context() && clubNetworkBound() ? rows : [];
   }
   async function proposed(session) {
-    if (!session?.id || session.attendance?.validatedAt) return new Map();
-    const rows=await fetchRows({kind:'eq.training',fixture:'eq.training:'+session.id});
+    if (!session?.date || !session.time || session.attendance?.validatedAt) return new Map();
+    const rows=await fetchRows({kind:'eq.training',starts:'eq.'+window.cruzaInviteParisTime(session.date,session.time)});
     const result=new Map();
     for(const row of rows) {
       const now=homeClubNow(new Date(row.starts));
