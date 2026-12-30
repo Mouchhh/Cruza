@@ -64,9 +64,23 @@
   form.onsubmit = (event) => {
     event.preventDefault();
     if (!pending || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) return month.focus();
-    const id = pending; pending = null; dialog.close();
-    try { window.playerMonthlyReports.print(window.playerMonthlyReports.snapshot(month.value).get(id)); }
-    catch { notify('Bilan mensuel indisponible pour ce mois.'); }
+    const done = pending; pending = null; dialog.close();
+    try { done(month.value); } catch { notify('Bilan mensuel indisponible pour ce mois.'); }
+  };
+  // Choix du mois (mois en cours proposé), réutilisé par la fiche du joueur.
+  function pickMonth(heading, action, onPick) {
+    pending = onPick;
+    title.textContent = heading;
+    go.textContent = action;
+    month.value = typeof playerStatsNow === 'function' ? playerStatsNow().day.slice(0, 7) : new Date().toISOString().slice(0, 7);
+    month.max = month.value;
+    dialog.showModal();
+    month.focus();
+  }
+  const printMonth = (id) => (period) => window.playerMonthlyReports.print(window.playerMonthlyReports.snapshot(period).get(id));
+  window.cruzaPlayerMonthly = {
+    print(id, name) { pickMonth('Bilan mensuel' + (name ? ' · ' + name : ''), 'Créer le PDF', printMonth(id)); },
+    review(id, name) { pickMonth('Appréciations' + (name ? ' · ' + name : ''), 'Écrire les appréciations', (period) => window.playerMonthlyReports.open(id, period)); },
   };
   squadList.addEventListener('click', (event) => {
     const button = event.target.closest?.('.player-monthly-row .player-monthly-pdf');
@@ -74,12 +88,7 @@
     if (!card || !window.playerMonthlyReports?.print) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const player = squadPlayers().find((p) => p.id === card.dataset.playerId);
-    pending = card.dataset.playerId;
-    title.textContent = 'Bilan mensuel' + (player ? ' · ' + player.name : '');
-    month.value = typeof playerStatsNow === 'function' ? playerStatsNow().day.slice(0, 7) : new Date().toISOString().slice(0, 7);
-    month.max = month.value;
-    dialog.showModal();
-    month.focus();
+    window.cruzaPlayerMonthly.print(card.dataset.playerId, player?.name);
   }, true);
 
   new MutationObserver(paint).observe(squadFilters, { childList: true, subtree: true, characterData: true });
