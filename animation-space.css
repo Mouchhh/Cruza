@@ -125,3 +125,18 @@
   html body #simple-board#simple-board#simple-board.tactic-fs .sq-dock .sq-timeline button:not(.sq-x),
   html body #simple-board#simple-board#simple-board.tactic-fs .sq-dock .animation-steps button:not(.sq-x) { min-width: 32px !important; min-height: 32px !important; height: 32px !important; padding: 0 8px !important; font-size: 12px !important; }
 }
+
+/* ---------- Pions et ballon à l'échelle du terrain (plein écran) ----------
+   Le ballon d'un porteur est posé à 4,2 % de la longueur du terrain devant lui (animation-ball-carry.js).
+   Pions ≈ 5,3 % et ballon ≈ 3 % de cette longueur : le ballon touche les pieds du joueur quelle que soit la taille. */
+html body #simple-board#simple-board.tactic-fs #simple-pitch .simple-token:not(.ball) {
+  width: clamp(26px, 5.3cqmax, 64px) !important; height: clamp(26px, 5.3cqmax, 64px) !important;
+  font-size: clamp(10px, 1.85cqmax, 22px) !important;
+}
+html body #simple-board#simple-board.tactic-fs #simple-pitch .simple-token.ball {
+  width: clamp(15px, 3.2cqmax, 38px) !important; height: clamp(15px, 3.2cqmax, 38px) !important;
+  font-size: clamp(10px, 2.1cqmax, 25px) !important;
+}
+
+/* Le double d'arrivée est un <span> : son numéro était collé en haut à gauche au lieu d'être centré. */
+#simple-pitch .simple-token.cruza-carry-ghost { display: grid !important; place-items: center !important; text-align: center !important; }
