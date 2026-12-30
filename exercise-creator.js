@@ -7,14 +7,15 @@
   const MOMENT = Object.fromEntries(AXES.map(([axis, moment]) => [axis, moment]));
   const PLACE = new Set(['blue', 'red', 'keeper', 'ball', 'cone', 'disc', 'goal', 'mini', 'pole', 'dummy', 'hurdle', 'ladder', 'hoop', 'bib']);
   const TOOLS = [
-    ['Joueurs', [['blue', 'Joueur'], ['red', 'Adversaire'], ['color', 'Couleur'], ['keeper', 'Gardien'], ['coach', 'Coach'], ['ball', 'Ballon']]],
+    // « Acteurs » (demande d'Hugo) : la couleur d'un joueur se choisit sur le bouton Joueur lui-même (palette de 10 couleurs).
+    ['Acteurs', [['player', 'Joueur'], ['keeper', 'Gardien'], ['coach', 'Coach'], ['ball', 'Ballon']]],
     // Trois flèches : passe (pleine), course (pointillé), conduite (ondulée) ; la couleur se choisit ensuite.
     ['Flèches', [['pass', 'Flèche'], ['run', 'Pointillé'], ['dribble', 'Conduite']]],
     ['Délimiter', [['zone', 'Rectangle'], ['zoneRound', 'Rond'], ['zonePoly', 'Forme libre'], ['limit', 'Ligne']]],
     ['Matériel', [['cone', 'Plot'], ['disc', 'Coupelle'], ['goal', 'But'], ['mini', 'Mini-but'], ['coneLine', 'Rangée'], ['pole', 'Jalon'], ['dummy', 'Mannequin'], ['hurdle', 'Haie'], ['ladder', 'Échelle'], ['hoop', 'Cerceau'], ['bib', 'Chasuble'], ['text', 'Texte']]],
   ];
   // Une couleur par famille d'outils : on reconnaît la famille d'un coup d'œil.
-  const GROUP_COLORS = { Bouger: '#0d1b36', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
+  const GROUP_COLORS = { Bouger: '#0d1b36', Acteurs: '#2855a2', Joueurs: '#2855a2', Flèches: '#d62f32', Délimiter: '#1f6bff', Matériel: '#d97706' };
   // Couleurs proposées pour tout élément choisi (joueur, plot, coupelle, flèche, ligne, zone, texte).
   const PALETTE = [['Rouge', '#e5383b'], ['Orange', '#ff8a1f'], ['Jaune', '#ffd23f'], ['Bleu', '#1f5fe0'], ['Noir', '#111111']];
   // Joueurs en plus (retour du coach Julien) : un seul outil « Couleur » ouvre 8 couleurs bien visibles sur le vert
@@ -28,8 +29,10 @@
     green: { color: '#22a35a', name: 'un joueur vert', title: 'Joueur vert' },
     coach: { color: '#142d50', role: 'coach', label: 'C', name: 'le coach', title: 'Coach' },
   };
+  // Palette du bouton Joueur : bleu (joueur de l'équipe) et rouge (type « red », comme les anciens adversaires), puis les 8 maillots.
+  const COLOURS = [['blue', 'Bleu', '#2855a2'], ['red', 'Rouge', '#e41f28'], ...SHIRTS];
   const kindOf = (o) => (o?.role === 'coach' ? 'coach' : o?.type !== 'blue' ? o?.type : Object.keys(PLAYER_KINDS).find((k) => k !== 'coach' && PLAYER_KINDS[k].color === String(o.color || '').toLowerCase()) || 'blue');
-  const NAMES = { blue: 'un joueur', red: 'un adversaire', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
+  const NAMES = { blue: 'un joueur bleu', red: 'un joueur rouge', keeper: 'un gardien', ball: 'un ballon', cone: 'un plot', disc: 'une coupelle', goal: 'un but', mini: 'un mini-but', pole: 'un jalon', dummy: 'un mannequin', hurdle: 'une haie', ladder: 'une échelle', hoop: 'un cerceau', bib: 'une chasuble' };
   const ZONE_SHAPES = { zoneRound: 'round', zoneDiamond: 'diamond' };
   const DRAWING_NAMES = { pass: 'Flèche', run: 'Flèche pointillée', dribble: 'Conduite', shot: 'Flèche', limit: 'Ligne', text: 'Texte' };
   const ARROW_NAMES = { pass: 'pleine', run: 'en pointillé', dribble: 'ondulée (conduite de balle)', shot: 'pleine' };
@@ -46,7 +49,7 @@
 
     dialog.classList.add('cruza-creator-dialog');
 
-    let playerKind = null, pendingKind = null, shirt = 'orange';
+    let playerKind = null, pendingKind = null, shirt = 'blue';
     let step = 2, subs = [], created = false, picked = null, drag = null, arrowKind = null, zoneShape = null, polyMode = false, poly = [], knownDrawings = 0, knownObjects = 0, restoreTool = null, before = null;
     const undo = [];
 
@@ -55,6 +58,7 @@
     tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Outils du schéma');
     const toolButtons = new Map();
     function toolIcon(key) {
+      if (key === 'player') key = shirt;
       const kind = PLAYER_KINDS[key === 'color' ? shirt : key];
       if ((PLACE.has(key) || kind) && typeof cruzaDrawLabToken === 'function') {
         const icon = document.createElement('canvas'); icon.width = 96; icon.height = 72; icon.setAttribute('aria-hidden', 'true');
@@ -91,30 +95,63 @@
       b.append(toolIcon(key), el('span', 'creator-tool-label', label));
       // Retoucher l'outil en main le repose : on revient au déplacement (plus besoin d'un bouton « Déplacer »).
       b.onclick = () => pick(b.getAttribute('aria-pressed') === 'true' ? 'select' : key);
-      if (key === 'color') { b.onclick = () => openShirts(b); b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); }
+      if (key === 'player') playerButton(b);
       toolButtons.set(key, b); return b;
     }
-    // Palette « Couleur » : 8 couleurs ; la tuile prend la couleur choisie, qui reste pour les joueurs suivants.
+    // Palette du bouton Joueur : 10 couleurs ; la tuile prend la couleur choisie, qui reste pour les joueurs suivants.
     const shirts = el('div', 'creator-shirts'); shirts.setAttribute('role', 'group'); shirts.setAttribute('aria-label', 'Couleur du joueur'); shirts.hidden = true;
-    for (const [key, name, color] of SHIRTS) {
+    for (const [key, name, color] of COLOURS) {
       const b = el('button', 'creator-shirt'); b.type = 'button'; b.dataset.shirt = key; b.style.setProperty('--c', color);
       b.append(el('span', 'creator-shirt-dot'), el('span', '', name)); b.setAttribute('aria-label', 'Joueur ' + name.toLowerCase());
-      b.onclick = () => { shirt = key; closeShirts(); paintShirtTool(); pick(key); };
+      b.onclick = () => { shirt = key; closeShirts(); paintShirtTool(); pick('player'); };
       shirts.append(b);
     }
     function paintShirtTool() {
-      const b = toolButtons.get('color'); if (!b) return;
-      b.firstChild.replaceWith(toolIcon('color')); b.style.setProperty('--shirt', PLAYER_KINDS[shirt].color);
+      const b = toolButtons.get('player'); if (!b) return;
+      b.firstChild.replaceWith(toolIcon('player')); b.style.setProperty('--shirt', COLOURS.find(([k]) => k === shirt)[2]);
+      b.title = 'Joueur ' + COLOURS.find(([k]) => k === shirt)[1].toLowerCase();
       for (const x of shirts.children) x.setAttribute('aria-pressed', String(x.dataset.shirt === shirt));
     }
-    function openShirts(button) {
-      if (!shirts.hidden) return closeShirts();
-      button.closest('.creator-tool-group').append(shirts); shirts.hidden = false; button.setAttribute('aria-expanded', 'true'); paintShirtTool();
-      shirts.querySelector('[aria-pressed="true"]')?.focus();
+    let shutTimer = 0;
+    function openShirts(button, focus = false) {
+      clearTimeout(shutTimer);
+      if (shirts.parentElement !== button.closest('.creator-tool-group')) button.closest('.creator-tool-group').append(shirts);
+      shirts.classList.remove('creator-shirts-float'); shirts.style.bottom = '';
+      shirts.hidden = false; button.setAttribute('aria-expanded', 'true'); paintShirtTool();
+      // Barre d'outils en bas (téléphone) : la palette s'ouvre au-dessus d'elle, sur toute la largeur.
+      const r = shirts.getBoundingClientRect();
+      if (r.right > innerWidth - 4 || r.bottom > innerHeight - 4) { shirts.classList.add('creator-shirts-float'); shirts.style.bottom = Math.max(8, innerHeight - tools.getBoundingClientRect().top + 8) + 'px'; }
+      if (focus) shirts.querySelector('[aria-pressed="true"]')?.focus();
     }
-    function closeShirts() { shirts.hidden = true; toolButtons.get('color')?.setAttribute('aria-expanded', 'false'); }
-    document.addEventListener('pointerdown', (event) => { if (!shirts.hidden && !shirts.contains(event.target) && !event.target.closest?.('[data-tool="color"]')) closeShirts(); }, true);
-    shirts.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); closeShirts(); toolButtons.get('color')?.focus(); } });
+    function closeShirts() { clearTimeout(shutTimer); shirts.hidden = true; toolButtons.get('player')?.setAttribute('aria-expanded', 'false'); }
+    // Bouton Joueur : un clic pose la couleur affichée ; la palette s'ouvre au survol (souris) ou au toucher,
+    // et reste ouverte tant que la souris passe du bouton à la palette (fermeture différée, annulée au retour).
+    function playerButton(b) {
+      b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.classList.add('creator-tool-player');
+      const more = el('span', 'creator-player-more'); more.setAttribute('aria-hidden', 'true');
+      const dots = el('span', 'creator-player-dots');
+      for (const [, , c] of COLOURS.slice(1, 6)) { const d = el('i', ''); d.style.background = c; dots.append(d); }
+      more.append(el('span', 'creator-player-caret', '▾'), dots); b.append(more);
+      let touch = false;
+      b.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') openShirts(b); });
+      b.addEventListener('pointerdown', (event) => { touch = event.pointerType !== 'mouse'; });
+      b.onclick = (event) => {
+        const on = b.getAttribute('aria-pressed') === 'true';
+        if (touch || event.detail === 0) { if (!on) pick('player'); if (shirts.hidden) openShirts(b, event.detail === 0); else if (on) closeShirts(); }
+        else pick(on ? 'select' : 'player');
+        touch = false;
+      };
+      b.addEventListener('keydown', (event) => { if (event.key === 'ArrowDown') { event.preventDefault(); openShirts(b, true); } });
+    }
+    tools.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse' && !shirts.hidden) shutTimer = setTimeout(closeShirts, 350); });
+    tools.addEventListener('pointerover', (event) => { if (event.pointerType === 'mouse' && !shirts.hidden && (shirts.contains(event.target) || event.target.closest?.('[data-tool="player"]'))) clearTimeout(shutTimer); });
+    tools.addEventListener('pointerout', (event) => {
+      if (event.pointerType !== 'mouse' || shirts.hidden) return;
+      const to = event.relatedTarget, inside = (n) => n && (shirts.contains(n) || n.closest?.('[data-tool="player"]'));
+      if (inside(event.target) && !inside(to)) { clearTimeout(shutTimer); shutTimer = setTimeout(closeShirts, 350); }
+    });
+    document.addEventListener('pointerdown', (event) => { if (!shirts.hidden && !shirts.contains(event.target) && !event.target.closest?.('[data-tool="player"]')) closeShirts(); }, true);
+    shirts.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); closeShirts(); toolButtons.get('player')?.focus(); } });
     for (const [name, list] of TOOLS) {
       const group = el('div', 'creator-tool-group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', name);
       group.style.setProperty('--g', GROUP_COLORS[name]); group.dataset.group = name;
@@ -122,6 +159,7 @@
       const row = el('div', 'creator-tool-row'); for (const [key, label] of list) row.append(toolButton(key, label));
       group.append(row); tools.append(group);
     }
+    paintShirtTool();
 
     const finishPoly = el('button', 'primary creator-poly-done', 'Terminer la forme'); finishPoly.type = 'button'; finishPoly.hidden = true;
     const hint = el('p', 'creator-hint'); hint.setAttribute('aria-live', 'polite');
@@ -351,7 +389,9 @@
     const zoneProps = form.querySelector('.exercise-live-properties'); if (zoneProps) helpRow.append(zoneProps);
 
     const current = () => left.querySelector('button[aria-pressed="true"]')?.dataset.tool || 'select';
-    const shown = () => {
+    // Joueur bleu, rouge ou d'une autre couleur : c'est toujours le bouton « Joueur » qui est enfoncé.
+    const shown = () => { const k = shownTool(); return k === 'blue' || k === 'red' || k === 'color' || PLAYER_KINDS[k]?.shirt ? 'player' : k; };
+    const shownTool = () => {
       const t = current();
       if (t !== 'pass') arrowKind = null;
       if (t !== 'blue') playerKind = null;
@@ -367,7 +407,7 @@
       if (key !== 'zonePoly' && polyMode) { polyMode = false; closePoly(); }
       arrowKind = ['dribble', 'shot', 'limit'].includes(key) ? key : null;
       zoneShape = ZONE_SHAPES[key] || null;
-      if (key === 'color') key = shirt;
+      if (key === 'color' || key === 'player') key = shirt;
       playerKind = PLAYER_KINDS[key] ? key : null;
       polyMode = key === 'zonePoly';
       window.cruzaLabPendingArrow?.(arrowKind);
@@ -391,7 +431,7 @@
         mode.style.setProperty('--g', getComputedStyle(active).getPropertyValue('--g') || '#2855a2');
       }
       hint.textContent = key === 'select' ? 'Choisissez un outil, puis touchez le terrain. Pour bouger un élément, faites-le glisser ; touchez-le pour changer sa couleur.'
-        : PLACE.has(key) || PLAYER_KINDS[key] ? 'Touchez le terrain pour poser ' + (PLAYER_KINDS[key]?.name || NAMES[key]) + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
+        : key === 'player' || PLACE.has(key) || PLAYER_KINDS[key] ? 'Touchez le terrain pour poser ' + (PLAYER_KINDS[key === 'player' ? shirt : key]?.name || NAMES[key === 'player' ? shirt : key]) + '. Ensuite, l’outil revient sur « Déplacer » : vous pouvez le faire glisser.'
         : ARROW_NAMES[key] ? 'Glissez du départ vers l’arrivée pour tracer une flèche ' + ARROW_NAMES[key] + '. Touchez-la ensuite pour changer sa couleur ou la déplacer.'
         : key === 'limit' ? 'Glissez pour tracer une ligne : couper une zone en deux, marquer un hors-jeu… Touchez-la ensuite pour changer sa couleur.'
         : key === 'zone' || ZONE_SHAPES[key] ? 'Glissez sur le terrain pour tracer la zone (' + { zone: 'rectangle', zoneRound: 'rond', zoneDiamond: 'losange' }[key] + '). Touchez-la ensuite pour ses dimensions, ses coupelles et sa couleur.'
@@ -602,7 +642,38 @@
     const sizes = el('div', 'creator-sizes'); sizes.append(field('duration'), field('length'), field('width'));
     const extra = el('details', 'creator-extra'); extra.append(el('summary', '', 'Plus de détails (facultatif)'), field('organisation'), field('material'), field('success'), field('kind'));
     const texts = el('div', 'creator-texts'); texts.append(field('goal'), field('instructions'));
-    fields.append(el('h3', 'creator-title', 'Présentez votre exercice'), field('title'), texts, sizes, extra);
+    // Chasubles d'après le schéma : une ligne par couleur de joueurs posée (le coach n'en porte pas).
+    const bibs = el('div', 'creator-bibs'); bibs.hidden = true;
+    const bibsText = el('p', 'creator-bibs-text'), bibsAdd = el('button', 'export creator-bibs-add', 'Ajouter au matériel'); bibsAdd.type = 'button';
+    bibs.append(bibsText, bibsAdd);
+    const PLURAL = { blue: 'bleues', red: 'rouges', orange: 'orange', yellow: 'jaunes', lime: 'vert clair', cyan: 'turquoise', violet: 'violettes', pink: 'roses', white: 'blanches', grey: 'grises', green: 'vertes' };
+    function bibsLine() {
+      const objects = exerciseDraft?.frames?.[0]?.objects || [], count = new Map();
+      for (const o of objects) {
+        if (o.role === 'coach' || !['blue', 'red', 'keeper'].includes(o.type)) continue;
+        const k = o.type === 'blue' ? kindOf(o) : o.type; count.set(k, (count.get(k) || 0) + 1);
+      }
+      const order = ['blue', 'red', ...SHIRTS.map(([k]) => k), 'green'], parts = [];
+      for (const k of order) if (count.get(k)) { const n = count.get(k), w = PLURAL[k] || k; parts.push(n + ' ' + (n > 1 ? w : w.replace(/s$/, ''))); }
+      if (!parts.length && !count.get('keeper')) return '';
+      let line = parts.length ? 'Chasubles : ' + parts.join(', ') : '';
+      if (count.get('keeper')) line += (line ? ' · ' : '') + count.get('keeper') + ' tenue' + (count.get('keeper') > 1 ? 's' : '') + ' de gardien';
+      return line;
+    }
+    function paintBibs() {
+      const line = bibsLine(), material = $('custom-training-material');
+      bibs.hidden = !line; bibsText.textContent = line ? 'D’après le schéma · ' + line : '';
+      const has = material && material.value.split('\n').some((l) => l.trim() === line);
+      bibsAdd.hidden = !material || has; bibsAdd.textContent = material && /^(Chasubles|\d+ tenues? de gardien)/m.test(material.value) ? 'Mettre à jour le matériel' : 'Ajouter au matériel';
+    }
+    bibsAdd.onclick = () => {
+      const material = $('custom-training-material'), line = bibsLine(); if (!material || !line) return;
+      const rest = material.value.split('\n').filter((l) => !/^(Chasubles\b|\d+ tenues? de gardien)/.test(l.trim()));
+      material.value = [line, ...rest.filter((l, i) => l.trim() || i < rest.length - 1)].join('\n').trim();
+      material.dispatchEvent(new Event('input', { bubbles: true })); extra.open = true; paintBibs();
+    };
+    $('custom-training-material')?.addEventListener('input', paintBibs);
+    fields.append(el('h3', 'creator-title', 'Présentez votre exercice'), field('title'), texts, sizes, bibs, extra);
     sheet?.querySelector('.custom-training-grid')?.remove();
 
     // Thèmes : tous ceux de la Bible, un exercice peut en avoir plusieurs (ex. perte et récupération du ballon).
@@ -675,7 +746,7 @@
       const anim = form.querySelector('.studio-animation'); if (anim) anim.hidden = true;
       const title = form.querySelector('h2'); if (title) title.dataset.part = n === 2 ? 'Le schéma' : 'La fiche';
       if (n === 2) { syncTools(); paintUndo(); requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); try { exerciseEditorRefresh(); } catch {} }); }
-      if (n === 3) { paintThemes(); paintPreview(); }
+      if (n === 3) { paintThemes(); paintPreview(); paintBibs(); }
       dialog.scrollTop = 0; form.scrollTop = 0;
     }
     form.addEventListener('invalid', () => goStep(3), true);

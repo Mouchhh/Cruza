@@ -562,3 +562,20 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
 .creator-shirt:hover{border-color:#9fb6da}
 .creator-shirt[aria-pressed=true]{border-color:#2855a2;box-shadow:0 0 0 2px #2855a2}
 .creator-shirt-dot{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1.5px #2f6b45,0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+
+/* Bouton Joueur des « Acteurs » : flèche et pastilles signalent la palette de couleurs (survol ou toucher). */
+.creator-tool.creator-tool-player{position:relative;overflow:visible}
+.creator-player-more{position:absolute;inset:0;pointer-events:none}
+.creator-player-caret{position:absolute;top:3px;right:5px;font-size:10px;line-height:1;color:#2855a2}
+.creator-player-dots{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);display:flex;gap:2px;padding:2px 4px;border-radius:99px;background:#fff;box-shadow:0 0 0 1px #d4e0f0}
+.creator-player-dots i{display:block;width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 .5px #0002}
+.creator-tool-player[aria-expanded=true]{box-shadow:0 0 0 2px #2855a2}
+.creator-shirts::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.creator-bibs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 2px;padding:10px 12px;border:1px solid #d4e0f0;border-radius:10px;background:#f5f8fd}
+.creator-bibs[hidden]{display:none}
+.creator-bibs-text{margin:0;flex:1 1 220px;color:#142d50;font-weight:600;font-size:14px}
+.creator-bibs-add[hidden]{display:none}
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts{left:0;right:0;width:auto;max-width:none;gap:5px;padding:8px}
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts .creator-shirt{min-height:36px;padding:5px 7px;font-size:12.5px;min-width:0}
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts .creator-shirt>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.creator-tool-group[data-group="Acteurs"]>.creator-shirts.creator-shirts-float{position:fixed;left:8px;right:8px;top:auto;z-index:1000;grid-template-columns:repeat(2,minmax(0,1fr));box-shadow:0 -8px 30px #142d5033}
