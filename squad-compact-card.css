@@ -1,24 +1,36 @@
-/* Votre effectif : carte joueur compacte, une rangée ; deux cartes par ligne sur ordinateur. */
-html body .squad-page .squad-card.squad-card-compact{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;text-align:left;gap:12px;padding:12px 14px;margin:0;cursor:pointer;min-height:0}
+/* Votre effectif : carte joueur compacte et basse. Photo, nom, groupes, minutes, buts, cartons, « Modifier ». */
+html body .squad-page .squad-card.squad-card-compact{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:6px 14px;padding:10px 14px;margin:0;min-height:0;text-align:left;cursor:pointer}
 html body .squad-page .squad-card.squad-card-compact:hover{border-color:#b9c8de}
-html body .squad-page .squad-card-compact .roster-avatar{flex:0 0 44px;width:44px;height:44px;margin:0}
-html body .squad-page .squad-card-compact .squad-player-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;margin:0;padding:0}
-html body .squad-page .squad-card-compact .squad-player-info>strong{font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .squad-page .squad-card-compact .roster-avatar{grid-column:1;grid-row:1;width:44px;height:44px;margin:0}
+html body .squad-page .squad-card-compact .squad-player-info{grid-column:2;grid-row:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:0;padding:0;text-align:left}
+html body .squad-page .squad-card-compact .squad-player-info>strong{max-width:100%;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .squad-page .squad-card-compact .player-stat-profile-link{padding:0;border:0;background:none;color:inherit;font:inherit;min-height:0;text-align:left}
-html body .squad-page .squad-card-compact .squad-player-info>small{font-size:12.5px;color:#5b6b82}
-html body .squad-page .squad-card-compact .squad-player-info>small[hidden]{display:none}
 /* Ce qui sort de la carte (reste dans la fiche du joueur). */
-html body .squad-page .squad-card-compact :is(.player-stat-badges,.player-monthly-row,.squad-session-attendance,.squad-todo,.squad-primary-category,.player-discipline-alert){display:none!important}
-html body .squad-page .squad-card-compact .squad-identity-badges{display:contents}
-html body .squad-page .squad-card-compact .squad-availability:not(.is-signal){display:none!important}
-html body .squad-page .squad-card-compact .squad-availability.is-signal{align-self:flex-start;margin-top:3px;padding:2px 8px;border-radius:999px;background:#fdecec;color:#a12a2a;font-size:11.5px;font-weight:650}
-html body .squad-page .squad-card-compact .squad-group-pick{margin-top:3px;gap:4px}
+html body .squad-page .squad-card-compact :is(.squad-player-info>small,.squad-identity-badges,.player-stat-badges,.player-monthly-row,.squad-session-attendance,.squad-todo,.player-discipline-alert){display:none!important}
+html body .squad-page .squad-card-compact .squad-group-pick{margin:0;gap:4px}
 html body .squad-page .squad-card-compact .squad-group-tag{padding:1px 8px;border-radius:999px;background:#eef3fa;color:#2855a2;font-size:11.5px;font-weight:650;white-space:nowrap}
-html body .squad-page .squad-card-compact .squad-row-actions{flex:0 0 auto;width:auto;padding:0;margin:0}
-html body .squad-page .squad-card-compact .squad-row-actions button{min-height:40px}
+/* Stats : minutes, buts, cartons jaunes et rouges. */
+html body .squad-page .squad-card-compact .squad-card-stats{grid-column:3;grid-row:1;display:flex;align-items:center;gap:12px;font-size:12.5px;color:#5b6b82;white-space:nowrap}
+.squad-card-stat{display:inline-flex;align-items:baseline;gap:3px}
+.squad-card-stat strong{font-size:15px;color:#142d50}
+.squad-card-stat.is-yellow,.squad-card-stat.is-red{align-items:center;gap:4px}
+.squad-card-flag{display:inline-block;width:9px;height:13px;border-radius:2px;background:#f2b600}
+.squad-card-stat.is-red .squad-card-flag{background:#d93b3b}
+/* « Modifier » : bouton plein bleu Cruza. */
+html body .squad-page .squad-card-compact .squad-row-actions{grid-column:4;grid-row:1;display:flex;width:auto;padding:0;margin:0}
+html body .squad-page .squad-card-compact .squad-row-actions button.export{min-height:40px;padding:8px 16px;border:0;border-radius:8px;background:#2855a2;color:#fff;font-weight:700}
+html body .squad-page .squad-card-compact .squad-row-actions button.export:hover,html body .squad-page .squad-card-compact .squad-row-actions button.export:focus-visible{background:#1f4687;color:#fff}
+/* Plusieurs cartes par ligne quand la place le permet. */
 @media(min-width:900px){
- html body .squad-page .squad-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+ html body .squad-page .squad-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;align-items:stretch}
  html body .squad-page .squad-list>:not(.squad-card){grid-column:1/-1}
+}
+/* Téléphone : stats sous le nom, toujours une carte basse. */
+@media(max-width:600px){
+ html body .squad-page .squad-card.squad-card-compact{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px}
+ html body .squad-page .squad-card-compact .roster-avatar{width:40px;height:40px;grid-row:1/3}
+ html body .squad-page .squad-card-compact .squad-card-stats{grid-column:2/4;grid-row:2;gap:10px}
+ html body .squad-page .squad-card-compact .squad-row-actions{grid-column:3;grid-row:1}
 }
 @media(max-width:899px){html body .squad-page .squad-list>.squad-card-compact{margin-bottom:8px}}
 /* Fiche du joueur : bilan mensuel et appréciations. */
