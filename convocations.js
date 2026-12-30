@@ -70,6 +70,7 @@
    let request=0;
    async function load(reset=false){
     const seq=++request,s=options[pick.value],fixture=s.key;
+    fixtureName.textContent=s.title;
     const valid=()=>seq===request && !box.hidden && generation===clubNetworkGeneration && team===activeCoachTeam.id;
     const path='/rest/v1/cruza_invites';
     const eq=x=>'eq.'+encodeURIComponent(x);
