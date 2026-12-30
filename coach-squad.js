@@ -12,6 +12,46 @@ function squadProfileShapeValid(p){return squadOptionalText(p.firstName,25)&&squ
 function squadPlayerPositions(p){if(Array.isArray(p?.positions))return p.positions.slice();return p?.position?[p.position]:[];}
 function squadPositionsLabel(p){const list=squadPlayerPositions(p);return list.length?list.join(' · '):'Poste à préciser';}
 function squadSplitName(p){if(!p)return {firstName:'',lastName:''};if(p.firstName!==undefined||p.lastName!==undefined)return {firstName:p.firstName||'',lastName:p.lastName||''};const words=String(p.name||'').trim().split(/\s+/).filter(Boolean);return {firstName:words[0]||'',lastName:words.slice(1).join(' ')};}
+function squadIdentityName(player) {
+ const {firstName,lastName}=squadSplitName(player);
+ return (firstName+' '+lastName).normalize('NFKD').replace(/\p{M}/gu,'')
+  .toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/ +/).sort();
+}
+function squadOneNameEdit(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ if(a.length>b.length)[a,b]=[b,a];
+ let left=0,right=0,edits=0;
+ while(left<a.length&&right<b.length){
+  if(a[left]===b[right]){left++;right++;continue;}
+  if(++edits>1)return false;
+  if(a.length===b.length){
+   if(a[left]===b[right+1]&&a[left+1]===b[right]){left+=2;right+=2;continue;}
+   left++;
+  }
+  right++;
+ }
+ return edits+(b.length-right)<=1;
+}
+function squadIdentityCandidates(player,roster){
+ const words=squadIdentityName(player);
+ if(words.length<2)return [];
+ const exact=[],near=[];
+ for(const current of roster){
+  if(current.id===player.id)continue;
+  const other=squadIdentityName(current);
+  if(other.length!==words.length)continue;
+  const remaining=other.slice();
+  const differences=words.filter(word=>{
+   const index=remaining.indexOf(word);
+   if(index<0)return true;
+   remaining.splice(index,1);
+   return false;
+  });
+  if(!differences.length)exact.push(current);
+  else if(differences.length===1&&Math.min(differences[0].length,remaining[0].length)>=4&&squadOneNameEdit(differences[0],remaining[0]))near.push(current);
+ }
+ return exact.length?exact:near;
+}
 function squadDisplayName(p){return p?.nickname?.trim()||squadSplitName(p).firstName||p?.name||'';}
 // Match numbers are free per composition; 1 is kept for the goalkeeper unless preferred.
 function compositionFreeNumber(board,preferred){const used=new Set(board.players.map(p=>p.number));if(Number.isInteger(preferred)&&preferred>=1&&preferred<=99&&!used.has(preferred))return preferred;for(let n=2;n<=99;n++)if(!used.has(n))return n;return used.has(1)?99:1;}
@@ -77,7 +117,18 @@ function squadEdit(id=null,draft=null){const player=squadPlayers().find(p=>p.id=
 squadNew.onclick=()=>squadEdit();
 squadForm.onsubmit=e=>{e.preventDefault();if(squadSubmit.disabled||squadProfile.busy())return;const problem=squadProfile.validate();if(problem)return notify(problem);const players=squadPlayers(),current=players.find(p=>p.id===squadEditing);if(squadEditing&&JSON.stringify(current)!==squadBaseline)return notify('Cette fiche a changé sur un autre appareil. Fermez puis rouvrez-la avant de modifier.');if(!squadEditing&&players.length>=100)return notify('100 joueurs maximum dans votre effectif.');
  // Spread the current record first: a legacy number and unrelated fields (bilans) are kept.
- const player={...current,id:squadEditing||crypto.randomUUID(),...squadProfile.value(),...(window.squadProfileFields?.value()||{})};if(squadSave(squadEditing?players.map(p=>p.id===squadEditing?player:p):[...players,player])){squadEditor.close();squadRender();notify('Joueur enregistré dans votre effectif.');}};
+ const player={...current,id:squadEditing||crypto.randomUUID(),...squadProfile.value(),...(window.squadProfileFields?.value()||{})};
+ if(!squadEditing){
+  const matches=squadIdentityCandidates(player,players);
+  if(matches.length){
+   const names=matches.map(match=>match.name).join(', ');
+   if(matches.length===1&&confirm('Fiche similaire trouvée : '+names+'. Ouvrir cette fiche pour garder son historique ?')){
+    squadEditor.close();squadEdit(matches[0].id);return;
+   }
+   if(!confirm('Une fiche similaire existe : '+names+'. Créer quand même une fiche distincte ?'))return;
+  }
+ }
+ if(squadSave(squadEditing?players.map(p=>p.id===squadEditing?player:p):[...players,player])){squadEditor.close();squadRender();notify('Joueur enregistré dans votre effectif.');}};
 const squadPicker=el('dialog','squad-picker');squadPicker.id='coach-squad-picker';const squadPickHeading=el('div','section-heading'),squadPickTitle=el('h2','','Ajouter à la composition'),squadPickClose=el('button','icon-button','×');squadPickClose.type='button';squadPickClose.setAttribute('aria-label','Fermer le choix de place');squadPickClose.onclick=()=>squadPicker.close();squadPickHeading.append(squadPickTitle,squadPickClose);const squadSlotsLabel=el('label','report-field','Place dans la composition'),squadSlots=el('select');squadSlots.setAttribute('aria-label','Place dans la composition');squadSlotsLabel.append(squadSlots);const squadApply=el('button','primary','Ajouter à cette place'),squadPickInfo=el('p','hint');squadPicker.append(squadPickHeading,squadPickInfo,squadSlotsLabel,squadApply);document.body.append(squadPicker);let squadSelected=null,squadTargetBoard=null;
 // One rule everywhere: a pion is this profile through its link, or (legacy, unlinked) through
 // the profile id used as pion id, or the same name and photo.
