@@ -1,6 +1,6 @@
 // Animations (séquences du coach) :
 // - les trajets se voient en jaune vif liseré de bleu nuit, sans noir : joueurs en trait plein, ballon en pointillé ;
-//   les mouvements précédents restent affichés en léger, pour suivre toute l'action ;
+//   seuls les trajets du mouvement en cours sont affichés (plus de traits pâles des mouvements précédents) ;
 // - l'enchaînement des passes se fait en tirant le ballon lui-même (animation-ball-carry.js), sans rond ajouté ;
 // - la conduite de balle (ballon aimanté, voir animation-ball-carry.js) se dessine en trait ondulé, sans pointillé du ballon.
 (() => {
@@ -42,25 +42,14 @@
     }
     simpleLines.append(g);
   }
-  const hiddenOpponents = (snapshot) => (snapshot.showOpponents === false ? new Set(snapshot.tokens.filter((t) => t.side === 'away').map((t) => t.id)) : new Set());
   const custom = () => simpleState?.scenario === 'custom' && Array.isArray(simpleState.customSteps) && simpleState.customBase;
   const playing = () => typeof animationRun !== 'undefined' && animationRun?.playing === true;
   // Conduite : la passe du ballon porte « carry » (son porteur) et le porteur bouge dans la même étape.
   const carrierOf = (actions) => { const b = actions.find((a) => a.id === 'ball' && a.carry); return b && actions.some((a) => a.id === b.carry) ? b.carry : null; };
   renderSimpleArrows = function () {
     simpleLines.replaceChildren();
-    if (custom()) {
-      // Mouvements déjà joués : leur trajet reste visible, en léger.
-      for (let i = 0; i < simpleState.step; i++) {
-        const snapshot = customRestoreSnapshot(structuredClone(simpleState), i), hide = hiddenOpponents(snapshot);
-        const carrier = carrierOf(snapshot.customSteps[i]);
-        for (const a of snapshot.customSteps[i]) {
-          if (hide.has(a.id) || (a.id === 'ball' && carrier && !hide.has(carrier))) continue;
-          const p = a.id === 'ball' ? snapshot.ball : snapshot.tokens.find((t) => t.id === a.id);
-          if (p && Math.hypot(p.x - a.x, p.y - a.y) > .5) trail(p.x, p.y, a.x, a.y, a.type === 'pass', true, a.id === carrier);
-        }
-      }
-    }
+    // Demande d'Hugo (2026-12-30) : seuls les trajets du mouvement en cours se voient ; rien des mouvements
+    // précédents, ni en édition, ni en lecture (l'export image / vidéo ne dessinait déjà que le mouvement en cours).
     const visible = simpleVisibleActions(simpleState), carrier = custom() ? carrierOf(visible) : null;
     visible.forEach(({ id, x, y, type }) => {
       if (id === 'ball' && carrier) return;
