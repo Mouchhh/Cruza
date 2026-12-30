@@ -183,9 +183,17 @@ for (const schedule of clubFixtureSchedules)
   )
     coachTeamDiscover(coachTeamFromCategory(schedule.category, schedule.team));
 let coachTeamSelected = "";
+// Dernière équipe ouverte, gardée sur l'appareil : un navigateur rouvert reprend cette équipe
+// au lieu de la première de la liste (un éduc croyait avoir perdu l'effectif de son autre équipe).
+const coachTeamLastKey = coachTeamBaseKey("vestiaire-last-team");
 try {
   coachTeamSelected = sessionStorage.getItem(coachTeamSelectionKey) || "";
 } catch {}
+if (!coachTeamSelected)
+  try {
+    const last = localStorage.getItem(coachTeamLastKey) || "";
+    if (coachTeams.some((t) => t.id === last)) coachTeamSelected = last;
+  } catch {}
 const activeCoachTeam = Object.freeze({
   ...(coachTeams.find((t) => t.id === coachTeamSelected) ||
     coachTeams.find((t) => t.id !== "unassigned") ||
@@ -195,6 +203,9 @@ const activeCoachTeam = Object.freeze({
 // Reloading must never silently select a newly discovered team.
 try {
   sessionStorage.setItem(coachTeamSelectionKey, activeCoachTeam.id);
+} catch {}
+try {
+  localStorage.setItem(coachTeamLastKey, activeCoachTeam.id);
 } catch {}
 function coachTeamOwns(payload) {
   return coachTeamDescriptor(payload).id === activeCoachTeam.id;
