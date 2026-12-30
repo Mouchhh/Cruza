@@ -1,0 +1,37 @@
+/* Impression A4 d'une séance (training-print-a4.js). Mêmes dimensions à l'écran (mesure) et à l'impression. */
+@page cruza-a4{size:A4 portrait;margin:0}
+.a4-measure{position:fixed;left:-10000px;top:0;width:210mm;visibility:hidden;pointer-events:none;z-index:-1}
+.a4-doc{font-family:Arial,Helvetica,sans-serif;color:#142d50;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.a4-page{page:cruza-a4;box-sizing:border-box;width:210mm;height:297mm;padding:13mm 14mm 9mm;display:flex;flex-direction:column;overflow:hidden;background:#fff;break-after:page;page-break-after:always;break-inside:avoid;position:relative}
+.a4-page:last-child{break-after:auto;page-break-after:auto}
+.a4-head{display:block!important;flex:none;border-bottom:2px solid #2855a2;padding-bottom:3mm;margin-bottom:4mm}
+.a4-eyebrow{margin:0 0 1.5mm;font-size:8.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2855a2}
+.a4-head h1{margin:0;font-size:21pt;line-height:1.15;color:#142d50;overflow-wrap:anywhere}
+.a4-ex-title{margin:0;font-size:16pt;line-height:1.2;color:#142d50;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.a4-ex-meta{margin:1mm 0 0;font-size:9pt;color:#4a5d78}
+.a4-facts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2.2mm 6mm;margin:0 0 5mm}
+.a4-facts div{display:grid;grid-template-columns:26mm 1fr;gap:3mm;align-items:baseline;border-bottom:1px solid #dce5ef;padding-bottom:1.6mm}
+.a4-facts dt{font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#5b6b82}
+.a4-facts dd{margin:0;font-size:10.5pt;color:#142d50;overflow-wrap:anywhere}
+.a4-summary-body,.a4-ex-body{flex:1 1 auto;min-height:0;overflow:hidden;font-size:10pt;line-height:1.42}
+.a4-block{margin:0 0 3.6mm;break-inside:avoid}
+.a4-block h2,.a4-block h3{margin:0 0 1.2mm;font-size:.95em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#2855a2}
+.a4-text{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:#142d50}
+.a4-plan-list{list-style:none;margin:0;padding:0;border-top:1px solid #dce5ef}
+.a4-plan-list li{display:grid;grid-template-columns:22mm 1fr auto;gap:4mm;align-items:baseline;padding:2mm 0;border-bottom:1px solid #dce5ef}
+.a4-plan-time{font-weight:700;color:#2855a2;font-variant-numeric:tabular-nums}
+.a4-plan-name{font-weight:700;overflow-wrap:anywhere}
+.a4-plan-min{color:#4a5d78;white-space:nowrap}
+.a4-plan-list .a4-more,.a4-plan-list .a4-empty{display:block;color:#5b6b82;font-style:italic}
+.a4-figure{flex:none;height:128mm;margin:0 0 4mm;display:flex;align-items:center;justify-content:center;border:1px solid #dce5ef;border-radius:3mm;background:#f6f9fd;overflow:hidden}
+.a4-figure>svg,.a4-figure>img{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain}
+.a4-figure>img{height:auto;max-height:100%}
+.a4-nofig{color:#5b6b82;font-size:10pt}
+.a4-foot{flex:none;display:flex;justify-content:space-between;gap:6mm;margin-top:3mm;padding-top:2mm;border-top:1px solid #dce5ef;font-size:7.5pt;color:#7a889c}
+.a4-foot span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #training-print.a4-print{opacity:1!important;filter:none!important;animation:none!important;transform:none!important}
+.a4-doc *{animation:none!important;transition:none!important}
+@media print{
+ body.training-printing #training-print.a4-print{padding:0!important;margin:0!important}
+ body.training-printing{margin:0!important;padding:0!important;background:#fff!important}
+}
