@@ -1,0 +1,65 @@
+body.invites-mode #club-home>:not(#invite-page),body.invites-mode #task-section-navigation,#invite-page[hidden],#invite-page [hidden]{display:none!important}
+#invite-page{grid-column:1/-1;width:100%;min-width:0;max-width:1300px;margin:auto;padding:20px 0 90px;color:#102550;text-align:left}
+#invite-page .iv-heading{position:static;display:block;background:none;padding:0;box-shadow:none;border:0}
+#invite-page h1{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.04em;margin:8px 0 20px}
+#invite-page h2{font-size:18px;margin:0}
+#invite-page :is(p,small){color:#53637c;font-size:14px;line-height:1.5}
+#invite-page .iv-heading small{font-weight:700;color:#315caa}
+#invite-page :is(button,input,select){border-radius:11px;min-width:0;min-height:44px;background:white;color:#142f61;border:1px solid #d5deeb;font:inherit;font-size:14px;padding:10px 14px;box-sizing:border-box}
+#invite-page button{font-weight:650;cursor:pointer}
+#invite-page button:hover{border-color:#3866b4}
+#invite-page .iv-filters{display:flex;gap:6px;margin-bottom:16px}
+#invite-page button[aria-pressed=true],#invite-page section button:last-child,#invite-page .iv-empty button{background:#122754;color:#fff}
+#invite-page :is(.iv-setup,.iv-players,.iv-empty,.iv-metrics>div){background:white;border:1px solid #e0e6f0;border-radius:16px;padding:20px}
+#invite-page .iv-setup{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:16px}
+#invite-page label{display:grid;gap:8px;font-size:13px;font-weight:650;min-width:0}
+#invite-page :is(input,select){width:100%;font-size:16px}
+#invite-page .iv-metrics{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:16px 0}
+#invite-page .iv-metrics>div{display:grid;padding:14px;gap:4px;align-content:start}
+#invite-page .iv-metrics strong{font-size:28px;font-variant-numeric:tabular-nums}
+#invite-page .iv-metrics span{font-size:13px;color:#526383}
+#invite-page .iv-metrics>div:nth-child(2) strong{color:#078060}
+#invite-page .iv-metrics>div:nth-child(3) strong{color:#ba384e}
+#invite-page .iv-metrics>div:nth-child(4) strong{color:#a65500}
+#invite-page :is(section,.iv-tools){display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#invite-page section{padding:14px 0;border-top:1px solid #e6ebf4}
+#invite-page section div{flex:1;min-width:128px;overflow-wrap:anywhere}
+#invite-page section small{display:block}
+#invite-page .iv-empty{text-align:center;padding:46px 10px}
+#invite-page .iv-empty button{margin-top:20px}
+body #workspace-navigation #view-invites .navigation-label{white-space:normal;line-height:1.15}
+@media(max-width:850px){
+#invite-page .iv-setup{grid-template-columns:1fr}
+#invite-page .iv-metrics{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+#invite-page :is(.iv-setup,.iv-players){padding:14px}
+#invite-page section button{padding:10px}
+}
+@media(max-width:700px){
+html body.task-navigation.responsive-navigation #workspace-navigation>button[data-mc=main]{min-width:0!important;font-size:clamp(9px,2.65vw,11px)!important}
+body #workspace-navigation #view-invites .navigation-label{font-size:0!important}
+body #workspace-navigation #view-invites .navigation-label:after{content:"Convoc.";font-size:clamp(9px,2.65vw,11px)}
+}
+body.invites-mode .home-photo-banner{display:none!important}
+@media(max-width:700px){
+#invite-page .iv-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#invite-page .iv-metrics>div{padding:10px 6px}
+#invite-page .iv-metrics span{font-size:12px}
+#invite-page .iv-metrics strong{font-size:23px}
+#invite-page .iv-setup{grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:10px}
+#invite-page .iv-setup label:first-child{grid-column:1/-1}
+#invite-page .iv-setup :is(input,select){padding-inline:6px}
+}
+#invite-page .iv-fixture{margin:18px 0 12px;overflow-wrap:anywhere}
+@media(max-width:700px){
+#invite-page{padding-bottom:160px}
+#invite-page .iv-setup label:first-child{grid-column:1/-1}
+#invite-page .iv-setup{grid-template-columns:125px minmax(0,1fr)}
+#invite-page .iv-metrics span{overflow-wrap:anywhere}
+}
+@media(min-width:701px) and (max-width:1099px){
+html body.task-navigation.responsive-navigation #workspace-navigation[data-dock=bottom]{display:flex!important;flex-wrap:nowrap!important;gap:1px!important}
+html body.task-navigation.responsive-navigation #workspace-navigation[data-dock=bottom]>button:not([hidden]){flex:1 1 0!important;min-width:0!important;padding-inline:1px!important}
+#workspace-navigation[data-dock=bottom] .navigation-label{font-size:11px!important;white-space:normal!important}
+body #workspace-navigation #view-invites .navigation-label{font-size:0!important}
+body #workspace-navigation #view-invites .navigation-label:after{content:"Convoc.";font-size:11px}
+}

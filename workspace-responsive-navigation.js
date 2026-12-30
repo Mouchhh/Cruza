@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "view-home": '<path d="m3 10 9-7 9 7v10H6V10"/><path d="M9 20v-7h6v7"/>',
     "view-pitch":
       '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>',
+    "view-invites": '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 11-5M14 18l3 3 6-8"/>',
     "view-animations":
       '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="14" r="2"/><path d="M10 12.5c2-3 4.5-4 7-3"/><path d="m15 7.5 2 2-2.6.8"/>',
     "view-training":

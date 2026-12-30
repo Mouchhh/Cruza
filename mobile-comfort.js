@@ -2,7 +2,7 @@
 // Les autres rubriques sont rangées dans le menu du profil (rond en haut à droite).
 (() => {
  const MAIN = {
-  coach: ['view-home', 'view-pitch', 'view-training', 'view-coach-agenda', 'view-reports'],
+  coach: ['view-home', 'view-pitch', 'view-invites', 'view-training', 'view-coach-agenda', 'view-reports'],
   manager: ['view-home', 'view-management', 'view-coach-agenda', 'view-reports']
  };
  document.addEventListener('DOMContentLoaded', () => {

@@ -7,28 +7,70 @@
    const shift=(h*60+m-utc/60000%1440+1440)%1440;
    return new Date(utc-shift*60000).toISOString();
  }
+ const tab=$('view-invites'), home=$('club-home');
+ const box=el('section','invite-box');
+ box.id='invite-page';box.hidden=true;
+ home.prepend(box);
+ let clean=()=>{};
+ function exit(){
+   if(box.hidden)return;
+   clean();box.hidden=true;box.replaceChildren();
+   document.body.classList.remove('invites-mode');
+   tab.classList.remove('active');tab.setAttribute('aria-pressed','false');
+   if(document.body.classList.contains('home-mode')){
+     $('view-home').classList.add('active');$('view-home').setAttribute('aria-pressed','true');
+   }
+ }
  function openInvites(event){
-   if(!clubNetworkBound())return notify('Connectez-vous à votre club.');
+   workspaceNavigation.run('view-home',()=>{
+     exit();
+     document.body.classList.add('invites-mode');
+     box.hidden=false;
+     $('view-home').classList.remove('active');$('view-home').setAttribute('aria-pressed','false');
+     tab.classList.add('active');tab.setAttribute('aria-pressed','true');
+     display(event);
+     window.scrollTo(0,0);
+   });
+ }
+ tab.onclick=()=>openInvites();
+ document.addEventListener('click',e=>{
+   const target=e.target.closest('#workspace-navigation>button,.brand');
+   if(target && target!==tab)exit();
+ },true);
+ document.addEventListener('club-binding-changed',exit);
+ new MutationObserver(()=>{if(home.hidden)exit();}).observe(home,{attributes:true,attributeFilter:['hidden']});
+ function display(event){
    const team=activeCoachTeam.id, club=clubNetworkClubId, generation=clubNetworkGeneration;
-   const box=el('dialog','invite-box');
-   const close=()=>box.close();
    const action=(text,fn)=>{const b=el('button','',text);b.type='button';b.onclick=fn;return b;};
-   const title=el('h2','','Convocations');
+   const title=el('h1','','Présences & Convocations');
+   const header=el('header','iv-heading');
+   header.append(el('small','',activeCoachTeam.label||activeCoachTeam.category||'Mon équipe'),title);
+   box.append(header);
+   if(!clubNetworkBound()){
+     box.append(el('p','','Connectez-vous à votre club pour consulter les réponses des familles.'));
+     return;
+   }
    const pick=el('select');pick.setAttribute('aria-label','Match ou séance');
-   const matches=event?[event]:matchContinuity.events().filter(e=>e.date>=homeClubNow().day);
-   const options=[...matches.map(e=>({...e,kind:'match',key:matchContinuity.eventKey(e)})),...trainingLibrary.filter(s=>trainingValid(s)&&!s.libraryOnly&&playerStatsOwns(s)&&s.date>=homeClubNow().day).map(s=>({...s,kind:'training',key:'training:'+s.id,title:s.title||'Entraînement'}))];
-   if(!options.length)return notify('Ajoutez un match ou une séance dans votre agenda.');
-   options.forEach((s,i)=>pick.add(new Option(s.date.split('-').reverse().join('/')+' · '+s.time+' · '+s.title,i)));
-   const time=el('input'),place=el('input');
+   const today=homeClubNow().day;
+   const matches=matchContinuity.events().filter(e=>e.date>=today);
+   if(event)matches.unshift(event);
+   const options=[...matches.map(e=>({...e,kind:'match',key:matchContinuity.eventKey(e)})),
+     ...trainingLibrary.filter(s=>trainingValid(s)&&!s.libraryOnly&&playerStatsOwns(s)&&s.date>=today)
+       .map(s=>({...s,kind:'training',key:'training:'+s.id,title:s.title||'Entraînement'}))]
+     .filter((e,i,a)=>a.findIndex(x=>x.key===e.key)===i)
+     .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+   const filters=el('div','iv-filters'),detail=el('div','iv-detail'),empty=el('div','iv-empty');
+   box.append(filters,empty,detail);
+   const time=el('input'),place=el('input'),fixtureName=el('h2','iv-fixture');
    time.type='time';place.maxLength=180;place.placeholder='Ex. Parking du club';
    const label=(txt,field)=>{const l=el('label','',txt);l.append(field);return l;};
-   const list=el('div'),status=el('p'),summary=el('strong');
+   const list=el('div'),status=el('p'),summary=el('div','iv-metrics');
    status.setAttribute('role','status');
    const links=new Map();
    let request=0;
    async function load(reset=false){
     const seq=++request,s=options[pick.value],fixture=s.key;
-    const valid=()=>seq===request && box.open && generation===clubNetworkGeneration && team===activeCoachTeam.id;
+    const valid=()=>seq===request && !box.hidden && generation===clubNetworkGeneration && team===activeCoachTeam.id;
     const path='/rest/v1/cruza_invites';
     const eq=x=>'eq.'+encodeURIComponent(x);
     const query=path+'?club='+eq(club)+'&team='+eq(team)+'&fixture='+eq(fixture);
@@ -38,7 +80,12 @@
      if(!valid())return;
      if(reset){time.value=rows.length?localTime(new Date(rows[0].meeting)):s.time;place.value=rows[0]?.place||s.location||'';}
      status.textContent='';
-     const present=rows.filter(r=>r.answer==='yes').length;summary.textContent=present+(present===1?' présent':' présents')+' · '+rows.filter(r=>!r.answer).length+' en attente · '+rows.reduce((n,r)=>n+r.seats,0)+' places · '+rows.filter(r=>r.travel==='ride').length+' demandées';
+     const metrics=[['Convoqués',rows.length],['Présents',rows.filter(r=>r.answer==='yes').length],
+       ['Absents',rows.filter(r=>r.answer==='no').length],['À confirmer',rows.filter(r=>!r.answer||r.answer==='maybe').length]];
+     if(s.kind==='match')metrics.push(['Places proposées',rows.reduce((n,r)=>n+r.seats,0)],['Places demandées',rows.filter(r=>r.travel==='ride').length]);
+     for(const [caption,value] of metrics){
+       const tile=el('div');tile.append(el('strong','',String(value)),el('span','',caption));summary.append(tile);
+     }
      if(!squadPlayers().length)status.textContent='Ajoutez des joueurs dans Votre effectif.';
      for(const p of squadPlayers()){
       const r=rows.find(x=>x.player===p.id),id=JSON.stringify([fixture,p.id]);
@@ -79,12 +126,33 @@
      }
     }catch{if(valid())status.textContent='Convocations indisponibles. Vérifiez la connexion au club.';}
    }
-   box.append(action('Fermer',close),title,pick,label('Rendez-vous',time),label('Lieu',place),el('p','','Réglages appliqués aux liens créés ou renouvelés. Partagez chaque lien privé avant de fermer.'),action('Actualiser les réponses',()=>load()),status,summary,list);
+   const setup=el('div','iv-setup'),players=el('div','iv-players'),tools=el('div','iv-tools');
+   setup.append(label('Événement',pick),label('Heure du RDV',time),label('Lieu du RDV',place));
+   tools.append(el('h2','','Réponses des familles'),action('Actualiser',()=>load()));
+   players.append(tools,el('p','','Partagez chaque lien privé avant de quitter la page. Les changements de rendez-vous s’appliquent aux liens créés ou renouvelés.'),status,list);
+   detail.append(fixtureName,setup,summary,players);
    pick.onchange=()=>load(true);
-   document.body.append(box);box.showModal();
-   document.addEventListener('club-binding-changed',close);
-   box.onclose=()=>{document.removeEventListener('club-binding-changed',close);box.remove();};
-   load(true);
+   clean=()=>{request++;links.clear();};
+   function filter(kind){
+     request++;pick.replaceChildren();
+     for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
+     options.forEach((s,i)=>{
+       if(s.kind===kind)pick.add(new Option(s.date.split('-').reverse().join('/')+' · '+s.time+' · '+s.title,i));
+     });
+     detail.hidden=!pick.length;empty.hidden=!!pick.length;
+     if(!pick.length){
+       empty.replaceChildren(el('h2','',kind==='match'?'Aucun match à venir':'Aucune séance à venir'),
+         action(kind==='match'?'Ouvrir l’agenda':'Préparer une séance',()=>workspaceNavigation.run(kind==='match'?'view-coach-agenda':'view-training')));
+       return;
+     }
+     if(event && kind==='match')pick.value=String(options.findIndex(o=>o.key===matchContinuity.eventKey(event)));
+     time.value=options[pick.value].time;place.value=options[pick.value].location||'';
+     load(true);
+   }
+   for(const [kind,text] of [['match','Matchs'],['training','Entraînements']]){
+     const b=action(text,()=>filter(kind));b.dataset.kind=kind;filters.append(b);
+   }
+   filter(event || !options.length || options.some(o=>o.kind==='match') ? 'match' : 'training');
  }
  window.openCruzaInvites=openInvites;
 })();
