@@ -1,0 +1,25 @@
+/* Bilan · Présences & temps de jeu au doigt (report-compact.js) : une ligne par joueur, outils collés en haut. */
+#report-players-panel.rep-compact .rep-tools{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:8px;margin:10px 0 0;padding:8px 0;background:#fff;border-bottom:1px solid #e3eaf4}
+#report-players-panel.rep-compact .rep-count{font-size:16px;color:#142d50;white-space:nowrap}
+#report-players-panel.rep-compact .rep-search{min-width:0;width:100%;min-height:40px;padding:8px 12px;border:1px solid #c9d8ef;border-radius:9px;font-size:15px}
+#report-players-panel.rep-compact .rep-tools .export{min-height:40px;padding:8px 12px;font-size:13px;white-space:nowrap}
+#report-players-panel.rep-compact .rep-undo{background:#eef3fb;color:#2855a2}
+#report-players-panel.rep-compact .squad-list-groups{position:sticky;top:calc(var(--rep-tools-h,58px) - 1px);z-index:4;background:#fff;margin:0;padding:6px 0}
+#report-players-panel.rep-compact .report-minute-line{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;min-height:48px;margin:0!important;padding:4px 2px 4px 8px!important;border:0!important;border-bottom:1px solid #edf1f7!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+#report-players-panel.rep-compact .report-minute-line>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-width:0;font-weight:700;font-size:15px;color:#142d50}
+#report-players-panel.rep-compact .report-minute-line>span .squad-group-tag{font-size:11px;padding:1px 7px}
+#report-players-panel.rep-compact .report-minute-line>.report-row-attendance{grid-column:1/-1;grid-row:2}
+#report-players-panel.rep-compact .report-minute-line>.report-row-attendance:empty{display:none}
+#report-players-panel.rep-compact .report-minute-line>label.report-field{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0!important;grid-column:2;grid-row:1}
+#report-players-panel.rep-compact .report-minute-line>label.report-field input{width:68px!important;min-height:42px;font-size:16px;text-align:center}
+#report-players-panel.rep-compact .rep-search-hidden,#report-players-panel.rep-compact .report-minute-line.squad-list-hidden{display:none!important}
+@media(max-width:650px){
+ #report-players-panel.rep-compact .rep-tools{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"count search search" "all all none" "undo undo undo";gap:6px}
+ #report-players-panel.rep-compact .rep-count{grid-area:count}
+ #report-players-panel.rep-compact .rep-search{grid-area:search;min-height:38px}
+ #report-players-panel.rep-compact .rep-all{grid-area:all}
+ #report-players-panel.rep-compact .rep-none{grid-area:none}
+ #report-players-panel.rep-compact .rep-undo{grid-area:undo}
+ #report-players-panel.rep-compact .report-minute-line{min-height:46px}
+ #report-players-panel.rep-compact .report-minute-line>span{font-size:14.5px}
+}

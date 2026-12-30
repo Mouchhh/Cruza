@@ -1,0 +1,44 @@
+/* Présences au doigt : une ligne compacte par joueur, statut détaillé sur demande (attendance-compact.js). */
+#training-attendance-dialog.att-compact .att-tools{position:sticky;top:-1px;z-index:5;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;margin:8px -4px 0;padding:10px 4px;background:#fff;border-bottom:1px solid #e3eaf4}
+#training-attendance-dialog.att-compact .att-count{font-size:17px;color:#142d50;white-space:nowrap;padding-right:4px}
+#training-attendance-dialog.att-compact .att-search{min-width:0;width:100%;min-height:40px;padding:8px 12px;border:1px solid #c9d8ef;border-radius:9px;font-size:15px}
+#training-attendance-dialog.att-compact .att-tools .export{min-height:40px;white-space:nowrap;padding:8px 12px;font-size:13px}
+#training-attendance-dialog.att-compact .squad-list-groups{margin:8px 0 4px}
+#training-attendance-dialog.att-compact .attendance-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 8px;margin:0;padding:5px 2px 5px 10px;border-radius:0;border:0;border-bottom:1px solid #edf1f7;box-shadow:none;background:transparent;min-height:50px}
+#training-attendance-dialog.att-compact .attendance-row>strong{grid-column:auto;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:15px;line-height:1.2;color:#142d50}
+#training-attendance-dialog.att-compact .attendance-row>select,#training-attendance-dialog.att-compact .attendance-row>label{display:none}
+#training-attendance-dialog.att-compact .attendance-row.att-open>select,#training-attendance-dialog.att-compact .attendance-row.att-open>label{display:flex}
+#training-attendance-dialog.att-compact .attendance-row.att-open>select{grid-column:1/-1;display:block;min-height:40px;font-size:14px}
+#training-attendance-dialog.att-compact .attendance-row.att-open>label{grid-column:span 1;font-size:13px;min-height:36px}
+#training-attendance-dialog.att-compact .attendance-row.att-open{background:#f6f9fd;padding-bottom:10px}
+#training-attendance-dialog.att-compact .att-toggle{min-width:118px;min-height:42px;padding:8px 12px;border-radius:21px;border:1.5px solid #c9d8ef;background:#fff;color:#5b6b82;font:700 14px/1 inherit;cursor:pointer;touch-action:manipulation}
+#training-attendance-dialog.att-compact .att-toggle[data-status=present]{background:#2855a2;border-color:#2855a2;color:#fff}
+#training-attendance-dialog.att-compact .att-toggle[data-status=absent],#training-attendance-dialog.att-compact .att-toggle[data-status=injured],#training-attendance-dialog.att-compact .att-toggle[data-status=other]{background:#fbeef0;border-color:#efc4ca;color:#9a2f3d}
+#training-attendance-dialog.att-compact .att-more{width:38px;min-height:42px;padding:0;border:0;border-radius:10px;background:transparent;color:#5b6b82;font-size:20px;cursor:pointer}
+#training-attendance-dialog.att-compact .att-more[aria-expanded=true]{background:#e6eefa;color:#2855a2}
+#training-attendance-dialog.att-compact .att-keeper{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#edc641;color:#142d50;font-size:11px;font-weight:800}
+#training-attendance-dialog.att-compact .att-search-hidden{display:none!important}
+@media(max-width:650px){
+ #training-attendance-dialog.att-compact .att-tools{grid-template-columns:auto 1fr 1fr;grid-template-areas:"count search search" "all all none"}
+ #training-attendance-dialog.att-compact .att-count{grid-area:count}
+ #training-attendance-dialog.att-compact .att-search{grid-area:search}
+ #training-attendance-dialog.att-compact .att-all{grid-area:all}
+ #training-attendance-dialog.att-compact .att-none{grid-area:none}
+ #training-attendance-dialog.att-compact .attendance-row{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px}
+ #training-attendance-dialog.att-compact .att-toggle{min-width:104px}
+}
+/* Le compteur du haut remplace la ligne des totaux ; consigne et lignes plus serrées pour voir 8 joueurs et plus. */
+#training-attendance-dialog.att-compact>.completion-status{display:none}
+#training-attendance-dialog.att-compact>.section-heading+.hint{margin:2px 0 0;font-size:12.5px;line-height:1.35}
+#training-attendance-dialog.att-compact .attendance-row>strong .squad-group-tag{font-size:11px;padding:1px 7px}
+#training-attendance-dialog.att-compact .att-count small{display:block;font-size:11.5px;font-weight:600;color:#5b6b82}
+@media(max-width:650px){
+ #training-attendance-dialog.att-compact .att-tools{padding:6px 4px;gap:6px}
+ #training-attendance-dialog.att-compact .att-tools .export,#training-attendance-dialog.att-compact .att-search{min-height:38px}
+ #training-attendance-dialog.att-compact .squad-list-groups{margin:6px 0 2px}
+ #training-attendance-dialog.att-compact .attendance-row{min-height:46px;padding:3px 0 3px 6px}
+ #training-attendance-dialog.att-compact .attendance-row>strong{font-size:14.5px}
+ #training-attendance-dialog.att-compact .att-toggle{min-height:40px;min-width:100px;font-size:13.5px}
+ #training-attendance-dialog.att-compact .att-keeper{width:17px;height:17px;font-size:10px}
+}
+#training-attendance-dialog.att-compact .squad-list-groups{position:sticky;top:calc(var(--att-tools-h,96px) - 2px);z-index:4;background:#fff;padding:4px 0 6px}
