@@ -1,0 +1,18 @@
+/* « Finir plus tard » et séances « En cours » (training-pause.js). */
+#training-space .training-step-footer .training-later{margin-left:auto;min-height:48px;white-space:nowrap}
+.training-paused{margin:14px 0 18px;padding:14px;border:1px solid #c9d8ef;border-radius:14px;background:#f4f7fc}
+.training-paused[hidden]{display:none}
+.training-paused-title{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#2855a2}
+.training-paused-title span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#2855a2;color:#fff;font-size:12px;letter-spacing:0}
+.training-paused-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px 12px;padding:12px;margin-top:8px;background:#fff;border:1px solid #dce5ef;border-radius:12px}
+.training-paused-text{min-width:0}.training-paused-text strong{display:block;color:#142d50;font-size:15px;overflow-wrap:anywhere}.training-paused-text p{margin:3px 0 0;font-size:13px;color:#5b6b82}
+.training-paused-badge{padding:4px 9px;border-radius:999px;background:#fff4d6;color:#8a5a00;border:1px solid #f1d58a;font-size:12px;font-weight:700;white-space:nowrap}
+.training-paused-card .primary,.training-paused-card .export{min-height:44px;white-space:nowrap}
+.training-paused-drop[data-armed="1"]{background:#fbeef0;border-color:#efc4ca;color:#9a2f3d}
+@media(max-width:650px){
+ .training-paused-card{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"badge badge" "text text" "resume drop"}
+ .training-paused-badge{grid-area:badge;justify-self:start}.training-paused-text{grid-area:text}
+ .training-paused-card .primary{grid-area:resume}.training-paused-card .training-paused-drop{grid-area:drop}
+ #training-space .training-step-footer{flex-wrap:wrap}
+ #training-space .training-step-footer .training-later{order:5;flex:1 1 100%;margin-left:0}
+}
