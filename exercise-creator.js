@@ -254,12 +254,18 @@
       box.append(el('span', 'creator-zone-sign', sign), input, el('span', '', 'm')); box.title = label; return [box, input];
     };
     const [lengthBox, lengthInput] = dimension('lengthM', '↔', 'Longueur'), [widthBox, widthInput] = dimension('widthM', '↕', 'Largeur');
-    zoneTools.append(lengthBox, widthBox);
+    // Dimensions écrites à côté du schéma ; sur le terrain seulement si on coche (réglage de tout l'exercice).
+    const showBox = el('label', 'creator-zone-show'), showInput = document.createElement('input');
+    showInput.type = 'checkbox'; showBox.title = 'Écrit les dimensions des zones sur le schéma. Sinon, elles restent dans la fiche et à l’impression.';
+    showInput.onchange = () => { if (!exerciseDraft) return; remember(); if (showInput.checked) exerciseDraft.showZoneSizes = true; else delete exerciseDraft.showZoneSizes; exercisePlayback++; exerciseEnabled = true; exerciseEditorRefresh(); };
+    showBox.append(showInput, el('span', '', 'Afficher sur le terrain'));
+    zoneTools.append(lengthBox, widthBox, showBox);
     function paintZoneTools(zone) {
       zoneTools.hidden = !zone; if (!zone) return;
       coneCount.textContent = String(zone.cones || 0); coneLess.disabled = !zone.cones; coneMore.disabled = (zone.cones || 0) >= 24;
       if (document.activeElement !== lengthInput) lengthInput.value = zone.lengthM ?? '';
       if (document.activeElement !== widthInput) widthInput.value = zone.widthM ?? '';
+      showInput.checked = exerciseDraft?.showZoneSizes === true;
     }
     selection.append(selName, swatches, zoneTools, turn, colour, ...(sizeLabel ? [sizeLabel] : []), copy, remove);
     turn.onclick = () => { const o = selected(); if (!o) return; remember(); $('exercise-rotation').value = String((Math.round(o.rotation / 45) * 45 + 45) % 360); $('exercise-rotation').dispatchEvent(new Event('change')); };
@@ -742,7 +748,7 @@
       card.append(el('p', 'creator-card-goal', custom.goal || 'Le but de l’exercice apparaîtra ici.'));
       const facts = el('p', 'creator-card-facts');
       const minutes = $('custom-training-duration').value;
-      for (const fact of [minutes ? minutes + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : '']) if (fact) facts.append(el('span', '', fact));
+      for (const fact of [minutes ? minutes + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : '', ...(drawn ? exerciseZoneSizes(exerciseDraft, true) : [])]) if (fact) facts.append(el('span', '', fact));
       card.append(facts);
       const redraw = el('button', 'creator-redraw', '✎ Modifier le schéma'); redraw.type = 'button'; redraw.onclick = () => goStep(2);
       preview.replaceChildren(el('p', 'creator-preview-title', 'Aperçu dans la Bible'), card, redraw);

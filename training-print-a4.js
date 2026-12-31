@@ -142,7 +142,10 @@
     head.append(node('p', 'a4-eyebrow', 'Exercice ' + (index + 1) + ' sur ' + session.blocks.length + (st ? ' · ' + st.start + '′–' + st.end + '′' : '') + ' · ' + minutes(block.duration) + (st?.parallel ? ' · en parallèle' : '')));
     head.append(node('h2', 'a4-ex-title', clean(ex.title)));
     const c = block.custom;
-    if (c?.width && c?.length) head.append(node('p', 'a4-ex-meta', c.width + ' × ' + c.length + ' m'));
+    // Dimensions des zones : toujours écrites ici, même quand elles ne sont pas affichées sur le schéma.
+    const zones = c?.board && typeof exerciseZoneSizes === 'function' ? exerciseZoneSizes(c.board, true) : [];
+    const sizes = [c?.width && c?.length ? 'Terrain ' + c.width + ' × ' + c.length + ' m' : '', ...zones].filter(Boolean);
+    if (sizes.length) head.append(node('p', 'a4-ex-meta', zones.length ? sizes.join('   |   ') : c.width + ' × ' + c.length + ' m'));
     p.append(head);
     const fig = node('figure', 'a4-figure'), d = diagramOf(block, ex, session);
     if (d) fig.append(d); else fig.append(node('p', 'a4-nofig', 'Pas de schéma pour cet exercice.'));

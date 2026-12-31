@@ -284,10 +284,9 @@
         c.fillStyle = BLUE_LINE; c.strokeStyle = '#fff'; c.lineWidth = 4;
         for (const [hx, hy] of [[x, y], [xx, y], [xx, yy], [x, yy]]) { c.beginPath(); c.arc(hx, hy, 15, 0, Math.PI * 2); c.fill(); c.stroke(); }
       }
-      const dimensions = typeof exerciseZoneDimensions === 'function' ? exerciseZoneDimensions(d, true) : '';
+      const label = typeof exerciseZoneBoardLabel === 'function' ? exerciseZoneBoardLabel(board, d, zoneNumber) : '';
       const inset = portrait ? 0 : board.view === 'half' ? 600 : board.view === 'area' ? 876 : 0;
-      if (dimensions && Math.max(x, xx) >= inset) {
-        const label = 'Zone ' + zoneNumber + ' · ' + dimensions;
+      if (label && Math.max(x, xx) >= inset) {
         c.font = '600 22px ui-monospace, Menlo, monospace'; const len = c.measureText(label).width + 20;
         const mx = Math.max(inset + len / 2, Math.min(1200 - len / 2, (x + xx) / 2)), my = Math.max(24, Math.min(y, yy) - 2);
         upright(c, portrait, portrait ? (x + xx) / 2 : mx, my, () => {

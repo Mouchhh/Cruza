@@ -589,3 +589,13 @@ dialog#custom-training-dialog.tactical-exercise-workspace.workspace-sheet.cruza-
 /* Un libellé plus long que le bouton (Rectangle, Mannequin…) élargit le bouton au lieu de toucher ses bords. */
 #custom-training-form.cruza-creator .creator-tools .creator-tool{min-width:max-content;padding-inline:max(5px,var(--tool-pad-x,5px))}
 #custom-training-form.cruza-creator .creator-tools .creator-tool .creator-tool-label{white-space:nowrap}
+/* Zone : case « Afficher sur le terrain » (dimensions écrites ou non sur le schéma). */
+#custom-training-form.cruza-creator .creator-zone-show{display:inline-flex;flex-direction:row;align-items:center;gap:7px;min-height:34px;margin:0;padding:0 9px;background:#fff;border:1px solid #d5e0ee;border-radius:10px;color:#142d50;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+#custom-training-form.cruza-creator .creator-zone-show input{flex:none;width:18px;height:18px;min-height:0!important;margin:0;accent-color:#2855a2}
+@media (pointer:coarse),(max-width:1099px){#custom-training-form.cruza-creator .creator-zone-show{min-height:44px}}
+/* Téléphone, zone choisie : dimensions et case visibles d'emblée sur la ligne libre sous les couleurs (elles étaient hors écran). */
+@media (max-width:700px){
+ #custom-training-form.cruza-creator .creator-help-row .creator-selection:has(>.creator-zone-tools:not([hidden])):not([hidden]){display:grid;grid-auto-flow:column;grid-template-rows:44px 32px;gap:0 6px;justify-content:start;align-items:center}
+ #custom-training-form.cruza-creator .creator-help-row .creator-selection>.creator-zone-tools:not([hidden]){grid-row:2;grid-column:1 / span 4}
+ #custom-training-form.cruza-creator .creator-zone-show{min-height:32px;height:32px;font-size:12px}
+}

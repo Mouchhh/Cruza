@@ -180,7 +180,7 @@ function clubTrainingBlockCard(block, index, { details = true, session = null } 
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-label", "Schéma enregistré · " + custom.title);
     drawExerciseBoard(canvas, custom.board);
-    figure.append(canvas, el("figcaption", "", source ? "Schéma adapté · fiche d’origine conservée" : "Schéma enregistré · atelier illustré"));
+    figure.append(canvas, el("figcaption", "", [source ? "Schéma adapté · fiche d’origine conservée" : "Schéma enregistré · atelier illustré", ...exerciseZoneSizes(custom.board, true)].join(" · ")));
     if (custom.board.frames.length > 1) {
       const play = el("button", "export training-workshop-play", "Lire l’animation");
       play.type = "button";play.onclick = () => playExerciseBoard(canvas, custom.board);figure.append(play);

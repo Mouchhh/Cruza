@@ -26,11 +26,10 @@
      const [a,b]=corners[i],[u,v]=corners[(i+1)%4];
      for(let j=0;j<perSide;j++)drawTrainingEquipment(c,'cone',a+(u-a)*j/perSide,b+(v-b)*j/perSide,'#ffcf52',1.45);
     }
-    const dimensions=exerciseZoneDimensions(d,true);
+    const label=exerciseZoneBoardLabel(board,d,zoneNumber);
     const portrait=canvas.dataset.portrait==='true';
     const inset=portrait?0:board.view==='half'?600:board.view==='area'?876:0;
-    if(dimensions&&Math.max(x,xx)>=inset){
-     const label='Zone '+zoneNumber+' · '+dimensions;
+    if(label&&Math.max(x,xx)>=inset){
      c.save();
      c.font='700 25px Arial';c.textAlign='center';c.textBaseline='middle';
      const length=c.measureText(label).width+24;

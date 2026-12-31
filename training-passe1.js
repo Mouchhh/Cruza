@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const themeText = [bmfCategories[theme.axis]?.label, bmfSubcategories[theme.sub]?.label].filter(Boolean).join(' · ') + (others > 0 ? ' · + ' + others + ' autre' + (others > 1 ? 's' : '') : '');
       card.append(picture, el('p', 'exercise-classification', themeText || 'Sans thème'), el('span', 'eyebrow', 'Mon exercice'), el('h3', '', custom.title || 'Exercice sans titre'));
       if (custom.goal) card.append(el('p', 'bible-card-goal', custom.goal));
-      const facts = [entry.block.duration ? entry.block.duration + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : ''].filter(Boolean);
+      const facts = [entry.block.duration ? entry.block.duration + ' min' : '', custom.width && custom.length ? custom.width + ' × ' + custom.length + ' m' : '', ...(typeof exerciseZoneSizes === 'function' ? exerciseZoneSizes(custom.board, true) : [])].filter(Boolean);
       if (facts.length) { const format = el('p', 'bible-card-format'); for (const fact of facts) format.append(el('span', 'exercise-reference-badge', fact)); card.append(format); }
       const actions = mineCard(entry).querySelector('.bible-mine-actions');
       if (actions) { actions.className = 'bible-card-actions'; card.append(actions); }

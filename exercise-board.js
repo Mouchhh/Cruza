@@ -1,6 +1,6 @@
 // Atelier autonome : aucune modification du terrain de match.
 const exerciseEquipment={blue:'Joueur bleu',red:'Joueur rouge',keeper:'Gardien',ball:'Ballon',disc:'Coupelle',cone:'Plot',goal:'But mobile',mini:'Mini-but',pole:'Piquet',dummy:'Mannequin',hurdle:'Haie',ladder:'Échelle',hoop:'Cerceau',bib:'Chasuble',zone:'Zone'};
-function validExerciseBoard(b){return !!b&&b.version===1&&typeof b.lines==='boolean'&&(b.showNumbers===undefined||typeof b.showNumbers==='boolean')&&Number.isFinite(b.seconds)&&b.seconds>=.5&&b.seconds<=10&&Array.isArray(b.frames)&&b.frames.length>=1&&b.frames.length<=12&&b.frames.every(f=>f&&Array.isArray(f.objects)&&f.objects.length<=100&&new Set(f.objects.map(o=>o?.id)).size===f.objects.length&&f.objects.every(o=>o&&typeof o.id==='string'&&o.id.length<=80&&Object.hasOwn(exerciseEquipment,o.type)&&['x','y','rotation','scale'].every(k=>Number.isFinite(o[k]))&&o.x>=0&&o.x<=100&&o.y>=0&&o.y<=100&&o.rotation>=0&&o.rotation<=360&&o.scale>=.5&&o.scale<=3&&typeof o.label==='string'&&o.label.length<=20&&/^#[0-9a-f]{6}$/i.test(o.color)))&&b.frames.every(f=>f.objects.length===b.frames[0].objects.length&&f.objects.every(o=>b.frames[0].objects.some(a=>a.id===o.id&&a.type===o.type)));}
+function validExerciseBoard(b){return !!b&&b.version===1&&typeof b.lines==='boolean'&&(b.showNumbers===undefined||typeof b.showNumbers==='boolean')&&(b.showZoneSizes===undefined||typeof b.showZoneSizes==='boolean')&&Number.isFinite(b.seconds)&&b.seconds>=.5&&b.seconds<=10&&Array.isArray(b.frames)&&b.frames.length>=1&&b.frames.length<=12&&b.frames.every(f=>f&&Array.isArray(f.objects)&&f.objects.length<=100&&new Set(f.objects.map(o=>o?.id)).size===f.objects.length&&f.objects.every(o=>o&&typeof o.id==='string'&&o.id.length<=80&&Object.hasOwn(exerciseEquipment,o.type)&&['x','y','rotation','scale'].every(k=>Number.isFinite(o[k]))&&o.x>=0&&o.x<=100&&o.y>=0&&o.y<=100&&o.rotation>=0&&o.rotation<=360&&o.scale>=.5&&o.scale<=3&&typeof o.label==='string'&&o.label.length<=20&&/^#[0-9a-f]{6}$/i.test(o.color)))&&b.frames.every(f=>f.objects.length===b.frames[0].objects.length&&f.objects.every(o=>b.frames[0].objects.some(a=>a.id===o.id&&a.type===o.type)));}
 function drawExerciseBoard(canvas,board,objects=board.frames[0].objects,previous=null){
  const c=canvas.getContext('2d'),w=1200,h=750;
  const portrait=canvas.dataset.portrait==='true',cw=portrait?1500:2400,ch=portrait?2400:1500;
@@ -34,15 +34,20 @@ function exerciseZoneDimensions(zone,compact=false){
  if(compact&&values.length===2)return values.map(entry=>entry.value).join(' × ')+' m';
  return values.map(entry=>entry.label+' '+entry.value+' m').join(' × ');
 }
+// Dimensions des zones : écrites à côté du schéma (fiche, impression). Sur le terrain, seulement si le coach le demande
+// (board.showZoneSizes) ; sinon un simple numéro quand il y a plusieurs zones, pour savoir laquelle est laquelle.
+function exerciseZoneSizes(board,compact=false){
+ return (board?.drawings||[]).filter(d=>d.type==='zone').flatMap((zone,index)=>{const label=exerciseZoneDimensions(zone,compact);return label?['Zone '+(index+1)+' · '+label]:[];});
+}
+function exerciseZoneBoardLabel(board,zone,number){
+ const dimensions=exerciseZoneDimensions(zone,true);
+ if(!dimensions)return '';
+ if(board.showZoneSizes===true)return 'Zone '+number+' · '+dimensions;
+ return board.drawings.filter(d=>d.type==='zone').length>1?String(number):'';
+}
 function exerciseBoardPreview(board,title){const root=el('div','exercise-board-preview'),canvas=document.createElement('canvas');canvas.setAttribute('aria-label','Terrain de l’exercice : '+title);root.append(canvas);
  const dimensions=el('ul','exercise-zone-dimensions');
- let zoneNumber=0;
- for(const zone of board.drawings||[]){
-  if(zone.type!=='zone')continue;
-  zoneNumber++;
-  const label=exerciseZoneDimensions(zone);
-  if(label)dimensions.append(el('li','','Zone '+zoneNumber+' · '+label));
- }
+ for(const text of exerciseZoneSizes(board))dimensions.append(el('li','',text));
  if(dimensions.childElementCount)root.append(dimensions);
  drawExerciseBoard(canvas,board);const actions=el('div','exercise-board-actions');for(const [label,fn]of [['▶ Lire l’animation',()=>playExerciseBoard(canvas,board)],['↓ Image PNG',()=>canvas.toBlob(blob=>mediaDownload(blob,namedDocumentFilename(title,'png')))],['↓ Vidéo',()=>exportExerciseVideo(board,title,actions)]]){const btn=el('button','export',label);btn.type='button';btn.onclick=fn;actions.append(btn);}root.append(actions);return root;}
 let exercisePlayback=0;
