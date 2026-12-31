@@ -1,7 +1,7 @@
 // Présences de séance, au doigt (demande d'Hugo pour cocher 16 présents parmi 40 au téléphone) :
 // - une ligne compacte par joueur : nom, étiquette du groupe, un grand bouton présent / pas coché, « G » discret ;
 // - le statut détaillé (blessé, autre motif, gardien, inclure) s'ouvre seulement avec « ⋯ » ;
-// - en haut : recherche, filtres de groupe (squad-groups.js), « Tout cocher / Tout décocher » sur les joueurs
+// - en haut : recherche, filtre « Tous » ou un groupe à la fois, « Tout cocher / Tout décocher » sur les joueurs
 //   affichés, et le compteur « 16 présents ».
 // Les contrôles d'origine restent la source : chaque geste les règle puis envoie « change ».
 (() => {
@@ -25,7 +25,7 @@
       toggle.dataset.status = status; toggle.textContent = status === 'present' ? '✓ Présent' : LABEL[status] || status;
       toggle.setAttribute('aria-pressed', String(status === 'present'));
       toggle.setAttribute('aria-label', who + ' : ' + (LABEL[status] || status) + (status === 'present' ? '. Toucher pour décocher' : '. Toucher pour cocher présent'));
-      if (keeper?.checked) { if (!badge.isConnected) name.firstChild.after(badge); } else badge.remove();
+      if (keeper ? keeper.checked : row.dataset.keeper === '1') { if (!badge.isConnected) name.firstChild.after(badge); } else badge.remove();
     };
     toggle.onclick = () => { set(row, select.value === 'present' ? 'uncertain' : 'present'); };
     more.onclick = () => { const open = !row.classList.contains('att-open'); row.classList.toggle('att-open', open); more.setAttribute('aria-expanded', String(open)); };
@@ -36,6 +36,33 @@
     const select = row.querySelector(':scope > select');
     if (!select || select.value === status) return;
     select.value = status; select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Filtre de groupe : il masque des lignes à l'écran, il ne coche, ne décoche et n'enlève personne.
+  function paintGroups(dialog, list) {
+    const api = window.cruzaSquadGroups, groups = api?.groups() || [], rows = [...list.querySelectorAll('.attendance-row')];
+    dialog.querySelector(':scope > .squad-list-groups')?.remove();
+    const byId = new Map(squadPlayers().map((p) => [p.id, p])), idsOf = (row) => { const p = byId.get(row.dataset.playerId); return p ? api.groupsOf(p) : []; };
+    // Un joueur vient d'être ajouté à la main : retour sur « Tous », sinon il serait masqué.
+    if (!groups.some((g) => g.id === dialog.cruzaGroup) || rows.length > (dialog.cruzaRows || rows.length)) dialog.cruzaGroup = '';
+    dialog.cruzaRows = rows.length;
+    const bar = el('div', 'squad-list-groups'), counts = new Map();
+    bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Afficher un groupe');
+    for (const row of rows) {
+      const ids = groups.length ? idsOf(row) : [], holder = row.querySelector(':scope > strong');
+      for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
+      holder?.querySelector('.squad-group-tag')?.remove();
+      if (ids.length) holder?.append(el('span', 'squad-group-tag', ids.map(api.groupName).join(', ')));
+      row.classList.toggle('squad-list-hidden', !!dialog.cruzaGroup && !ids.includes(dialog.cruzaGroup));
+    }
+    if (!groups.length) return;
+    for (const [id, label, n] of [['', 'Tous', rows.length], ...groups.map((g) => [g.id, g.name, counts.get(g.id) || 0])]) {
+      const b = el('button', 'squad-group-chip', label + ' · ' + n);
+      b.type = 'button'; b.setAttribute('aria-pressed', String(dialog.cruzaGroup === id));
+      b.onclick = () => { dialog.cruzaGroup = id; paintGroups(dialog, list); dialog.cruzaAttendanceCount?.(); dialog.querySelector('.squad-list-groups [aria-pressed=true]')?.focus({ preventScroll: true }); };
+      bar.append(b);
+    }
+    list.before(bar);
   }
 
   function enhance(dialog) {
@@ -54,8 +81,11 @@
       all.onclick = () => { for (const r of shown()) set(r, 'present'); paintCount(); };
       none.onclick = () => { for (const r of shown()) if (r.querySelector(':scope > select')?.value === 'present') set(r, 'uncertain'); paintCount(); };
       function paintCount() {
-        const rows = [...list.querySelectorAll('.attendance-row')], present = rows.filter((r) => r.querySelector(':scope > select')?.value === 'present').length, visible = shown().length;
-        const sel = rows.filter((r) => r.querySelector(':scope > select')?.value === 'present'), keepers = sel.filter((r) => r.querySelector(':scope > label input[type=checkbox]')?.checked).length;
+        // Présent = coché et inclus, comme le total enregistré.
+        const boxes = (r) => r.querySelectorAll(':scope > label input[type=checkbox]');
+        const rows = [...list.querySelectorAll('.attendance-row')], visible = shown().length;
+        const sel = rows.filter((r) => r.querySelector(':scope > select')?.value === 'present' && boxes(r)[1]?.checked !== false), present = sel.length;
+        const keepers = sel.filter((r) => boxes(r)[0]?.checked || r.dataset.keeper === '1').length;
         const totals = dialog.querySelector(':scope > .completion-status')?.textContent || '';
         count.replaceChildren(document.createTextNode(present + (present > 1 ? ' présents' : ' présent')), el('small', '', keepers + ' G'));
         count.title = totals;
@@ -72,14 +102,13 @@
       new MutationObserver(paintCount).observe(list, { attributes: true, attributeFilter: ['class'], subtree: true });
     }
     for (const r of list.querySelectorAll('.attendance-row')) enhanceRow(r);
+    paintGroups(dialog, list);
     dialog.querySelector('.att-search')?.dispatchEvent(new Event('input'));
     dialog.cruzaAttendanceCount?.();
   }
 
-  const open = trainingOpenAttendance;
-  trainingOpenAttendance = function (...args) {
-    const out = open.apply(this, args);
-    const dialog = $('training-attendance-dialog');
+  // Aussi utilisé par la liste ouverte depuis l'agenda (player-attendance-sessions.js).
+  function compact(dialog) {
     if (dialog?.open && !dialog.cruzaCompact) {
       dialog.cruzaCompact = true; dialog.classList.add('att-compact');
       enhance(dialog);
@@ -88,6 +117,12 @@
         if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && n.matches?.('.attendance-row')))) enhance(dialog);
       }).observe(dialog, { childList: true, subtree: true });
     }
+  }
+  window.cruzaAttendanceCompact = compact;
+  const open = trainingOpenAttendance;
+  trainingOpenAttendance = function (...args) {
+    const out = open.apply(this, args);
+    compact($('training-attendance-dialog'));
     return out;
   };
 })();

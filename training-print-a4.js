@@ -19,13 +19,13 @@
   let printCopies = 0;
   function diagramOf(block, exercise, session) {
     const custom = block.exerciseId === 'custom' ? block.custom : null;
-    if (custom?.board && custom.board.viewer !== 'bible' && typeof drawExerciseBoard === 'function') {
-      try { const c = document.createElement('canvas'); drawExerciseBoard(c, custom.board); if (c.width && c.height) { const img = new Image(); img.src = c.toDataURL('image/png'); img.width = c.width; img.height = c.height; return img; } } catch {}
+    // Tous les schémas dessinés (exercices créés, animés, bibliothèque, proposés par l'assistant) suivent ce chemin.
+    if (custom?.board && typeof drawExerciseBoard === 'function') {
+      try { const c = document.createElement('canvas'); drawExerciseBoard(c, custom.board); if (c.width && c.height) { const img = new Image(); img.src = c.toDataURL('image/png'); img.width = c.width; img.height = c.height; c.width = c.height = 0; return img; } } catch {}
     }
     let host = null;
     try {
-      if (custom?.board?.viewer === 'bible' && typeof trainingBibleExercisePreview === 'function') host = trainingBibleExercisePreview(custom);
-      else if (custom) host = trainingCustomDetail(custom, sessionFor(block, session));
+      if (custom) host = trainingCustomDetail(custom, sessionFor(block, session));
       else host = trainingExerciseDetail(exercise, sessionFor(block, session), { duration: block.duration, variant: block.bibleVariant, printing: true });
     } catch { host = null; }
     if (!host) return null;
@@ -190,13 +190,34 @@
     return doc;
   }
 
+  // Safari (iPhone) dessine la page juste après « beforeprint » : une fiche refaite à ce moment-là a des images pas encore
+  // chargées, donc des cadres vides. La fiche déjà prête est remise telle quelle tant que la séance n'a pas changé.
+  let ready = null;
+  const keyOf = () => JSON.stringify(currentTraining);
   function apply() {
     if (!document.body.classList.contains('training-printing')) return;
-    try { trainingPrintRoot.replaceChildren(build(currentTraining)); trainingPrintRoot.classList.add('a4-print'); } catch (error) { console.warn('Impression A4 indisponible, impression classique conservée.', error); }
+    try {
+      const key = keyOf();
+      if (ready?.key !== key) ready = { key, doc: build(currentTraining) };
+      trainingPrintRoot.replaceChildren(ready.doc); trainingPrintRoot.classList.add('a4-print');
+    } catch (error) { console.warn('Impression A4 indisponible, impression classique conservée.', error); }
   }
   window.addEventListener('beforeprint', apply);
   // Le bouton prépare puis imprime : on remplace le contenu entre les deux.
   const original = prepareTrainingPrint;
   prepareTrainingPrint = function () { const out = original.apply(this, arguments); apply(); return out; };
+  // L'impression part seulement quand tous les schémas sont chargés (3 s au plus, pour ne jamais rester bloqué).
+  let waiting = false;
+  $('training-pdf').onclick = async () => {
+    if (waiting) return;
+    if (!applyTrainingForm()) return notify('Vérifiez les champs avant l’export.');
+    waiting = true;
+    try {
+      ready = null; prepareTrainingPrint();
+      const images = [...trainingPrintRoot.querySelectorAll('img')];
+      await Promise.race([Promise.all(images.map((i) => i.decode().catch(() => {}))), new Promise((done) => setTimeout(done, 3000))]);
+    } finally { waiting = false; }
+    window.print();
+  };
   window.trainingPrintA4 = { build };
 })();

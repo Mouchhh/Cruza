@@ -144,7 +144,8 @@ function trainingDictatedBoard({ blue, red, jokers, keepers, ring, switchPlay, t
 function trainingBibleExercisePreview(custom) {
   const { board, title, width, length } = custom;
   const types = { blue: "home", red: "away", keeper: "keeper", ball: "ball", disc: "disc", cone: "cone", goal: "goal", mini: "mini" };
-  if (board.drawings?.length || board.frames[0].objects.some(object => !types[object.type] || object.scale !== 1))
+  // Au chargement de la page, le moteur des fiches n'est pas encore prêt : dessin simple, sans bloquer la suite.
+  if (typeof suppliedExerciseEngine === "undefined" || board.drawings?.length || board.frames[0].objects.some(object => !types[object.type] || object.scale !== 1))
     return exerciseBoardPreview(board, title);
   const height = Math.round(1000 * width / length) / 10;
   const tokens = board.frames[0].objects.map(object => ({

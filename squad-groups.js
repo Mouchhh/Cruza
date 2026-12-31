@@ -226,7 +226,7 @@
         }
         const dialog = $('training-attendance-dialog');
         if (dialog?.open && !dialog.querySelector('.attendance-group-note')) {
-          const note = el('p', 'hint attendance-group-note', 'Groupe ' + groupName(gid) + ' : ses joueurs sont inclus d’office. Pour un renfort, cochez « Inclure » sur sa ligne.');
+          const note = el('p', 'hint attendance-group-note', 'Groupe ' + groupName(gid) + ' : ses joueurs sont inclus d’office. Pour un renfort, cochez-le simplement présent.');
           dialog.querySelector('.completion-status')?.before(note);
         }
       }

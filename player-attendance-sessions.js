@@ -171,7 +171,180 @@
       detail: { latest: { date: latest.date, time: latest.time } },
     }));
   }
+  // Présences d'une séance depuis l'agenda : toute la liste d'un coup, un seul enregistrement, et la fenêtre
+  // reste ouverte jusqu'à « Fermer » (avant : un joueur à la fois, fermeture après chaque enregistrement).
+  function openSession(options) {
+    if ($("training-attendance-dialog")?.open) return;
+    const context = owner(),
+      year = options.year ?? playerStatsSeason(),
+      scope = { ...options, year },
+      found = events(scope).reverse();
+    const dialog = el("dialog", "completion-dialog");
+    dialog.id = "training-attendance-dialog";
+    dialog.setAttribute("aria-label", "Présences de la séance");
+    const head = el("div", "section-heading"),
+      close = el("button", "export", "Fermer"),
+      hint = el("p", "hint"),
+      list = el("div"),
+      leave = el("div", "attendance-leave"),
+      status = el("p", "hint"),
+      save = el("button", "primary", "Enregistrer les présences"),
+      foot = el("div", "attendance-session-save");
+    close.type = save.type = "button";
+    status.setAttribute("role", "status");
+    leave.hidden = true;
+    head.append(el("h2", "", "Présences de la séance"), close);
+    dialog.append(head, hint);
+    let event = found[0],
+      baseline = "",
+      before = new Map();
+    const rowsOf = () => [...list.querySelectorAll(".attendance-row")],
+      answer = (row) => row.querySelector(":scope > select").value,
+      changes = () =>
+        rowsOf()
+          .filter((row) => answer(row) !== before.get(row.dataset.playerId))
+          .map((row) => ({ playerId: row.dataset.playerId, status: answer(row) }));
+    // Une question dans la page quand des réponses ne sont pas enregistrées.
+    function ask(then) {
+      if (!changes().length) return then();
+      const keep = el("button", "primary", "Enregistrer"),
+        drop = el("button", "export", "Continuer sans enregistrer"),
+        back = el("button", "export", "Revenir à la liste");
+      keep.type = drop.type = back.type = "button";
+      keep.onclick = () => {
+        leave.hidden = true;
+        if (store()) then();
+      };
+      drop.onclick = () => {
+        leave.hidden = true;
+        then();
+      };
+      back.onclick = () => {
+        leave.hidden = true;
+      };
+      leave.replaceChildren(
+        el("p", "", "Des présences ne sont pas encore enregistrées."),
+        keep,
+        drop,
+        back,
+      );
+      leave.hidden = false;
+      keep.focus();
+    }
+    function render() {
+      const stored = sessionFor(event),
+        attendance = stored?.attendance,
+        rows =
+          attendance?.date === event.date && attendance.time === event.time
+            ? attendance.rows
+            : [];
+      baseline = JSON.stringify(stored || null);
+      before = new Map();
+      hint.textContent =
+        [agendaCalendarDateLabel(event.date), event.time, event.title]
+          .filter(Boolean)
+          .join(" · ") + ". Un joueur pas coché ne compte pas comme absent.";
+      list.replaceChildren(
+        ...squadPlayers().map((player) => {
+          const old = rows.find(
+              (r) => r.id === player.id || r.squadPlayerId === player.id,
+            ),
+            row = el("div", "report-panel attendance-row"),
+            select = el("select");
+          for (const [value, text] of [
+            ["uncertain", "À confirmer"],
+            ["present", "Présent"],
+            ["absent", "Absent"],
+            ["injured", "Blessé"],
+            ["other", "Autre motif"],
+          ])
+            select.append(new Option(text, value));
+          select.setAttribute("aria-label", "Réponse de " + player.name);
+          select.value = old?.included ? old.status : "uncertain";
+          select.onchange = () => {
+            status.textContent = "";
+          };
+          row.dataset.playerId = player.id;
+          if (squadPlayerPositions(player).some((x) => /gardien/i.test(x)))
+            row.dataset.keeper = "1";
+          before.set(player.id, select.value);
+          row.append(el("strong", "", player.name), select);
+          return row;
+        }),
+      );
+    }
+    function store() {
+      const responses = changes();
+      if (!responses.length) {
+        status.textContent = "Rien à enregistrer : aucune réponse n’a changé.";
+        return false;
+      }
+      try {
+        commit({
+          options: scope,
+          expectedOwner: context,
+          batches: [{ key: occurrenceKey(event), baseline, responses }],
+        });
+      } catch (error) {
+        status.textContent =
+          error.message ||
+          "Enregistrement impossible. Vos réponses restent ouvertes.";
+        return false;
+      }
+      baseline = JSON.stringify(sessionFor(event) || null);
+      for (const row of rowsOf()) before.set(row.dataset.playerId, answer(row));
+      const present = rowsOf().filter((row) => answer(row) === "present").length;
+      status.textContent =
+        "Enregistré : " + present + (present > 1 ? " présents." : " présent.");
+      options.onSaved?.();
+      return true;
+    }
+    const picker = el("select");
+    if (found.length > 1) {
+      const label = el("label", "report-field", "Séance");
+      picker.append(
+        ...found.map(
+          (e) => new Option(e.time + " · " + e.title, occurrenceKey(e)),
+        ),
+      );
+      picker.onchange = () => {
+        const next = found.find((e) => occurrenceKey(e) === picker.value);
+        picker.value = occurrenceKey(event);
+        ask(() => {
+          event = next;
+          picker.value = occurrenceKey(next);
+          status.textContent = "";
+          render();
+        });
+      };
+      label.append(picker);
+      dialog.append(label);
+    }
+    close.onclick = () => ask(() => dialog.close());
+    dialog.addEventListener("cancel", (e) => {
+      if (!changes().length) return;
+      e.preventDefault();
+      ask(() => dialog.close());
+    });
+    save.onclick = () => {
+      leave.hidden = true;
+      store();
+    };
+    foot.append(leave, status, save);
+    if (event && squadPlayers().length) {
+      dialog.append(list, foot);
+      render();
+    } else
+      hint.textContent = event
+        ? "Ajoutez d’abord des joueurs à votre effectif."
+        : "Les présences se remplissent à partir de l’heure de la séance.";
+    document.body.append(dialog);
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    dialog.showModal();
+    window.cruzaAttendanceCompact?.(dialog);
+  }
   function open(options = {}) {
+    if (options.date && !options.playerId) return openSession(options);
     if ($("player-attendance-sessions")?.open) return;
     const context = owner(),
       year = options.year ?? playerStatsSeason();
@@ -332,8 +505,10 @@
         });
         changes.clear();
         options.onSaved?.();
-        dialog.close();
-        notify("Présences enregistrées. Le taux automatique est actualisé.");
+        // La fenêtre reste ouverte : on peut passer au joueur suivant, « × » pour finir.
+        render();
+        status.textContent =
+          "Présences enregistrées pour " + player.name + ". Le taux automatique est actualisé.";
       } catch (error) {
         status.textContent =
           error.message ||

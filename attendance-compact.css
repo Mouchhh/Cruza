@@ -42,3 +42,14 @@
  #training-attendance-dialog.att-compact .att-keeper{width:17px;height:17px;font-size:10px}
 }
 #training-attendance-dialog.att-compact .squad-list-groups{position:sticky;top:calc(var(--att-tools-h,96px) - 2px);z-index:4;background:#fff;padding:4px 0 6px}
+.squad-list-groups{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.squad-list-groups .squad-group-chip{min-height:36px;padding:6px 12px;font-size:13px}
+.attendance-row .squad-group-tag{display:inline-block;margin:0;padding:1px 8px;border:1px solid #c9d8ef;border-radius:999px;background:#eef3fb;color:#2855a2;font-size:12px;font-weight:650;line-height:1.5;white-space:nowrap}
+.squad-list-hidden{display:none!important}
+/* Fermer avec des réponses non enregistrées : la question s'affiche dans la page, rien ne se ferme tout seul. */
+.attendance-leave{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:12px;border:1px solid #c9d8ef;border-radius:12px;background:#eef3fb;color:#142d50}
+.attendance-leave[hidden]{display:none}
+.attendance-leave p{flex:1 1 100%;margin:0;font-weight:650}
+.attendance-session-save{position:sticky;bottom:calc(-1*max(32px,env(safe-area-inset-bottom)));z-index:5;display:flex;flex-direction:column;gap:6px;margin:0 -4px;padding:10px 4px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3eaf4}
+@media(max-width:700px){.attendance-session-save{bottom:calc(-1*max(24px,env(safe-area-inset-bottom)))}}
+.attendance-session-save .hint{margin:0}
